@@ -59,8 +59,7 @@ export const Page: FC = () => {
 
         setQuery(q);
         setPage(p);
-        setSelectedTags(tags);
-    
+        setSelectedTags(tags);    
     }, [router]);
         // Re-read the URL when the user goes Back/Forward through pushState history.
         useEffect() => {
