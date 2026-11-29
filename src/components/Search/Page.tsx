@@ -56,11 +56,11 @@ export const Page: FC = () => {
 
     useEffect(() => {
         const {query: q, page: p, tags} = parseSearchParams(window.location.search);
-
         setQuery(q);
         setPage(p);
         setSelectedTags(tags);    
     }, [router]);
+    
         // Re-read the URL when the user goes Back/Forward through pushState history.
         useEffect() => {
                     const onPopState = () => {
