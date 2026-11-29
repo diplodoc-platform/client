@@ -1,5 +1,5 @@
 import type {AppProps, DocContentPageData, PageData} from './index';
-import type {Settings} from '../Settings';
+import type {Settings} from '../../utils';
 import type {DocBasePageData} from '@diplodoc/components';
 import type {Props as HeaderControlsProps} from '../HeaderControls';
 import type {PageContextProps} from './PageContext';
@@ -18,7 +18,7 @@ import {CustomPage} from './CustomPage';
 import {CustomControls} from './CustomControls';
 import {getBreadcrumbs} from './breadcrumbs';
 
-type PagePropsT<T extends {} = {}> = {
+type PageProps<T extends {} = {}> = {
     data: DocBasePageData<T> & PageData;
     props: {
         router: AppProps['router'];
@@ -26,7 +26,7 @@ type PagePropsT<T extends {} = {}> = {
     controls: HeaderControlsProps;
 };
 
-export function Page({data, props, controls}: PagePropsT) {
+export function Page({data, props, controls}: PageProps) {
     const {theme, fullScreen} = props;
 
     const analytics = useAnalytics();
