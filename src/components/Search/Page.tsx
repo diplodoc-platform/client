@@ -60,7 +60,19 @@ export const Page: FC = () => {
         setQuery(q);
         setPage(p);
         setSelectedTags(tags);
+    
     }, [router]);
+        // Re-read the URL when the user goes Back/Forward through pushState history.
+        useEffect() => {
+                    const onPopState = () => {
+                                    const {query: q, page: p, tags} = parseSearchParams(window.location.search);
+                                    setQuery(q);
+                                    setPage(p);
+                                    setSelectedTags(tags);
+                    };
+                    window.addEventListener('popstate', onPopState);
+                    return () => window.removeEventListener('popstate', onPopState);
+        }, []);
 
     useEffect(() => {
         let cancelled = false;
