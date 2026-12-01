@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.15.0](https://github.com/diplodoc-platform/client/compare/v5.14.10...v5.15.0) (2026-12-01)
+
+
+### Features
+
+* integrate UIKit 8 and Page Constructor 9 in Client ([e90b427](https://github.com/diplodoc-platform/client/commit/e90b427201c7fdd9dd16f2bb89e6af998e6b2bb6))
+* rebuild Client with Transform 5 ([8520cb0](https://github.com/diplodoc-platform/client/commit/8520cb0843ef9d15d5259f7d9a283c6492905216))
+
+
+### Bug Fixes
+
+* **client:** build with React 18 for Page Constructor 9 ([6ae7ae6](https://github.com/diplodoc-platform/client/commit/6ae7ae6360678a15ac66026e8f7f7bf54d522144))
+* compile Client search tags with the ES2020 library ([94bf1f3](https://github.com/diplodoc-platform/client/commit/94bf1f304440d02ecb945d95efcfcf35b2c9e62e))
+
 ## [5.14.10](https://github.com/diplodoc-platform/client/compare/v5.14.9...v5.14.10) (2026-11-10)
 
 
