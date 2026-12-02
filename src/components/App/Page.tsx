@@ -16,6 +16,7 @@ import {useNavigation} from '../ConstructorPage/useNavigation';
 import {PageProvider} from './PageContext';
 import {CustomPage} from './CustomPage';
 import {CustomControls} from './CustomControls';
+import {getBreadcrumbs} from './breadcrumbs';
 
 type PageProps<T extends {} = {}> = {
     data: DocBasePageData<T> & PageData;
@@ -73,12 +74,27 @@ export function Page({data, props, controls}: PageProps) {
             blocks: content.custom,
         };
     }, [navigation, content]);
+
     const hasLayout = Boolean(navigation.layout);
+
+    // Static builds do not ship `breadcrumbs` with the page data (unlike the
+    // server viewer), so derive them from the table of contents. Breadcrumbs
+    // already provided with the data (for example by the server viewer) are
+    // kept untouched.
+    const pageData = useMemo(() => {
+        const provided = (data as {breadcrumbs?: {name: string; url?: string}[]}).breadcrumbs;
+
+        if (provided?.length) {
+            return data;
+        }
+
+        return {...data, breadcrumbs: getBreadcrumbs(data.toc, props.router.pathname)};
+    }, [data, props.router.pathname]);
+
     const pageContext = useMemo<PageContextProps>(() => {
         const pageProps = {...props, ...headerControls};
-
-        return {data, props: pageProps, hasLayout};
-    }, [data, hasLayout, headerControls, props]);
+        return {data: pageData, props: pageProps, hasLayout};
+    }, [pageData, hasLayout, headerControls, props]);
 
     return (
         <PageProvider value={pageContext}>
