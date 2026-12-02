@@ -40,6 +40,7 @@ import {
 } from '../../utils';
 import {LangProvider} from '../../hooks/useLang';
 import {useFeedback} from '../../hooks/useFeedback';
+import {useEmbed} from '../../hooks/useEmbed';
 import '../../interceptors/leading-page-links';
 
 import {withAnalyticsProvider} from './withAnalyticsProvider';
@@ -92,6 +93,7 @@ function AppBase(props: AppProps): ReactElement {
     const {data, router, lang, langs, search, analytics, feedback, viewerInterface, neuroExpert} =
         props;
     const settings = useSettings();
+    const isEmbed = useEmbed();
     const langData = useLangs(props);
     const mobileView = useMobile();
     const availableLangs = useAvailableLangs(data, langs) as (`${Lang}` | Lang)[];
@@ -125,11 +127,11 @@ function AppBase(props: AppProps): ReactElement {
             theme,
             textSize,
             wideFormat,
-            fullScreen,
-            showMiniToc,
+            fullScreen: isEmbed || fullScreen,
+            showMiniToc: isEmbed ? false : showMiniToc,
             isMobile: mobileView,
         }),
-        [router, theme, textSize, wideFormat, fullScreen, showMiniToc, mobileView],
+        [router, theme, textSize, wideFormat, fullScreen, showMiniToc, mobileView, isEmbed],
     );
     const controls: HeaderControlsProps = useMemo(
         () => ({
