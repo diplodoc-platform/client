@@ -17,4 +17,15 @@
     &__results {
         width: 100%;
     }
+
+    &__exit {
+        align-self: flex-start;
+        margin-bottom: 16px;
+        color: var(--dc-text-accent);
+        text-decoration: none;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
 }
