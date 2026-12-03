@@ -71,7 +71,10 @@ function config({isServer, isDev, analyze = false}: ConfigFactoryOptions) {
             alias: valuable({
                 'react/jsx-runtime': require.resolve('react/jsx-runtime'),
                 react: require.resolve('react'),
+                // Keep UIKit hooks and their ThemeProvider in the same module graph.
                 '@gravity-ui/uikit$': require.resolve('@gravity-ui/uikit'),
+                '@gravity-ui/uikit/legacy$': require.resolve('@gravity-ui/uikit/legacy'),
+                '@gravity-ui/uikit/virtualizer$': require.resolve('@gravity-ui/uikit/virtualizer'),
                 '@gravity-ui/page-constructor$': resolvePageConstructor(),
                 'react-player': EMPTY_MODULE,
                 'highlight.js': EMPTY_MODULE,
