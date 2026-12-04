@@ -45,7 +45,7 @@
     "./styles": "./build/client/app.css"
   },
   "devDependencies": {
-    "@diplodoc/components": "^6.0.0",
+    "@diplodoc/components": "^6.1.0",
     "@diplodoc/infra": "2.4.0",
     "@diplodoc/latex-extension": "^3.0.0",
     "@diplodoc/mdx-extension": "^1.6.2",
