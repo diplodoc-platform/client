@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.15.1](https://github.com/diplodoc-platform/client/compare/v5.15.0...v5.15.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** Update @diplodoc/components@6.1.0 ([#508](https://github.com/diplodoc-platform/client/issues/508)) ([7627473](https://github.com/diplodoc-platform/client/commit/762747393ca1f4d4b6d6ef512b06a0df53bbfb75))
+* share the UIKit theme context with legacy controls ([996c9ef](https://github.com/diplodoc-platform/client/commit/996c9efde3e93cfe98c55c51e426afb594a81ff6))
+
 ## [5.15.0](https://github.com/diplodoc-platform/client/compare/v5.14.10...v5.15.0) (2026-12-01)
 
 
