@@ -46,7 +46,7 @@
   },
   "devDependencies": {
     "@diplodoc/components": "^6.1.0",
-    "@diplodoc/infra": "2.4.0",
+    "@diplodoc/infra": "2.5.0",
     "@diplodoc/latex-extension": "^3.0.0",
     "@diplodoc/mdx-extension": "^1.6.2",
     "@diplodoc/mermaid-extension": "^3.0.0",
