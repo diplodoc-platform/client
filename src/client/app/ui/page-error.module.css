@@ -1,0 +1,14 @@
+.page {
+    box-sizing: border-box;
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    padding: 3rem 1.5rem;
+}
+
+.page nav {
+    margin-block: 0 1.5rem;
+}
+
+.page a {
+    color: var(--g-color-text-link);
+}

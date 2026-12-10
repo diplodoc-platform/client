@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import {realpath, writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {join} from 'node:path';
+import {fileURLToPath, pathToFileURL} from 'node:url';
+
+import {chromium} from 'playwright';
+import {build, preview} from 'vite';
+
+const directory = import.meta.dirname;
+const require = createRequire(import.meta.url);
+const packageName = '@diplodoc/client';
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- Verify the install inside this fixture.
+const installed = await realpath(join(directory, 'node_modules', packageName));
+
+assert.ok(installed.startsWith(join(directory, 'node_modules') + '/'));
+
+for (const entry of ['', '/article-metadata', '/gallery', '/structured-page', '/ui', '/server']) {
+    const name = packageName + entry;
+    const file = entry.slice(1) || 'index';
+    assert.equal(fileURLToPath(import.meta.resolve(name)), join(installed, 'build', file + '.js'));
+    assert.equal(require.resolve(name), join(installed, 'build', file + '.cjs'));
+}
+
+const metadata = packageName + '/article-metadata';
+const gallery = packageName + '/gallery';
+assert.equal(typeof (await import(metadata)).readArticleOpenGraph, 'function');
+assert.equal(typeof require(metadata).readArticleOpenGraph, 'function');
+assert.equal(typeof (await import(gallery)).loadArticleGallery, 'function');
+assert.equal(typeof require(gallery).loadArticleGallery, 'function');
+
+assert.throws(() => require.resolve('@diplodoc/components'), {code: 'MODULE_NOT_FOUND'});
+assert.throws(() => require.resolve('@gravity-ui/page-constructor'), {code: 'MODULE_NOT_FOUND'});
+
+for (const peer of ['react', 'react-dom']) {
+    const manifest = peer + '/package.json';
+    const hostPeer = require.resolve(manifest);
+
+    for (const dependency of [packageName, '@gravity-ui/uikit']) {
+        const resolveFromDependency = createRequire(require.resolve(dependency));
+        assert.equal(resolveFromDependency.resolve(manifest), hostPeer, dependency + ': ' + peer);
+    }
+}
+
+const buildOptions = {root: directory, logLevel: 'warn'} as const;
+const site = 'dist/site';
+const browserBuild = await build({
+    ...buildOptions,
+    build: {
+        outDir: site,
+        cssCodeSplit: false,
+        rolldownOptions: {
+            input: 'browser.tsx',
+            output: {entryFileNames: 'assets/browser.js', assetFileNames: 'assets/[name][extname]'},
+        },
+    },
+});
+assert.ok(!Array.isArray(browserBuild) && 'output' in browserBuild);
+const style = browserBuild.output.find(({fileName}) => fileName.endsWith('.css'));
+assert.ok(style, 'The browser build must contain CSS');
+
+const serverBuild = await build({
+    ...buildOptions,
+    build: {ssr: 'server.ts', outDir: 'dist/ssr'},
+});
+assert.ok(!Array.isArray(serverBuild) && 'output' in serverBuild);
+assert.ok(
+    serverBuild.output.some(
+        (item) =>
+            item.type === 'chunk' &&
+            Object.keys(item.modules).some(
+                (id) => id === join(installed, 'build/server/render.js'),
+            ),
+    ),
+    'SSR must bundle the installed ESM server export',
+);
+const {render} = await import(pathToFileURL(join(directory, 'dist/ssr/server.js')).href);
+const response: Response = await render({
+    preload: [],
+    styles: [{rel: 'stylesheet', href: '/' + style.fileName}],
+    headScripts: [],
+    bodyScripts: [{type: 'module', src: '/assets/browser.js'}],
+});
+const html = await response.text();
+assert.equal(response.status, 200);
+assert.match(html, /<title>Installed package metadata<\/title>/u);
+assert.match(html, /<h1 id="archive">Installed archive<\/h1>/u);
+assert.match(html, /id="diplodoc-app-state"/u);
+assert.doesNotMatch(html, /data-article-ready="true"/u);
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- Write only to the fixture's build directory.
+await writeFile(join(directory, site, 'index.html'), html);
+
+const requireBuild = await build({
+    ...buildOptions,
+    build: {
+        ssr: 'require.cts',
+        outDir: 'dist/require',
+        rolldownOptions: {output: {entryFileNames: 'require.js'}},
+    },
+});
+assert.ok(!Array.isArray(requireBuild) && 'output' in requireBuild);
+const requireModules = requireBuild.output.flatMap((item) =>
+    item.type === 'chunk' ? Object.keys(item.modules) : [],
+);
+for (const entry of ['index', 'ui', 'server']) {
+    assert.ok(
+        requireModules.includes(join(installed, 'build', entry + '.cjs')),
+        'CJS build must bundle the installed export: ' + entry,
+    );
+}
+const {default: cjsRender} = await import(
+    pathToFileURL(join(directory, 'dist/require/require.js')).href
+);
+await cjsRender;
+
+const core = await build({
+    ...buildOptions,
+    build: {
+        write: false,
+        lib: {entry: 'core.ts', formats: ['es']},
+    },
+});
+const outputs = Array.isArray(core) ? core : [core];
+assert.equal(outputs.length, 1);
+const [coreBuild] = outputs;
+assert.ok('output' in coreBuild);
+const coreOutput = coreBuild.output.filter((output) => output.type === 'chunk');
+assert.equal(coreOutput.length, 1);
+assert.ok(coreOutput[0].exports.includes('createApplicationToken'));
+assert.ok(
+    coreBuild.output.every((output) => !output.fileName.endsWith('.css')),
+    'Using just the application token must not emit CSS',
+);
+assert.ok(
+    Object.entries(coreOutput[0].modules).every(
+        ([id, module]) =>
+            module.renderedLength === 0 ||
+            !/(?:article-page|document-page|page-constructor|uikit)/u.test(id),
+    ),
+    'Using just the application token must exclude unused UI implementations',
+);
+
+const host = await preview({
+    ...buildOptions,
+    build: {outDir: site},
+    preview: {host: '127.0.0.1', port: 0},
+});
+try {
+    const origin = host.resolvedUrls?.local[0];
+    assert.ok(origin);
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        const errors: string[] = [];
+        const localOrigin = new URL(origin).origin;
+
+        await page.route('**/*', (route) =>
+            new URL(route.request().url()).origin === localOrigin
+                ? route.continue()
+                : route.abort(),
+        );
+        page.on('pageerror', (error) => errors.push(error.message));
+        const pageResponse = await page.goto(origin);
+        assert.ok(pageResponse?.ok());
+
+        await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
+        assert.equal(await page.locator('article h1').textContent(), 'Installed archive');
+        assert.equal(await page.title(), 'Installed package metadata');
+        const minHeight = await page
+            .locator('.diplodoc-app__content')
+            .evaluate((element) => getComputedStyle(element).minHeight);
+        assert.equal(minHeight, '100%');
+        assert.deepEqual(errors, []);
+    } finally {
+        await browser.close();
+    }
+} finally {
+    await new Promise<void>((resolve, reject) => {
+        host.httpServer.close((error) => (error ? reject(error) : resolve()));
+    });
+}
+
+console.log(
+    'Installed package verified: exports, bundled server runtime, browser hydration, styles, core bundle.',
+);

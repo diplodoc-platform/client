@@ -1,0 +1,170 @@
+import {type ComponentType, useState} from 'react';
+import {Breadcrumbs, Link} from '@gravity-ui/uikit';
+
+import {
+    Article,
+    ArticleContent,
+    type ArticleContentProps,
+    type ArticleGalleryLoader,
+    type ArticleLinkHandler,
+    ArticleMetadata,
+    ArticleTags,
+} from '@/client/entities/article';
+import {useLang} from '@/client/shared/uikit';
+import {DocumentPage} from '@/client/widgets/document-page';
+import {MiniToc} from '@/client/widgets/mini-toc';
+import {Toc} from '@/client/widgets/toc';
+
+import type {StructuredPageContentProps} from '../model/structured-page';
+import type {ArticlePageData} from '../model/types';
+import {AdjacentArticles} from './adjacent-articles';
+import {ReadingSettings, type ReadingSettingsValue} from './reading-settings';
+
+export interface ArticlePageProps extends ArticlePageData {
+    structuredPageContent?: ComponentType<StructuredPageContentProps>;
+    pathname?: string;
+    hash?: string;
+    loadGallery?: ArticleGalleryLoader;
+    navigationKey?: string;
+    activeHeadingId?: string;
+    tocLabel?: string;
+    miniTocLabel?: string;
+    showLayoutSettings?: boolean;
+    onNavigate?: ArticleLinkHandler;
+    onContentMount?: ArticleContentProps['onContentMount'];
+}
+
+export function ArticlePage(props: ArticlePageProps) {
+    const {
+        article,
+        navigation,
+        structuredPage,
+        structuredPageContent: StructuredPageContent,
+        pathname = article.id,
+        hash,
+        loadGallery,
+        navigationKey,
+        activeHeadingId,
+        tocLabel = 'Documentation',
+        miniTocLabel = 'Article navigation',
+        showLayoutSettings = true,
+        onNavigate,
+    } = props;
+
+    const {lang} = useLang();
+    const [settings, setSettings] = useState<ReadingSettingsValue>({
+        textSize: 'm',
+        wide: false,
+        showMiniToc: true,
+    });
+
+    if (structuredPage && !StructuredPageContent) {
+        throw new Error(
+            'Structured pages require the renderer from @diplodoc/client/structured-page',
+        );
+    }
+
+    return (
+        <>
+            <ArticleMetadata metadata={article.metadata} />
+            <DocumentPage
+                contentId="article-content"
+                wide={settings.wide}
+                beforeArticle={
+                    <>
+                        {navigation.breadcrumbs && (
+                            <nav aria-label={lang === 'ru' ? 'Хлебные крошки' : 'Breadcrumbs'}>
+                                <Breadcrumbs>
+                                    {navigation.breadcrumbs.map(({name, url}, index) => (
+                                        <Breadcrumbs.Item
+                                            key={`${index}:${name}`}
+                                            href={url}
+                                            disabled={!url}
+                                            onClick={(event) => {
+                                                if (url) {
+                                                    onNavigate?.(url, event, event.currentTarget);
+                                                }
+                                            }}
+                                        >
+                                            {name}
+                                        </Breadcrumbs.Item>
+                                    ))}
+                                </Breadcrumbs>
+                            </nav>
+                        )}
+                        <ReadingSettings
+                            value={settings}
+                            onChange={setSettings}
+                            hasHeadings={article.headings.length > 0}
+                            showLayoutSettings={showLayoutSettings}
+                        />
+                        {article.markdownHref && (
+                            <Link
+                                href={article.markdownHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                {lang === 'ru' ? 'Открыть как Markdown' : 'Open as Markdown'}
+                            </Link>
+                        )}
+                    </>
+                }
+                navigation={
+                    <Toc
+                        items={navigation.items}
+                        activeItemId={navigation.activeItemId}
+                        ariaLabel={tocLabel}
+                        onItemClick={(item, event) => {
+                            if (item.href) {
+                                onNavigate?.(item.href, event, event.currentTarget);
+                            }
+                        }}
+                    />
+                }
+                afterArticle={
+                    <AdjacentArticles
+                        items={navigation.items}
+                        activeItemId={navigation.activeItemId}
+                        onNavigate={onNavigate}
+                    />
+                }
+                aside={
+                    settings.showMiniToc &&
+                    article.headings.length > 0 && (
+                        <MiniToc
+                            items={article.headings}
+                            activeItemId={activeHeadingId}
+                            ariaLabel={miniTocLabel}
+                            onItemClick={(item, event) =>
+                                onNavigate?.(item.href, event, event.currentTarget)
+                            }
+                        />
+                    )
+                }
+            >
+                <Article aria-label={article.title} className={`text-size_${settings.textSize}`}>
+                    {structuredPage && StructuredPageContent ? (
+                        <StructuredPageContent
+                            page={structuredPage}
+                            articleId={article.id}
+                            pathname={pathname}
+                            onLinkClick={onNavigate}
+                        />
+                    ) : (
+                        <ArticleContent
+                            html={article.html}
+                            galleryEnabled={article.galleryEnabled}
+                            loadGallery={loadGallery}
+                            articleId={article.id}
+                            hash={hash}
+                            navigationKey={navigationKey}
+                            onLinkClick={onNavigate}
+                            onContentMount={props.onContentMount}
+                        />
+                    )}
+                    <ArticleTags tags={article.metadata.tags} />
+                </Article>
+            </DocumentPage>
+        </>
+    );
+}

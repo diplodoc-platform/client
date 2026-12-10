@@ -1,0 +1,77 @@
+import type {ArticleLinkHandler} from '@/client/entities/article';
+import {useLang} from '@/client/shared/uikit';
+import type {TocItem} from '@/client/widgets/toc';
+
+import styles from './adjacent-articles.module.css';
+
+interface AdjacentArticlesProps {
+    items: readonly TocItem[];
+    activeItemId?: string;
+    onNavigate?: ArticleLinkHandler;
+}
+
+type ArticleLink = Pick<TocItem, 'id' | 'text' | 'external'> & {href: string};
+
+const labels = {
+    en: {navigation: 'Adjacent articles', previous: 'Previous', next: 'Next'},
+    ru: {navigation: 'Соседние статьи', previous: 'Предыдущая', next: 'Следующая'},
+} as const;
+
+function adjacentArticles(items: readonly TocItem[], activeItemId: string) {
+    const links: ArticleLink[] = [];
+
+    function collect(nodes: readonly TocItem[]) {
+        for (const {id, text, href, external, items: children} of nodes) {
+            if (href && !/^[#?]/u.test(href)) links.push({id, text, href, external});
+            if (children) collect(children);
+        }
+    }
+
+    collect(items);
+    const activeIndex = links.findIndex(({id}) => id === activeItemId);
+    const active = links.at(activeIndex);
+    if (activeIndex === -1 || !active || active.href.includes('#')) return {};
+
+    const activePath = active.href.split(/[?#]/u, 1)[0];
+    const isNeighbour = ({href, external}: ArticleLink) =>
+        external || href.split(/[?#]/u, 1)[0] !== activePath;
+
+    return {
+        previous: links.slice(0, activeIndex).reverse().find(isNeighbour),
+        next: links.slice(activeIndex + 1).find(isNeighbour),
+    };
+}
+
+export function AdjacentArticles({items, activeItemId, onNavigate}: AdjacentArticlesProps) {
+    const {lang} = useLang();
+    const text = lang === 'ru' ? labels.ru : labels.en;
+    if (activeItemId === undefined) return null;
+
+    const {previous, next} = adjacentArticles(items, activeItemId);
+    if (!previous && !next) return null;
+
+    function renderLink(item: ArticleLink, direction: 'prev' | 'next', label: string) {
+        const {external} = item;
+
+        return (
+            <a
+                className={direction === 'prev' ? styles.previous : styles.next}
+                href={item.href}
+                data-adjacent-article={direction}
+                rel={external ? 'noopener noreferrer' : direction}
+                target={external ? '_blank' : undefined}
+                onClick={(event) => onNavigate?.(item.href, event, event.currentTarget)}
+            >
+                <span className={styles.direction}>{label}</span>
+                <span>{item.text}</span>
+            </a>
+        );
+    }
+
+    return (
+        <nav className={styles.navigation} aria-label={text.navigation}>
+            {previous && renderLink(previous, 'prev', text.previous)}
+            {next && renderLink(next, 'next', text.next)}
+        </nav>
+    );
+}

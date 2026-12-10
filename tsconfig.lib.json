@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.lib.tsbuildinfo",
+    "composite": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}
