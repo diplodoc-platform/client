@@ -152,7 +152,7 @@ describe('ArticleRoute host link policy', () => {
                                         id: path,
                                         title: path,
                                         html: `<h1>${path}</h1>
-                                        <a id="service" href="/__viewer-fixtures/page?path=index">Data</a>
+                                        <a id="service" href="/api/page?path=index">Data</a>
                                         <a id="asset" href="/assets/manual">Asset</a>
                                         <a id="external" href="https://elsewhere.test/docs/next">External</a>
                                         <a id="download" download href="/docs/download">Download</a>

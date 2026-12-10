@@ -19,7 +19,7 @@ function App() {
 }
 
 describe('full document nonce', () => {
-    it.each([undefined, 'bff-document-nonce'])(
+    it.each([undefined, 'test-document-nonce'])(
         'keeps every inline script and hydration consistent with nonce %s',
         async (nonce) => {
             window.history.replaceState(null, '', '/nonce-document');
