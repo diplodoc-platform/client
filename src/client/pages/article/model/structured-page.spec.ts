@@ -13,12 +13,14 @@ describe('prepareStructuredPage', () => {
         ];
         const data = {title: 'Guide', description: ['<b>Welcome</b>', 'Next'], links};
 
-        expect(prepareStructuredPage({...data, meta: {internal: true}, config: {}})).toStrictEqual({
+        expect(
+            prepareStructuredPage({...data, meta: {category: 'guide'}, config: {}}),
+        ).toStrictEqual({
             kind: 'leading',
             data,
         });
         expect(
-            prepareStructuredPage({title: data.title, links: [{...links[0], internal: true}]}),
+            prepareStructuredPage({title: data.title, links: [{...links[0], hostLabel: 'Guide'}]}),
         ).toStrictEqual({
             kind: 'leading',
             data: {title: data.title, links},
@@ -42,7 +44,7 @@ describe('prepareStructuredPage', () => {
                 title: 'Optional',
                 animated: false,
                 background,
-                internal: true,
+                hostLabel: 'Guide',
             }),
         ).toStrictEqual({
             kind: 'constructor',

@@ -25,10 +25,10 @@ describe('createServerRuntime', () => {
             manifest,
             request: new Request('https://docs.example.test'),
         });
-        const userKey = createTransferredStateKey<{login: string}>('internal.user');
+        const previewKey = createTransferredStateKey<{title: string}>('document.preview');
 
-        runtime.transferredState.set(userKey, {login: 'test-user'});
+        runtime.transferredState.set(previewKey, {title: 'Guide'});
 
-        expect(runtime.serializeState()).toBe('{"internal.user":{"login":"test-user"}}');
+        expect(runtime.serializeState()).toBe('{"document.preview":{"title":"Guide"}}');
     });
 });

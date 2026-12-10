@@ -30,13 +30,13 @@ function renderBody(body: ReactNode) {
 describe('Body', () => {
     it('merges the host class and forwards body attributes', () => {
         renderBody(
-            <Body className="host-shell" data-owner="internal-host">
+            <Body className="host-shell" data-owner="sample-host">
                 documentation content
             </Body>,
         );
 
         expect(document.body).toHaveClass('g-root', 'g-root_theme_light', 'host-shell');
-        expect(document.body).toHaveAttribute('data-owner', 'internal-host');
+        expect(document.body).toHaveAttribute('data-owner', 'sample-host');
         expect(screen.getByText('documentation content')).toBeVisible();
         expect(document.querySelector('.diplodoc-app')).not.toBeInTheDocument();
     });

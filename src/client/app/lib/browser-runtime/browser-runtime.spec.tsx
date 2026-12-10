@@ -18,12 +18,12 @@ describe('createBrowserRuntime', () => {
         const stateElement = document.createElement('script');
         stateElement.id = APPLICATION_STATE_ID;
         stateElement.type = 'application/json';
-        stateElement.textContent = '{"internal.user":{"login":"test-user"}}';
+        stateElement.textContent = '{"document.preview":{"title":"Guide"}}';
         document.body.append(stateElement);
 
         const runtime = createBrowserRuntime();
-        const userKey = createTransferredStateKey<{login: string}>('internal.user');
+        const previewKey = createTransferredStateKey<{title: string}>('document.preview');
 
-        expect(runtime.transferredState.get(userKey)).toEqual({login: 'test-user'});
+        expect(runtime.transferredState.get(previewKey)).toEqual({title: 'Guide'});
     });
 });
