@@ -1,8 +1,7 @@
 {
   "name": "@diplodoc/client",
-  "version": "6.0.0",
+  "version": "6.0.0-beta.2",
   "description": "Reusable React application for Diplodoc documentation viewers",
-  "private": true,
   "type": "module",
   "files": [
     "build"
@@ -151,6 +150,10 @@
   "repository": {
     "type": "git",
     "url": "git@github.com:diplodoc-platform/client.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "client6"
   },
   "license": "ISC",
   "lint-staged": {
