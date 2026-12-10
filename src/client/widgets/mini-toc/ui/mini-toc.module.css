@@ -1,0 +1,35 @@
+.miniToc {
+    min-width: 0;
+    color: var(--g-color-text-primary, inherit);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.link {
+    display: block;
+    padding: 6px 8px;
+    color: var(--g-color-text-secondary, inherit);
+    border-inline-start: 2px solid var(--g-color-line-generic, transparent);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.link:hover {
+    color: var(--g-color-text-link, inherit);
+    text-decoration: underline;
+}
+
+.link[aria-current] {
+    color: var(--g-color-text-primary, inherit);
+    border-inline-start-color: var(--g-color-line-brand, currentColor);
+    font-weight: 600;
+}
+
+.link:focus-visible {
+    outline: 2px solid var(--g-color-line-focus, currentColor);
+    outline-offset: 1px;
+}

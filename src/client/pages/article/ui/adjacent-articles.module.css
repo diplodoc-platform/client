@@ -1,0 +1,25 @@
+.navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-block-start: 24px;
+    padding-block-start: 16px;
+    border-block-start: 1px solid var(--g-color-line-generic);
+}
+
+.previous,
+.next {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--g-color-text-link);
+}
+
+.next {
+    grid-column: 2;
+    text-align: end;
+}
+
+.direction {
+    color: var(--g-color-text-secondary);
+}

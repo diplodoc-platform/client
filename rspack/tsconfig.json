@@ -1,4 +1,0 @@
-{
-  "extends": "@diplodoc/infra/tsconfig.json",
-  "include": ["**/*.ts"]
-}

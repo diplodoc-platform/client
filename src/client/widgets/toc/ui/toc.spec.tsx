@@ -1,0 +1,266 @@
+import {act, useState} from 'react';
+
+import {fireEvent, render, screen, within} from '@testing-library/react';
+import {hydrateRoot} from 'react-dom/client';
+import {renderToString} from 'react-dom/server';
+import {describe, expect, it, vi} from 'vitest';
+
+import {Toc, type TocItem} from '../index';
+
+const items: readonly TocItem[] = [
+    {id: 'start', text: 'Начало', href: '/ru/start?revision=draft'},
+    {
+        id: 'guide',
+        text: 'Руководство',
+        items: [
+            {
+                id: 'setup',
+                text: 'Настройка',
+                href: '/ru/setup',
+                items: [{id: 'advanced', text: 'Подробности', href: '/ru/setup/advanced#details'}],
+            },
+        ],
+    },
+    {id: 'label', text: 'Дополнительно'},
+    {id: 'empty-group', text: 'Пустая группа', items: []},
+];
+
+describe('Toc', () => {
+    it('renders prepared links, nested groups and labels without a router', () => {
+        render(<Toc ariaLabel="Разделы" items={items} activeItemId="advanced" />);
+
+        const navigation = screen.getByRole('navigation', {name: 'Разделы'});
+        const advanced = within(navigation).getByRole('link', {name: 'Подробности'});
+
+        expect(advanced).toHaveAttribute('href', '/ru/setup/advanced#details');
+        expect(advanced).toHaveAttribute('aria-current', 'page');
+        expect(screen.getByRole('link', {name: 'Начало'})).toHaveAttribute(
+            'href',
+            '/ru/start?revision=draft',
+        );
+        expect(screen.getByRole('button', {name: 'Руководство'})).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+        expect(screen.getByRole('button', {name: 'Настройка'})).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+        expect(screen.queryByRole('button', {name: 'Дополнительно'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Пустая группа'})).not.toBeInTheDocument();
+        expect(navigation.querySelector('a button, button a')).toBeNull();
+    });
+
+    it('uses native disclosure buttons and hides collapsed links from navigation', () => {
+        const onExpandedChange = vi.fn();
+
+        render(<Toc ariaLabel="Разделы" items={items} onExpandedChange={onExpandedChange} />);
+
+        const button = screen.getByRole('button', {name: 'Руководство'});
+        const controlledList = document.getElementById(button.getAttribute('aria-controls') ?? '');
+
+        expect(button).toHaveAttribute('type', 'button');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(controlledList).toHaveAttribute('hidden');
+        expect(screen.queryByRole('link', {name: 'Настройка'})).not.toBeInTheDocument();
+
+        button.focus();
+        fireEvent.click(button);
+
+        expect(button).toHaveFocus();
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('link', {name: 'Настройка'})).toBeVisible();
+        expect(onExpandedChange).toHaveBeenLastCalledWith(['guide']);
+
+        fireEvent.click(button);
+
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(onExpandedChange).toHaveBeenLastCalledWith([]);
+    });
+
+    it('preserves an explicitly provided empty href as a link', () => {
+        render(
+            <Toc ariaLabel="Разделы" items={[{id: 'root', text: 'Текущая страница', href: ''}]} />,
+        );
+
+        expect(screen.getByText('Текущая страница').closest('a')).toHaveAttribute('href', '');
+    });
+
+    it('honors controlled expansion and reports requested changes without changing props', () => {
+        const onExpandedChange = vi.fn();
+        const {rerender} = render(
+            <Toc
+                ariaLabel="Разделы"
+                items={items}
+                activeItemId="advanced"
+                expandedItemIds={[]}
+                onExpandedChange={onExpandedChange}
+            />,
+        );
+        const button = screen.getByRole('button', {name: 'Руководство'});
+
+        fireEvent.click(button);
+
+        expect(onExpandedChange).toHaveBeenLastCalledWith(['guide']);
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+
+        rerender(<Toc ariaLabel="Разделы" items={items} expandedItemIds={['guide', 'setup']} />);
+
+        expect(screen.getByRole('link', {name: 'Подробности'})).toBeVisible();
+    });
+
+    it('lets a host apply controlled expansion after a user action', () => {
+        function Host() {
+            const [expanded, setExpanded] = useState<readonly string[]>([]);
+
+            return (
+                <Toc
+                    ariaLabel="Разделы"
+                    items={items}
+                    expandedItemIds={expanded}
+                    onExpandedChange={setExpanded}
+                />
+            );
+        }
+
+        render(<Host />);
+        fireEvent.click(screen.getByRole('button', {name: 'Руководство'}));
+
+        expect(screen.getByRole('link', {name: 'Настройка'})).toBeVisible();
+    });
+
+    it('reveals a newly active path in local mode and preserves unrelated expanded groups', () => {
+        const {rerender} = render(
+            <Toc ariaLabel="Разделы" items={items} defaultExpandedItemIds={['guide']} />,
+        );
+
+        expect(screen.queryByRole('link', {name: 'Подробности'})).not.toBeInTheDocument();
+
+        rerender(<Toc ariaLabel="Разделы" items={items} activeItemId="advanced" />);
+
+        expect(screen.getByRole('link', {name: 'Подробности'})).toBeVisible();
+        expect(screen.getByRole('button', {name: 'Руководство'})).toHaveAttribute(
+            'aria-expanded',
+            'true',
+        );
+    });
+
+    it('passes the prepared item and cancellable event to the host', () => {
+        const onItemClick = vi.fn((_item, event) => event.preventDefault());
+
+        render(<Toc ariaLabel="Разделы" items={items} onItemClick={onItemClick} />);
+
+        const event = new MouseEvent('click', {bubbles: true, cancelable: true, ctrlKey: true});
+        fireEvent(screen.getByRole('link', {name: 'Начало'}), event);
+
+        expect(onItemClick).toHaveBeenCalledWith(
+            items[0],
+            expect.objectContaining({ctrlKey: true}),
+        );
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('keeps a user-collapsed active section closed when equivalent items are supplied', () => {
+        const {rerender} = render(
+            <Toc ariaLabel="Разделы" items={items} activeItemId="advanced" />,
+        );
+        const button = screen.getByRole('button', {name: 'Руководство'});
+
+        fireEvent.click(button);
+        rerender(
+            <Toc
+                ariaLabel="Разделы"
+                items={items.map((item) => ({...item}))}
+                activeItemId="advanced"
+            />,
+        );
+
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByRole('link', {name: 'Подробности'})).not.toBeInTheDocument();
+    });
+
+    it('reveals the active section again when another page in that section becomes active', () => {
+        const groupedItems: readonly TocItem[] = [
+            {
+                id: 'group',
+                text: 'Раздел',
+                items: [
+                    {id: 'a', text: 'Страница A', href: '/a'},
+                    {id: 'b', text: 'Страница B', href: '/b'},
+                ],
+            },
+        ];
+        const {rerender} = render(
+            <Toc ariaLabel="Разделы" items={groupedItems} activeItemId="a" />,
+        );
+
+        fireEvent.click(screen.getByRole('button', {name: 'Раздел'}));
+        rerender(<Toc ariaLabel="Разделы" items={groupedItems} activeItemId="b" />);
+
+        expect(screen.getByRole('link', {name: 'Страница B'})).toBeVisible();
+        expect(screen.getByRole('link', {name: 'Страница B'})).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+    });
+
+    it('does not mark unknown active IDs or render empty landmarks', () => {
+        const {rerender} = render(<Toc ariaLabel="Разделы" items={items} activeItemId="missing" />);
+
+        expect(document.querySelector('[aria-current]')).toBeNull();
+
+        rerender(<Toc ariaLabel="Разделы" items={[]} />);
+
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+
+        rerender(<Toc ariaLabel="Разделы" items={[]} emptyContent="Разделов нет" />);
+
+        expect(screen.getByRole('navigation', {name: 'Разделы'})).toHaveTextContent('Разделов нет');
+    });
+
+    it('keeps independent disclosure IDs for multiple instances', () => {
+        render(
+            <>
+                <Toc ariaLabel="Слева" items={items} />
+                <Toc ariaLabel="Справа" items={items} />
+            </>,
+        );
+
+        const ids = screen
+            .getAllByRole('button', {name: 'Руководство'})
+            .map((button) => button.getAttribute('aria-controls'));
+
+        expect(new Set(ids).size).toBe(2);
+        expect(ids.every((id) => id && document.getElementById(id))).toBe(true);
+    });
+
+    it('hydrates server markup and keeps disclosure events working without mismatches', async () => {
+        const container = document.createElement('div');
+        const onRecoverableError = vi.fn();
+        const element = <Toc ariaLabel="Разделы" items={items} activeItemId="advanced" />;
+        container.innerHTML = renderToString(element);
+        document.body.append(container);
+
+        const serverButton = within(container).getByRole('button', {name: 'Руководство'});
+        const serverId = serverButton.getAttribute('aria-controls');
+        let root: ReturnType<typeof hydrateRoot> | undefined;
+
+        try {
+            await act(async () => {
+                root = hydrateRoot(container, element, {onRecoverableError});
+            });
+
+            const button = within(container).getByRole('button', {name: 'Руководство'});
+            expect(button).toBe(serverButton);
+            expect(button).toHaveAttribute('aria-controls', serverId);
+
+            fireEvent.click(button);
+
+            expect(button).toHaveAttribute('aria-expanded', 'false');
+            expect(onRecoverableError).not.toHaveBeenCalled();
+        } finally {
+            await act(async () => root?.unmount());
+            container.remove();
+        }
+    });
+});

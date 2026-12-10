@@ -1,0 +1,68 @@
+.toc {
+    min-width: 0;
+    color: var(--g-color-text-primary, inherit);
+}
+
+.list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.list .list {
+    padding-inline-start: 20px;
+}
+
+.row {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+}
+
+.link,
+.label,
+.toggle {
+    padding: 6px 4px;
+    overflow-wrap: anywhere;
+}
+
+.link {
+    flex: 1;
+    color: var(--g-color-text-link, inherit);
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+.link[aria-current] {
+    color: var(--g-color-text-primary, inherit);
+    background: var(--g-color-base-selection, transparent);
+    font-weight: 600;
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.toggle:hover {
+    background: var(--g-color-base-simple-hover, transparent);
+}
+
+.link:focus-visible,
+.toggle:focus-visible {
+    outline: 2px solid var(--g-color-line-focus, currentColor);
+    outline-offset: 1px;
+}

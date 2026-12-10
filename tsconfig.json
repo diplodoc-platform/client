@@ -1,16 +1,4 @@
 {
-  "extends": "@diplodoc/infra/tsconfig.json",
-  "compilerOptions": {
-    "target": "es2020",
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "lib": ["DOM"],
-    "declaration": true,
-    "outDir": "build",
-    "jsx": "react-jsx",
-    "types": ["node"],
-    "rootDir": "./src"
-  },
-  "include": ["./src/*", "./manifest.d.ts"],
-  "exclude": ["node_modules"]
+  "files": [],
+  "references": [{"path": "./tsconfig.lib.json"}, {"path": "./tsconfig.node.json"}]
 }

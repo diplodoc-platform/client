@@ -1,0 +1,89 @@
+.article {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    /* Inherited defaults for Transform tables. Host and project styles on .yfm take precedence. */
+    --yfm-color-table: var(--g-color-text-primary);
+    --yfm-color-table-background: var(--g-color-base-background);
+    --yfm-color-table-border: var(--g-color-line-generic);
+    --yfm-color-table-head-background: var(--g-color-base-generic);
+    --yfm-color-table-stripe-row-background: var(--g-color-base-generic);
+}
+
+/* Components 6.1.0 provides the media marker but scopes the cursor to its own page layout. */
+.gallery :is(img, svg)[class~='dc-gallery__item']:not(a *) {
+    cursor: zoom-in;
+}
+
+.state {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-block-size: 160px;
+    padding: 24px;
+    color: var(--g-color-text-secondary, #666);
+    text-align: center;
+}
+
+.error {
+    color: var(--g-color-text-danger, #ab1b1b);
+}
+
+/* Capture inherited project typography before adjusting the nested YFM container. */
+.article:global(.text-size_s),
+.article:global(.text-size_m),
+.article:global(.text-size_l) {
+    --article-base-font: var(--yfm-font-size, var(--g-text-body-2-font-size, 15px));
+    --article-base-line: var(--yfm-font-line-height, var(--g-text-body-2-line-height, 20px));
+    --article-base-h1: var(--yfm-font-size-h1, 32px);
+    --article-base-h2: var(--yfm-font-size-h2, 24px);
+    --article-base-h3: var(--yfm-font-size-h3, 20px);
+    --article-base-h4: var(--yfm-font-size-h4, 17px);
+    --article-base-h5: var(--yfm-font-size-h5, 15px);
+    --article-base-h6: var(--yfm-font-size-h6, 13px);
+    font-size: var(--article-base-font);
+    line-height: var(--article-base-line);
+}
+
+.article:global(.text-size_s) {
+    --article-size-offset: -2px;
+}
+
+.article:global(.text-size_l) {
+    --article-size-offset: 2px;
+}
+
+.article:global(.text-size_s) > :global(.yfm),
+.article:global(.text-size_l) > :global(.yfm) {
+    --yfm-font-size: calc(var(--article-base-font) + var(--article-size-offset));
+    --yfm-font-line-height: calc(var(--article-base-line) + var(--article-size-offset));
+    --yfm-font-size-h1: calc(var(--article-base-h1) + var(--article-size-offset));
+    --yfm-font-size-h2: calc(var(--article-base-h2) + var(--article-size-offset));
+    --yfm-font-size-h3: calc(var(--article-base-h3) + var(--article-size-offset));
+    --yfm-font-size-h4: calc(var(--article-base-h4) + var(--article-size-offset));
+    --yfm-font-size-h5: calc(var(--article-base-h5) + var(--article-size-offset));
+    --yfm-font-size-h6: calc(var(--article-base-h6) + var(--article-size-offset));
+    font-size: var(--yfm-font-size);
+    line-height: var(--yfm-font-line-height);
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 20px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tag {
+    min-inline-size: 0;
+    padding: 2px 8px;
+    border-radius: var(--g-border-radius-m);
+    color: var(--g-color-text-secondary);
+    background: var(--g-color-base-generic);
+    font-size: var(--g-text-body-1-font-size);
+}
