@@ -18,6 +18,7 @@ import {
     defaultShouldDehydrateQuery,
     dehydrate,
 } from '@/client/shared/libs/query';
+import {manifestStateKey} from '@/client/app/model/application-state';
 import {queryStateKey} from '@/client/app/model/query-state';
 import {resolvePageService} from '@/client/app/lib/page-routing';
 
@@ -42,6 +43,8 @@ export function createServerRuntime(options: CreateServerRuntimeOptions): Server
     const {manifest, request} = options;
     const transferStorage = new TransferStorage();
     let queryClient = options.queryClient;
+
+    transferStorage.set(manifestStateKey, manifest);
 
     return {
         signal: request.signal,

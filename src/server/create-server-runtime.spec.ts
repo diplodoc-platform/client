@@ -29,6 +29,9 @@ describe('createServerRuntime', () => {
 
         runtime.transferredState.set(previewKey, {title: 'Guide'});
 
-        expect(runtime.serializeState()).toBe('{"document.preview":{"title":"Guide"}}');
+        expect(JSON.parse(runtime.serializeState())).toEqual({
+            'application.manifest': manifest,
+            'document.preview': {title: 'Guide'},
+        });
     });
 });

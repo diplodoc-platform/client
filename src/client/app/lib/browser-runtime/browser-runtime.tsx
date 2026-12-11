@@ -12,7 +12,7 @@ import {
 } from '@/client/shared/libs/query';
 
 import type {ApplicationRuntime, InitializedApplication} from '../application';
-import {APPLICATION_STATE_ID} from '../../model/application-state';
+import {APPLICATION_STATE_ID, manifestStateKey} from '../../model/application-state';
 import {createRoutes} from '../../routes';
 import {queryStateKey} from '../../model/query-state';
 import {resolvePageService} from '../page-routing';
@@ -53,6 +53,7 @@ export function createBrowserRuntime(options: CreateBrowserRuntimeOptions = {}):
 
             const routes = createRoutes({
                 ...applicationOptions,
+                manifest: transferredState.get(manifestStateKey),
                 queryClient,
                 nonce: applicationOptions.nonce ?? nonce,
                 origin: window.location.origin,
