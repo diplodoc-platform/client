@@ -1,9 +1,10 @@
 import '../../../styles.css';
 
-import type {ComponentPropsWithoutRef, FC} from 'react';
+import {type ComponentPropsWithoutRef, type FC, useContext} from 'react';
 
 import cx from 'clsx';
 
+import {DocumentPostambleContext} from '@/client/shared/libs/document-postamble-context';
 import {ErrorBoundary} from '@/client/shared/libs/error-boundary';
 import {ScrollRestoration} from '@/client/shared/libs/router';
 import {getRootClassName, useThemeValue} from '@/client/shared/uikit';
@@ -17,6 +18,7 @@ export const Body: FC<BodyProps> = (props) => {
     const {className, children, ...otherProps} = props;
     const theme = useThemeValue();
     const {manifest, nonce} = useApplicationDocument();
+    const postambleId = useContext(DocumentPostambleContext);
 
     return (
         <body className={cx(getRootClassName(theme), className)} {...otherProps}>
@@ -26,6 +28,7 @@ export const Body: FC<BodyProps> = (props) => {
             {manifest?.bodyScripts.map((script, index) => (
                 <script key={index} {...script} />
             ))}
+            {postambleId && <template id={postambleId} />}
         </body>
     );
 };
