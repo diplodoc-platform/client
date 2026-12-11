@@ -29,6 +29,7 @@ export {
     type ArticleLinkHandler,
     type ArticleHeading,
     type ArticleAlternate,
+    ArticleMetadata,
     type ArticleMetadataValue,
     type PreparedArticle,
 } from './entities/article';

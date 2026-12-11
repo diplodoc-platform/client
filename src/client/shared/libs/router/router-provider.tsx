@@ -1,6 +1,7 @@
-import type {JSX} from 'react';
+import {type JSX, useContext} from 'react';
 import {
     type RouterProviderProps as ClientRouterProviderProps,
+    UNSAFE_DataRouterStateContext as DataRouterStateContext,
     RouterProvider as ReactRouterProvider,
     StaticRouterProvider,
     type StaticRouterProviderProps,
@@ -16,4 +17,18 @@ export function RouterProvider(props: RouterProviderProps): JSX.Element {
     }
 
     return <ReactRouterProvider {...props} />;
+}
+
+export function usePageRouterError(): {error: unknown} | undefined {
+    // The document head is an ancestor of the page route's error boundary.
+    const state = useContext(DataRouterStateContext);
+
+    if (!state?.errors) {
+        return undefined;
+    }
+
+    const {errors, matches} = state;
+    const match = matches.find(({route}) => Object.hasOwn(errors, route.id));
+
+    return match && {error: errors[match.route.id]};
 }

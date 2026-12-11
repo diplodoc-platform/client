@@ -1,9 +1,10 @@
 import {act} from 'react';
 import {hydrateRoot} from 'react-dom/client';
-import {renderToReadableStream} from 'react-dom/server';
 
 import {fireEvent} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
+
+import {renderToStream} from '../../../../server/vendors/ssr/render-to-stream';
 
 import type {StructuredPage} from '../model/structured-page';
 import {ArticlePage} from './article-page';
@@ -56,7 +57,7 @@ describe('structured article content', () => {
                     onNavigate={onNavigate}
                 />
             );
-            const stream = await renderToReadableStream(element);
+            const stream = await renderToStream(element);
             const html = await new Response(stream).text();
             const container = document.createElement('div');
             container.innerHTML = html;
@@ -67,8 +68,7 @@ describe('structured article content', () => {
             expect(content).not.toHaveAttribute('data-article-ready');
             expect(content).not.toHaveTextContent('Markdown body');
             expect(container.querySelectorAll('main')).toHaveLength(1);
-            // React hoists the title into document.head when hydrating the fragment.
-            expect(container.querySelector('title')?.textContent).toBe('Guide metadata');
+            expect(container.querySelector('title')).toBeNull();
 
             const onRecoverableError = vi.fn();
             const root = hydrateRoot(container, element, {onRecoverableError});

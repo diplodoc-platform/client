@@ -1,20 +1,26 @@
-import {render} from '@testing-library/react';
-import {describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it} from 'vitest';
 
 import {UIKitProvider} from '@/client/shared/uikit';
 
+import {renderDocument} from '../../../../test/create-document-root';
 import {Html} from './html';
+
+let cleanup: (() => void) | undefined;
+
+afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+});
 
 describe('Html', () => {
     it('uses provider values and forwards native html attributes', () => {
-        render(
+        cleanup = renderDocument(
             <UIKitProvider direction="rtl" lang="ru">
                 <Html className="custom-html" data-edition="preview">
                     <head />
                     <body />
                 </Html>
             </UIKitProvider>,
-            {container: document},
         );
 
         expect(document.documentElement).toHaveAttribute('dir', 'rtl');
@@ -24,14 +30,13 @@ describe('Html', () => {
     });
 
     it('lets explicit lang and dir override provider values', () => {
-        render(
+        cleanup = renderDocument(
             <UIKitProvider direction="rtl" lang="ru">
                 <Html dir="ltr" lang="en">
                     <head />
                     <body />
                 </Html>
             </UIKitProvider>,
-            {container: document},
         );
 
         expect(document.documentElement).toHaveAttribute('dir', 'ltr');
