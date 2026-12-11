@@ -1,6 +1,6 @@
 {
   "name": "@diplodoc/client",
-  "version": "6.0.0-rc.1",
+  "version": "6.0.0",
   "description": "Reusable React application for Diplodoc documentation viewers",
   "type": "module",
   "files": [
@@ -100,7 +100,7 @@
   "dependencies": {
     "@diplodoc/latex-extension": "3.0.0",
     "@diplodoc/mermaid-extension": "^3.0.1",
-    "@diplodoc/tabs-extension": "^4.0.0",
+    "@diplodoc/tabs-extension": "^4.0.1",
     "@tanstack/react-query": "5.105.1",
     "clsx": "2.1.1",
     "react-error-boundary": "^6.1.5",

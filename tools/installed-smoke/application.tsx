@@ -1,5 +1,11 @@
 import {type ApplicationBootstrap, bootstrapApplication} from '@diplodoc/client';
-import {App, ArticlePage, type ArticlePageData} from '@diplodoc/client/ui';
+import {
+    App,
+    ArticleMetadata,
+    ArticlePage,
+    type ArticlePageData,
+    provideApplicationDocument,
+} from '@diplodoc/client/ui';
 
 const page: ArticlePageData = {
     article: {
@@ -12,6 +18,15 @@ const page: ArticlePageData = {
     navigation: {items: [{id: 'current', href: '/', text: 'Installed archive'}]},
 };
 
+const document = provideApplicationDocument(({Html, Head, Body, children}) => (
+    <Html>
+        <Head>
+            <ArticleMetadata metadata={page.article.metadata} />
+        </Head>
+        <Body>{children}</Body>
+    </Html>
+));
+
 function Application() {
     return (
         <App>
@@ -21,4 +36,4 @@ function Application() {
 }
 
 export const bootstrap: ApplicationBootstrap = (context) =>
-    bootstrapApplication(Application, {}, context);
+    bootstrapApplication(Application, {providers: [document]}, context);
