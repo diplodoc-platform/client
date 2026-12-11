@@ -20,7 +20,9 @@ export function RouterProvider(props: RouterProviderProps): JSX.Element {
 }
 
 export function usePageRouterError(): {error: unknown} | undefined {
-    // The document head is an ancestor of the page route's error boundary.
+    // The document head is outside the page route's error boundary, so useRouteError
+    // cannot read it here. Keep Router on the tested minor and verify SSR error titles
+    // and SPA/Back when updating this internal context.
     const state = useContext(DataRouterStateContext);
 
     if (!state?.errors) {

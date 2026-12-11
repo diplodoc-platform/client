@@ -13,6 +13,8 @@
 | `@diplodoc/client/gallery`          | Необязательный ленивый адаптер галереи                                       |
 | `@diplodoc/client/structured-page`  | Подготовка данных и ленивый рендер Leading и Page Constructor                |
 
+Серверный вход `@diplodoc/client/server` использует Node.js 24 и его встроенные модули.
+
 В архиве JS и декларации каждого входа имеют условия `import` и `require`.
 CSS поставляется рядом с JS и подключается используемыми компонентами. Хост
 собирает JS/CSS, публикует ассеты и передаёт их через manifest. Для стандартного SSR
@@ -33,6 +35,9 @@ CLI и Viewer устанавливают полный `@diplodoc/components` и 
 ## Проверка standalone-пакета
 
 Для разработки используются React 18.3.1, UIKit 8, Components 6 и Page Constructor 9.
+`@gravity-ui/dynamic-forms`, `final-form`, `react-final-form` и `react-waypoint` задают совместимый
+граф для строгой установки Page Constructor 9 на React 18. Lockfile фиксирует версию React DOM.
+При её обновлении повторите тесты потокового SSR, CSP nonce и установки собранного архива.
 Установите зависимости из публичного реестра со строгой проверкой peer-зависимостей.
 
 ```sh
