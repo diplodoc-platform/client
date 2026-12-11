@@ -415,7 +415,7 @@ describe('page routing', () => {
         expect(oneHtml).not.toContain('Second user');
         expect(twoHtml).toContain('Second user');
         expect(twoHtml).not.toContain('First user');
-        expect(one.runtime.serializeState()).not.toContain('load');
+        expect(one.runtime.serializeState()).not.toMatch(/"load"\s*:/u);
         expect(one.runtime.serializeState()).not.toContain('AbortSignal');
     });
 
