@@ -11,15 +11,16 @@ export function prepareDocumentStream(
     options: Pick<RenderToPipeableStreamOptions, 'nonce' | 'bootstrapScriptContent'>,
 ) {
     const {nonce, bootstrapScriptContent} = options;
-    // React 18 emits the document close tags before any streamed Suspense
-    // chunks. React's inline bootstrap script marks the end of the shell.
-    // Only move the postamble adjacent to our unique marker, since identical
-    // text may occur inside article HTML or in scripts.
-    const marker = `/*diplodoc-${randomUUID()}*/`;
+    // React 18 emits closing tags before streamed Suspense chunks. The SDK Body
+    // marks that exact pair because Router can emit arbitrary-length hydration
+    // data after it. The inline bootstrap marker also supports plain documents.
+    const postambleId = `diplodoc-postamble-${randomUUID()}`;
+    const bodyBoundary = Buffer.from(`<template id="${postambleId}"></template>${CLOSING_TAGS}`);
+    const marker = `/*${postambleId}*/`;
     const script = nonce === undefined ? '<script>' : `<script nonce="${escapeAttribute(nonce)}">`;
     const hasBootstrapContent = bootstrapScriptContent !== undefined;
     const boundary = Buffer.from(`${script}${marker}${hasBootstrapContent ? '' : '</script>'}`);
-    const keep = closingTags.length + boundary.length - 1;
+    const keep = Math.max(bodyBoundary.length, closingTags.length + boundary.length) - 1;
     let tail: Buffer<ArrayBufferLike> = Buffer.alloc(0);
     let found = false;
     let movedPostamble = false;
@@ -32,20 +33,33 @@ export function prepareDocumentStream(
             }
 
             const bytes = Buffer.concat([tail, chunk]);
-            const markerOffset = bytes.indexOf(boundary);
+            const bodyOffset = movedPostamble ? -1 : bytes.indexOf(bodyBoundary);
+            let start = 0;
+            if (bodyOffset !== -1) {
+                controller.enqueue(bytes.subarray(0, bodyOffset));
+                start = bodyOffset + bodyBoundary.length;
+                movedPostamble = true;
+            }
+
+            const markerOffset = bytes.indexOf(boundary, start);
             if (markerOffset === -1) {
-                const emit = Math.max(0, bytes.length - keep);
-                if (emit > 0) {
-                    controller.enqueue(bytes.subarray(0, emit));
+                const emit = Math.max(start, bytes.length - keep);
+                if (emit > start) {
+                    controller.enqueue(bytes.subarray(start, emit));
                 }
                 tail = bytes.subarray(emit);
                 return;
             }
 
             const closeOffset = markerOffset - closingTags.length;
-            movedPostamble =
-                closeOffset >= 0 && bytes.subarray(closeOffset, markerOffset).equals(closingTags);
-            controller.enqueue(bytes.subarray(0, movedPostamble ? closeOffset : markerOffset));
+            const adjacentPostamble =
+                !movedPostamble &&
+                closeOffset >= start &&
+                bytes.subarray(closeOffset, markerOffset).equals(closingTags);
+            movedPostamble ||= adjacentPostamble;
+            controller.enqueue(
+                bytes.subarray(start, adjacentPostamble ? closeOffset : markerOffset),
+            );
             if (hasBootstrapContent) {
                 controller.enqueue(Buffer.from(script));
             }
@@ -63,5 +77,9 @@ export function prepareDocumentStream(
         },
     });
 
-    return {bootstrapScriptContent: `${marker}${bootstrapScriptContent ?? ''}`, movePostamble};
+    return {
+        bootstrapScriptContent: `${marker}${bootstrapScriptContent ?? ''}`,
+        movePostamble,
+        postambleId,
+    };
 }
