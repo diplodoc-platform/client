@@ -1,4 +1,4 @@
-import {type FC, useMemo} from 'react';
+import {type FC, type ReactNode, useMemo} from 'react';
 
 import {
     type ApplicationScope,
@@ -14,30 +14,37 @@ import {
     ApplicationDocumentProvider,
     Body,
     Head,
+    HeadMetadata,
     Html,
 } from '../application-document';
 import {CoreProviders, RootProvider} from '../root-provider';
 
 export interface RootProps {
     manifest?: Manifest;
+    metadata?: ReactNode;
     nonce?: string;
     scope: ApplicationScope;
 }
 
 export const Root: FC<RootProps> = (props) => {
-    const {manifest, nonce, scope} = props;
+    const {manifest, metadata, nonce, scope} = props;
     const ResolvedApplicationDocument = resolveApplicationDocument(scope, ApplicationDocument);
     const ResolvedRootProvider = resolveRootProvider(scope, RootProvider);
 
     const applicationDocumentContextValue = useMemo(() => {
-        return {manifest, nonce};
-    }, [manifest, nonce]);
+        return {manifest, metadata, nonce};
+    }, [manifest, metadata, nonce]);
 
     return (
         <ErrorBoundary FallbackComponent={FatalErrorComponent}>
             <ResolvedRootProvider CoreProvider={CoreProviders} scope={scope}>
                 <ApplicationDocumentProvider value={applicationDocumentContextValue}>
-                    <ResolvedApplicationDocument Body={Body} Head={Head} Html={Html}>
+                    <ResolvedApplicationDocument
+                        Body={Body}
+                        Head={Head}
+                        Html={Html}
+                        HeadMetadata={HeadMetadata}
+                    >
                         <RouteOutlet />
                     </ResolvedApplicationDocument>
                 </ApplicationDocumentProvider>

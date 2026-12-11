@@ -1,4 +1,4 @@
-export {RouterProvider, type RouterProviderProps} from './router-provider';
+export {RouterProvider, type RouterProviderProps, usePageRouterError} from './router-provider';
 export {
     createBrowserRouter,
     createStaticHandler,
@@ -9,9 +9,11 @@ export {
     redirect,
     isRouteErrorResponse,
     useLocation,
+    useMatches,
     useNavigate,
     useParams,
     useRouteError,
+    useRouteLoaderData,
     type LoaderFunctionArgs,
     type RouteObject,
 } from 'react-router';

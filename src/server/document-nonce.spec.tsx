@@ -72,11 +72,14 @@ describe('full document nonce', () => {
                 });
                 await waitFor(() => expect(document.querySelector('h1')).toBe(heading));
                 expect(errors).toEqual([]);
+                // The SSR and hydration checks share context instances in this test's
+                // JS realm. React 18 adds a Warning prefix and a stack placeholder.
                 expect(
                     consoleError.mock.calls.filter(
                         ([message]) =>
-                            message !==
-                            'Detected multiple renderers concurrently rendering the same context provider. This is currently unsupported.',
+                            !/^(?:Warning: )?Detected multiple renderers concurrently rendering the same context provider\. This is currently unsupported\.(?:%s)?$/u.test(
+                                String(message),
+                            ),
                     ),
                 ).toEqual([]);
                 for (const script of document.querySelectorAll<HTMLScriptElement>(

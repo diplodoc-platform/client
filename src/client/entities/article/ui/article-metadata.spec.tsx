@@ -5,7 +5,6 @@ import {ArticleMetadata} from './article-metadata';
 
 describe('ArticleMetadata', () => {
     it('removes stale metadata when the next article has no links or Open Graph', () => {
-        document.head.innerHTML = '';
         const view = render(
             <ArticleMetadata
                 metadata={{
@@ -22,6 +21,7 @@ describe('ArticleMetadata', () => {
                     ],
                 }}
             />,
+            {container: document.head},
         );
 
         expect(document.title).toBe('First article');

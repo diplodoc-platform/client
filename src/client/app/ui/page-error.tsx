@@ -37,6 +37,18 @@ function isWebLink(href: string) {
     }
 }
 
+export function usePageErrorTitle(status: number) {
+    const {lang} = useLang();
+    const text = lang === 'ru' ? messages.ru : messages.en;
+    const titles = new Map([
+        [400, text.badRequest],
+        [403, text.forbidden],
+        [404, text.notFound],
+    ]);
+
+    return `${status} · ${titles.get(status) ?? text.unavailable}`;
+}
+
 export function PageError({
     status,
     message,
@@ -48,12 +60,7 @@ export function PageError({
 }) {
     const {lang} = useLang();
     const text = lang === 'ru' ? messages.ru : messages.en;
-    const titles = new Map([
-        [400, text.badRequest],
-        [403, text.forbidden],
-        [404, text.notFound],
-    ]);
-    const title = `${status} · ${titles.get(status) ?? text.unavailable}`;
+    const title = usePageErrorTitle(status);
     const navigation = details?.navigation;
     const access = status === 403 ? details?.access : undefined;
     const alternatives = details?.alternatives?.filter(({href}) => isWebLink(href));
@@ -63,7 +70,6 @@ export function PageError({
 
     return (
         <main className={styles.page} data-page-error data-status={status} data-ready={ready}>
-            <title>{title}</title>
             {navigation && isWebLink(navigation.href) && (
                 <nav aria-label={text.documentation} data-error-documentation-header>
                     <a href={navigation.href}>{navigation.label}</a>

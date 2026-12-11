@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {type Root, createRoot, hydrateRoot} from 'react-dom/client';
+import {type Root, hydrateRoot} from 'react-dom/client';
 import {useRevalidator} from 'react-router';
 
 import {act, fireEvent, waitFor, within} from '@testing-library/react';
@@ -14,6 +14,7 @@ import {PageLink, useLocation} from '@/client/shared/libs/router';
 import {createServerRuntime} from '@/server/create-server-runtime';
 import {renderToStreamApplication} from '@/server/render';
 
+import {createDocumentRoot} from '../../../../test/create-document-root';
 import {createPageRouting} from './page-routing';
 
 interface RequestIdentity {
@@ -114,7 +115,7 @@ async function renderBrowser(
     await act(async () => {
         const root = html
             ? hydrateRoot(document, initialized.element, {onRecoverableError: recoverableErrors})
-            : createRoot(document);
+            : createDocumentRoot();
         roots.push(root);
 
         if (!html) {
@@ -128,17 +129,33 @@ async function renderBrowser(
 beforeEach(() => {
     unexpectedErrors = [];
     vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+        const [message, stack] = args;
+
         // SSR and DOM renderers share module contexts only in this single-process integration test.
         if (
-            args[0] ===
-            'Detected multiple renderers concurrently rendering the same context provider. This is currently unsupported.'
+            typeof message === 'string' &&
+            /^(?:Warning: )?Detected multiple renderers concurrently rendering the same context provider\. This is currently unsupported\.(?:%s)?$/u.test(
+                message,
+            )
+        ) {
+            return;
+        }
+        // These libraries select browser layout effects because JSDOM is present during SSR.
+        if (
+            typeof message === 'string' &&
+            message.startsWith('Warning: useLayoutEffect does nothing on the server,') &&
+            typeof stack === 'string' &&
+            /^\s*at (?:ScrollRestoration|LayoutProvider|ThemeProvider|FloatingDelayGroup) \(/u.test(
+                stack,
+            )
         ) {
             return;
         }
 
         unexpectedErrors.push(args);
     });
-    document.documentElement.innerHTML = '<head></head><body></body>';
+    const root = document.documentElement ?? document.appendChild(document.createElement('html'));
+    root.innerHTML = '<head></head><body></body>';
     delete window.__staticRouterHydrationData;
     window.history.replaceState(null, '', '/docs/start?edition=preview');
 });
@@ -246,7 +263,7 @@ describe('page routing', () => {
         expect(html).toMatch(/Not Found[\s\S]*<\/body><\/html>$/);
         expect(load).not.toHaveBeenCalled();
     });
-    it('hydrates the server page without a second request and performs SPA/hash navigation', async () => {
+    it('hydrates the server page without a second request and performs SPA/hash/Back navigation', async () => {
         const load = vi.fn(
             async (request: RequestIdentity): Promise<PageResult<FixturePage>> => ({
                 kind: 'page',
@@ -297,7 +314,21 @@ describe('page routing', () => {
         fireEvent.click(within(document.documentElement).getByRole('link', {name: 'Details'}));
         await waitFor(() => expect(window.location.hash).toBe('#details'));
         expect(browserLoad).toHaveBeenCalledTimes(1);
-    });
+
+        window.history.back();
+        await waitFor(() => expect(window.location.hash).toBe(''));
+        window.history.back();
+        await waitFor(() =>
+            expect(within(document.documentElement).getByRole('heading')).toHaveTextContent(
+                'start:preview',
+            ),
+        );
+
+        expect(window.location.pathname).toBe('/docs/start');
+        expect(window.location.search).toBe('?edition=preview');
+        expect(browserLoad).toHaveBeenCalledTimes(1);
+        expect(recoverableErrors).not.toHaveBeenCalled();
+    }, 15_000);
 
     it('loads the same model for a browser launch without SSR', async () => {
         const load = vi.fn(

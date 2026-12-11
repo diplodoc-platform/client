@@ -1,4 +1,4 @@
-const CLOSING_TAGS = '</body></html>';
+export const CLOSING_TAGS = '</body></html>';
 const encoder = new TextEncoder();
 const closingBytes = encoder.encode(CLOSING_TAGS);
 
@@ -64,10 +64,11 @@ export class SerializeStateStream extends TransformStream<Uint8Array, Uint8Array
     }
 }
 
-function escapeAttribute(value: string): string {
+export function escapeAttribute(value: string): string {
     return value
         .replace(/&/g, '&amp;')
         .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#x27;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 }

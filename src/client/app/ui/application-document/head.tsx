@@ -4,6 +4,12 @@ import {useApplicationDocument} from '@/client/shared/libs/application-document'
 
 export interface HeadProps extends ComponentPropsWithoutRef<'head'> {}
 
+export function HeadMetadata() {
+    const {metadata} = useApplicationDocument();
+
+    return <>{metadata}</>;
+}
+
 export const Head: FC<HeadProps> = (props) => {
     const {children, ...otherProps} = props;
     const {manifest} = useApplicationDocument();
@@ -22,6 +28,7 @@ export const Head: FC<HeadProps> = (props) => {
                 <script key={index} {...script} />
             ))}
             {children}
+            <HeadMetadata />
         </head>
     );
 };

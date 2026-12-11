@@ -7,7 +7,6 @@ import {
     type ArticleContentProps,
     type ArticleGalleryLoader,
     type ArticleLinkHandler,
-    ArticleMetadata,
     ArticleTags,
 } from '@/client/entities/article';
 import {useLang} from '@/client/shared/uikit';
@@ -66,7 +65,6 @@ export function ArticlePage(props: ArticlePageProps) {
 
     return (
         <>
-            <ArticleMetadata metadata={article.metadata} />
             <DocumentPage
                 contentId="article-content"
                 wide={settings.wide}

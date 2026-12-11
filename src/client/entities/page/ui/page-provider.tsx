@@ -13,7 +13,7 @@ export interface PageProviderProps extends PropsWithChildren {
 }
 
 export function PageProvider({children, service, request}: PageProviderProps) {
-    return <PageContext value={{service, request}}>{children}</PageContext>;
+    return <PageContext.Provider value={{service, request}}>{children}</PageContext.Provider>;
 }
 
 export function usePage<Request, Page>(routing: PageRouting<Request, Page>): Page {

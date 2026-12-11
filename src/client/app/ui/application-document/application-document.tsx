@@ -8,6 +8,8 @@ export interface ApplicationDocumentProps {
     Body: ComponentType<BodyProps>;
     children?: ReactNode;
     Head: ComponentType<HeadProps>;
+    /** Render inside a custom head only when the document does not use Head. */
+    HeadMetadata: ComponentType;
     Html: ComponentType<HtmlProps>;
 }
 
