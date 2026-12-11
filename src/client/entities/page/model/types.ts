@@ -1,3 +1,5 @@
+import type {ArticleMetadataValue} from '@/client/entities/article';
+
 export interface PageRouteLocation {
     readonly url: URL;
     readonly params: Readonly<Record<string, string | undefined>>;
@@ -40,10 +42,11 @@ export interface PageDataSource<Request, Page> {
     load(request: Request, context: {signal: AbortSignal}): PromiseLike<PageResult<Page>>;
 }
 
-export interface PageRoutingOptions<Request> {
+export interface PageRoutingOptions<Request, Page = unknown> {
     readonly id: string;
     readonly path?: string;
     resolveRequest(location: PageRouteLocation): Request;
+    selectMetadata?(page: Page): ArticleMetadataValue | undefined;
 }
 
 declare const pageRoutingTypes: unique symbol;

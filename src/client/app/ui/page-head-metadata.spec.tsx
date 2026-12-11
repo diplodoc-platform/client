@@ -124,6 +124,43 @@ describe('Page head metadata', () => {
         expect(missing.head.querySelector('meta[name=robots], link[rel=canonical]')).toBeNull();
     });
 
+    it('uses the host metadata selector for a custom page model', async () => {
+        const custom = createPageRouting<string, {heading: string}>({
+            id: 'custom-metadata',
+            path: '/docs/*',
+            resolveRequest: ({url}) => url.pathname,
+            selectMetadata: ({heading}) => ({title: `${heading} · Docs`, robots: 'noindex'}),
+        });
+        const customSource = custom.provideDataSource({
+            async load() {
+                return {kind: 'page', data: {heading: 'Custom page'}};
+            },
+        });
+        function CustomPage() {
+            return <h1>{usePage(custom).heading}</h1>;
+        }
+        const response = await renderToStreamApplication(
+            (context) => bootstrapApplication(CustomPage, {}, context),
+            {
+                runtime: createServerRuntime({
+                    manifest,
+                    request: new Request(new URL('/docs/custom', window.location.origin)),
+                }),
+                createErrorResponse(error) {
+                    throw error;
+                },
+                providers: [customSource],
+            },
+        );
+        const result = new DOMParser().parseFromString(await response.text(), 'text/html');
+
+        expect(result.title).toBe('Custom page · Docs');
+        expect(result.head.querySelector('meta[name=robots]')?.getAttribute('content')).toBe(
+            'noindex',
+        );
+        expect(result.body.querySelector('h1')?.textContent).toBe('Custom page');
+    });
+
     it('hydrates one head, replaces stale entries on navigation, and restores them on Back', async () => {
         const first = await renderServer('/docs/first');
         window.history.replaceState(null, '', '/docs/first');

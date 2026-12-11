@@ -43,6 +43,7 @@ const pages = createPageRouting<{path: string}, {title: string}>({
   id: 'documentation',
   path: '/docs/*',
   resolveRequest: ({url}) => ({path: url.pathname}),
+  selectMetadata: (page) => ({title: page.title}),
 });
 
 function Page() {
@@ -62,7 +63,9 @@ const bootstrap: ApplicationBootstrap = (context) => bootstrapApplication(Page, 
 
 При запуске хост передаёт `pages.provideDataSource(source)` через `context.providers` (или
 `renderToStreamApplication.providers`). Browser и SSR создают собственные реализации `source`.
-Хост определяет типы запроса и страницы.
+Хост определяет типы запроса и страницы. `selectMetadata` получает данные страницы из уже
+загруженного кэша и определяет её метаданные для `<head>`. Для стандартной модели статьи SDK
+берёт `article.metadata`, если хост не задал свой селектор.
 
 Redirect сохраняет HTTP-статус и заголовки. Ошибка отображается как маршрутная ошибка с исходным
 статусом и транспортными заголовками. Её message всегда текстовый, независимо от входного

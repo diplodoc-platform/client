@@ -12,10 +12,9 @@ vi.mock('@/client/shared/libs/router', () => ({
 }));
 
 const manifest = {
-    bodyScripts: [],
+    bodyScripts: [{src: '/main.js', nonce: 'test-nonce'}, {src: '/public.js'}],
     headScripts: [],
     preload: [],
-    scripts: [],
     styles: [],
 };
 
@@ -30,7 +29,10 @@ describe('createServerRuntime', () => {
         runtime.transferredState.set(previewKey, {title: 'Guide'});
 
         expect(JSON.parse(runtime.serializeState())).toEqual({
-            'application.manifest': manifest,
+            'application.manifest': {
+                ...manifest,
+                bodyScripts: [{src: '/main.js', useNonce: true}, {src: '/public.js'}],
+            },
             'document.preview': {title: 'Guide'},
         });
     });

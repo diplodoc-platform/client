@@ -12,7 +12,11 @@ import {
 } from '@/client/shared/libs/query';
 
 import type {ApplicationRuntime, InitializedApplication} from '../application';
-import {APPLICATION_STATE_ID, manifestStateKey} from '../../model/application-state';
+import {
+    APPLICATION_STATE_ID,
+    manifestStateKey,
+    restoreManifest,
+} from '../../model/application-state';
 import {createRoutes} from '../../routes';
 import {queryStateKey} from '../../model/query-state';
 import {resolvePageService} from '../page-routing';
@@ -51,11 +55,12 @@ export function createBrowserRuntime(options: CreateBrowserRuntimeOptions = {}):
                 hydrate(queryClient, queryState);
             }
 
+            const runtimeNonce = applicationOptions.nonce ?? nonce;
             const routes = createRoutes({
                 ...applicationOptions,
-                manifest: transferredState.get(manifestStateKey),
+                manifest: restoreManifest(transferredState.get(manifestStateKey), runtimeNonce),
                 queryClient,
-                nonce: applicationOptions.nonce ?? nonce,
+                nonce: runtimeNonce,
                 origin: window.location.origin,
                 getNavigationUrl() {
                     const location = router?.state.navigation.location ?? router?.state.location;

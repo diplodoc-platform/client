@@ -27,12 +27,15 @@ export function canTransferPageQuery(query: Query): boolean {
 }
 
 export function createPageService<Request, Page>(
-    options: PageRoutingOptions<Request>,
+    options: PageRoutingOptions<Request, Page>,
     source: PageDataSource<Request, Page>,
 ) {
     return {
         id: options.id,
         path: options.path ?? '*',
+        selectMetadata(page: Page) {
+            return options.selectMetadata?.(page);
+        },
         resolveRequest(location: PageRouteLocation): Request {
             const url = new URL(location.url);
             url.hash = '';

@@ -6,12 +6,11 @@ import {
     type LoaderFunctionArgs,
     isRouteErrorResponse,
     redirect,
-    useLocation,
-    useParams,
     useRouteError,
 } from '@/client/shared/libs/router';
 
 import {PageError} from './page-error';
+import {usePageRouteRequest} from './use-page-route-request';
 
 export function createPageLoader(
     service: PageService,
@@ -86,15 +85,13 @@ export function PageRoute({
     service: PageService;
     origin: string;
 }) {
-    const location = useLocation();
-    const params = useParams();
-    const request = service.resolveRequest({
-        url: new URL(location.pathname + location.search, origin),
-        params,
-    });
+    const route = usePageRouteRequest(service, origin);
+    if (!route) {
+        throw new Error('PageRoute requires a matching page route');
+    }
 
     return (
-        <PageProvider request={request} service={service}>
+        <PageProvider request={route.request} service={service}>
             <App />
         </PageProvider>
     );

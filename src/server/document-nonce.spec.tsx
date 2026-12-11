@@ -60,7 +60,11 @@ describe('full document nonce', () => {
             for (const script of scripts) {
                 expect(script.nonce || undefined).toBe(nonce);
             }
-            expect(document.getElementById(APPLICATION_STATE_ID)).toBeInstanceOf(HTMLScriptElement);
+            const state = document.getElementById(APPLICATION_STATE_ID);
+            expect(state).toBeInstanceOf(HTMLScriptElement);
+            if (nonce) {
+                expect(state?.textContent).not.toContain(nonce);
+            }
             const heading = document.querySelector('h1');
             const assets = [
                 'link[href="/app.css"]',
@@ -68,6 +72,13 @@ describe('full document nonce', () => {
                 'script[src="/app.js"]',
             ].map((selector) => [selector, document.querySelector(selector)] as const);
             for (const [, asset] of assets) expect(asset).not.toBeNull();
+            const module = document.querySelector<HTMLScriptElement>('script[src="/app.js"]');
+            if (nonce && module) {
+                const readAttribute = module.getAttribute.bind(module);
+                vi.spyOn(module, 'getAttribute').mockImplementation((name) =>
+                    name === 'nonce' ? '' : readAttribute(name),
+                );
+            }
             const errors: unknown[] = [];
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
             const browser = createBrowserRuntime({
@@ -89,6 +100,7 @@ describe('full document nonce', () => {
                 for (const [selector, asset] of assets) {
                     expect(document.querySelector(selector)).toBe(asset);
                 }
+                expect(module?.nonce).toBe(nonce ?? '');
                 // The SSR and hydration checks share context instances in this test's
                 // JS realm. React 18 adds a Warning prefix and a stack placeholder.
                 expect(

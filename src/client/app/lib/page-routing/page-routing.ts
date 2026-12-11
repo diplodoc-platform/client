@@ -1,3 +1,4 @@
+import {readArticlePageMetadata} from '@/client/entities/article/lib/read-article-page-metadata';
 import {
     type ApplicationProvider,
     type ApplicationScope,
@@ -15,7 +16,7 @@ import {
 const pageServiceToken = createApplicationToken<PageService>('application.page-service');
 
 export function createPageRouting<Request, Page>(
-    options: PageRoutingOptions<Request>,
+    options: PageRoutingOptions<Request, Page>,
 ): PageRouting<Request, Page> & {
     provideDataSource(source: PageDataSource<Request, Page>): ApplicationProvider;
 } {
@@ -26,7 +27,11 @@ export function createPageRouting<Request, Page>(
     return {
         id: options.id,
         provideDataSource(source) {
-            return provide(pageServiceToken, createPageService(options, source));
+            const service = createPageService(
+                {...options, selectMetadata: options.selectMetadata ?? readArticlePageMetadata},
+                source,
+            );
+            return provide(pageServiceToken, service);
         },
     };
 }
