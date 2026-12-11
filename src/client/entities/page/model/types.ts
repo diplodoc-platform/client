@@ -1,4 +1,4 @@
-import type {ArticleMetadataValue} from '@/client/entities/article';
+import type {PageMetadata} from '@/client/shared/types';
 
 export interface PageRouteLocation {
     readonly url: URL;
@@ -46,7 +46,7 @@ export interface PageRoutingOptions<Request, Page = unknown> {
     readonly id: string;
     readonly path?: string;
     resolveRequest(location: PageRouteLocation): Request;
-    selectMetadata?(page: Page): ArticleMetadataValue | undefined;
+    selectMetadata?(page: Page): PageMetadata | undefined;
 }
 
 declare const pageRoutingTypes: unique symbol;
