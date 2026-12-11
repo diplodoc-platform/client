@@ -25,7 +25,12 @@ describe('full document nonce', () => {
             window.history.replaceState(null, '', '/nonce-document');
             const server = createServerRuntime({
                 request: new Request(window.location.href),
-                manifest: {preload: [], styles: [], headScripts: [], bodyScripts: []},
+                manifest: {
+                    preload: [{rel: 'modulepreload', href: '/app-chunk.js'}],
+                    styles: [{rel: 'stylesheet', href: '/app.css'}],
+                    headScripts: [],
+                    bodyScripts: [{type: 'module', src: '/app.js', nonce}],
+                },
             });
             const response = await renderToStreamApplication(
                 (context) => bootstrapApplication(App, {}, context),
@@ -38,6 +43,9 @@ describe('full document nonce', () => {
                 },
             );
             const html = await response.text();
+            expect(html.match(/<\/body><\/html>/g)).toHaveLength(1);
+            expect(html.endsWith('</script></body></html>')).toBe(true);
+            expect(html).not.toContain('diplodoc-postamble-');
             document.open();
             document.write(html);
             document.close();
@@ -54,6 +62,12 @@ describe('full document nonce', () => {
             }
             expect(document.getElementById(APPLICATION_STATE_ID)).toBeInstanceOf(HTMLScriptElement);
             const heading = document.querySelector('h1');
+            const assets = [
+                'link[href="/app.css"]',
+                'link[href="/app-chunk.js"]',
+                'script[src="/app.js"]',
+            ].map((selector) => [selector, document.querySelector(selector)] as const);
+            for (const [, asset] of assets) expect(asset).not.toBeNull();
             const errors: unknown[] = [];
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
             const browser = createBrowserRuntime({
@@ -72,6 +86,9 @@ describe('full document nonce', () => {
                 });
                 await waitFor(() => expect(document.querySelector('h1')).toBe(heading));
                 expect(errors).toEqual([]);
+                for (const [selector, asset] of assets) {
+                    expect(document.querySelector(selector)).toBe(asset);
+                }
                 // The SSR and hydration checks share context instances in this test's
                 // JS realm. React 18 adds a Warning prefix and a stack placeholder.
                 expect(
