@@ -1,7 +1,9 @@
 import {PassThrough, Readable} from 'node:stream';
 
-import type {ReactNode} from 'react';
+import {type ReactNode, createElement} from 'react';
 import {type RenderToPipeableStreamOptions, renderToPipeableStream} from 'react-dom/server';
+
+import {DocumentPostambleContext} from '@/client/shared/libs/document-postamble-context';
 
 import {prepareDocumentStream} from './prepare-document-stream';
 import {SerializeStateStream, type SerializeStateStreamOptions} from './serialize-state-stream';
@@ -45,7 +47,14 @@ export async function renderToStream(
             reject(error);
         };
 
-        const renderer = renderToPipeableStream(children, {
+        const content = documentStream
+            ? createElement(
+                  DocumentPostambleContext.Provider,
+                  {value: documentStream.postambleId},
+                  children,
+              )
+            : children;
+        const renderer = renderToPipeableStream(content, {
             ...renderOptions,
             bootstrapScriptContent:
                 documentStream?.bootstrapScriptContent ?? renderOptions.bootstrapScriptContent,
