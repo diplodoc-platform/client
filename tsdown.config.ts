@@ -20,7 +20,7 @@ export default defineConfig({
         tsconfig: 'tsconfig.lib.json',
     },
     deps: {
-        neverBundle: [/\.css$/],
+        neverBundle: [/^node:/, /\.css$/],
         dts: {
             neverBundle: [],
         },

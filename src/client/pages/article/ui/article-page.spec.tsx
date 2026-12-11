@@ -2,6 +2,8 @@ import {renderToString} from 'react-dom/server';
 
 import {describe, expect, it} from 'vitest';
 
+import {ArticleMetadata} from '@/client/entities/article';
+
 import type {ArticlePageData} from '../model/types';
 import {ArticlePage} from './article-page';
 
@@ -30,10 +32,12 @@ const page: ArticlePageData = {
 };
 
 describe('ArticlePage', () => {
-    it('server-renders prepared HTML, page navigation and hoisted metadata before runtime activation', () => {
+    it('server-renders prepared HTML, page navigation and explicit head metadata before runtime activation', () => {
         const html = renderToString(
             <html>
-                <head />
+                <head>
+                    <ArticleMetadata metadata={page.article.metadata} />
+                </head>
                 <body>
                     <ArticlePage {...page} />
                 </body>

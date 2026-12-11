@@ -1,13 +1,21 @@
 import type {ReactNode} from 'react';
 
-import {render, screen} from '@testing-library/react';
+import {within} from '@testing-library/react';
 import {RouterProvider, createMemoryRouter} from 'react-router';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {ThemeProvider} from '@/client/shared/uikit';
 
+import {renderDocument} from '../../../../test/create-document-root';
 import {ThrowError} from '../../../../test/throw-error';
 import {Body} from './body';
+
+let cleanup: (() => void) | undefined;
+
+afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+});
 
 function renderBody(body: ReactNode) {
     const router = createMemoryRouter([
@@ -24,7 +32,12 @@ function renderBody(body: ReactNode) {
         },
     ]);
 
-    return render(<RouterProvider router={router} />, {container: document});
+    const unmount = renderDocument(<RouterProvider router={router} />);
+
+    cleanup = () => {
+        unmount();
+        router.dispose();
+    };
 }
 
 describe('Body', () => {
@@ -37,7 +50,7 @@ describe('Body', () => {
 
         expect(document.body).toHaveClass('g-root', 'g-root_theme_light', 'host-shell');
         expect(document.body).toHaveAttribute('data-owner', 'sample-host');
-        expect(screen.getByText('documentation content')).toBeVisible();
+        expect(within(document.body).getByText('documentation content')).toBeVisible();
         expect(document.querySelector('.diplodoc-app')).not.toBeInTheDocument();
     });
 
@@ -59,8 +72,9 @@ describe('Body', () => {
                 </Body>,
             );
 
-            expect(screen.getByRole('alert')).toHaveTextContent('Application error');
-            expect(screen.getByRole('alert')).toHaveTextContent('content render failed');
+            const alert = within(document.body).getByRole('alert');
+            expect(alert).toHaveTextContent('Application error');
+            expect(alert).toHaveTextContent('content render failed');
             expect(document.querySelector('body html')).not.toBeInTheDocument();
         } finally {
             consoleError.mockRestore();

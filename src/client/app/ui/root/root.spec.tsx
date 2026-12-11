@@ -1,8 +1,8 @@
 import {type FC, type ReactNode, createContext, useContext} from 'react';
 
-import {render, screen} from '@testing-library/react';
+import {act, within} from '@testing-library/react';
 import {RouterProvider, createMemoryRouter} from 'react-router';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {
     type ApplicationProvider,
@@ -15,6 +15,7 @@ import {
 import {provideApplicationDocument, provideRootProvider} from '@/client/app/lib/application';
 import type {Manifest} from '@/client/shared/types';
 
+import {createDocumentRoot} from '../../../../test/create-document-root';
 import {createRoutes} from '../../routes';
 import type {ApplicationDocumentProps} from '../application-document';
 import {CoreProviders, type RootProviderProps} from '../root-provider';
@@ -28,10 +29,22 @@ function createScope(providers: readonly ApplicationProvider[] = []) {
     return scope;
 }
 
+let cleanup: (() => void) | undefined;
+
+afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+});
+
 function renderRoutes(options: Parameters<typeof createRoutes>[0]) {
     const router = createMemoryRouter(createRoutes(options));
+    const root = createDocumentRoot();
+    cleanup = () => {
+        act(() => root.unmount());
+        router.dispose();
+    };
 
-    return render(<RouterProvider router={router} />, {container: document});
+    act(() => root.render(<RouterProvider router={router} />));
 }
 
 describe('Root', () => {
@@ -44,8 +57,8 @@ describe('Root', () => {
         expect(document.querySelectorAll('head')).toHaveLength(1);
         expect(document.querySelectorAll('body')).toHaveLength(1);
         expect(document.head.querySelector('title')).not.toBeInTheDocument();
-        expect(screen.getByRole('article')).toHaveTextContent('documentation page');
-        expect(document.body).toContainElement(screen.getByRole('article'));
+        expect(within(document.body).getByRole('article')).toHaveTextContent('documentation page');
+        expect(document.body).toContainElement(within(document.body).getByRole('article'));
     });
 
     it('lets a custom document configure Body without changing the route component', () => {
@@ -74,11 +87,13 @@ describe('Root', () => {
             'true',
         );
         expect(document.body).toHaveClass('custom-document');
-        expect(screen.getByRole('article')).toHaveTextContent('custom document content');
+        expect(within(document.body).getByRole('article')).toHaveTextContent(
+            'custom document content',
+        );
     });
 
     it('provides the base CoreProvider to a custom RootProvider', () => {
-        const CustomRootProvider: FC<RootProviderProps> = vi.fn((props) => {
+        const CustomRootProvider = vi.fn((props: RootProviderProps) => {
             const {children, CoreProvider} = props;
 
             return <CoreProvider>{children}</CoreProvider>;
@@ -90,10 +105,7 @@ describe('Root', () => {
             scope: createScope([provideRootProvider(CustomRootProvider)]),
         });
 
-        expect(CustomRootProvider).toHaveBeenCalledWith(
-            expect.objectContaining({CoreProvider: CoreProviders}),
-            undefined,
-        );
+        expect(CustomRootProvider.mock.calls[0]?.[0].CoreProvider).toBe(CoreProviders);
     });
 
     it('makes scope values available to the full document through RootProvider', () => {
@@ -141,8 +153,10 @@ describe('Root', () => {
             ]),
         });
 
-        expect(screen.getByTestId('document-provider-value')).toHaveTextContent('scope-value');
-        expect(screen.getByRole('article')).toHaveTextContent('scope-value');
+        expect(within(document.body).getByTestId('document-provider-value')).toHaveTextContent(
+            'scope-value',
+        );
+        expect(within(document.body).getByRole('article')).toHaveTextContent('scope-value');
     });
 
     it('keeps manifest resources in the head and body', () => {

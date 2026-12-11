@@ -1,5 +1,3 @@
-import {createRoot} from 'react-dom/client';
-
 import {act, fireEvent, waitFor} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
@@ -7,6 +5,7 @@ import {bootstrapApplication} from '@/client/app/lib/application';
 import {createBrowserRuntime} from '@/client/app/lib/browser-runtime';
 import {createPageRouting} from '@/client/app/lib/page-routing';
 
+import {createDocumentRoot} from '../../../../test/create-document-root';
 import type {ArticlePageData} from '../model/types';
 import {ArticleRoute} from './article-route';
 
@@ -80,7 +79,7 @@ describe('ArticleRoute host link policy', () => {
                 ],
             },
         );
-        const root = createRoot(document);
+        const root = createDocumentRoot();
         const prevented: boolean[] = [];
         const observe = (event: MouseEvent) => {
             prevented.push(event.defaultPrevented);
@@ -170,7 +169,7 @@ describe('ArticleRoute host link policy', () => {
                 ],
             },
         );
-        const root = createRoot(document);
+        const root = createDocumentRoot();
         const prevented: boolean[] = [];
         const observeNative = (event: MouseEvent) => {
             prevented.push(event.defaultPrevented);

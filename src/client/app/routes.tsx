@@ -7,6 +7,7 @@ import type {QueryClient} from '@/client/shared/libs/query';
 
 import {Root} from './ui/root';
 import {resolvePageService} from './lib/page-routing';
+import {PageHeadMetadata} from './ui/page-head-metadata';
 import {PageRoute, PageRouteError, createPageLoader} from './ui/page-route';
 
 export interface CreateRoutesOptions {
@@ -30,7 +31,22 @@ export function createRoutes(options: CreateRoutesOptions): RouteObject[] {
     return [
         {
             id: 'root',
-            element: <Root manifest={manifest} nonce={nonce} scope={scope} />,
+            element: (
+                <Root
+                    manifest={manifest}
+                    nonce={nonce}
+                    scope={scope}
+                    metadata={
+                        pageService && queryClient && origin ? (
+                            <PageHeadMetadata
+                                service={pageService}
+                                queryClient={queryClient}
+                                origin={origin}
+                            />
+                        ) : undefined
+                    }
+                />
+            ),
             children: [
                 {
                     id: pageService?.id ?? 'viewer',

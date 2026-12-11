@@ -45,4 +45,4 @@
 
 ## Разработка
 
-Для v6 используется Node.js 24 и npm 11.5.1 или новее. Beta-версии устанавливаются командой `npm install @diplodoc/client@client6`. Для установки с галереей, Leading или Page Constructor хосту нужны совместимые с React 19 версии Components и Gravity UI, которые пока проверяются на локальных сборках. Порядок проверки приведён в [инструкции по поставке](docs/release-package.md).
+Для v6 используется Node.js 24 и npm 11.5.1 или новее. Beta-версии устанавливаются командой `npm install @diplodoc/client@client6`. Для Client v6 хосту нужны React 18.3.1 и UIKit 8. Галерея, Leading и Page Constructor используют совместимые опубликованные Components 6 и Page Constructor 9. Порядок проверки приведён в [инструкции по поставке](docs/release-package.md).

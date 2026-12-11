@@ -1,4 +1,4 @@
-import {Suspense, use} from 'react';
+import {Suspense} from 'react';
 
 import {describe, expect, it, vi} from 'vitest';
 
@@ -107,15 +107,18 @@ describe('renderToStreamApplication', () => {
     it('captures state produced after a Suspense boundary completes', async () => {
         const storage = new TransferStorage();
         const lateKey = createTransferredStateKey<string>('late');
-        let resolve!: (value: string) => void;
-        const pending = new Promise<string>((done) => {
+        let resolve!: () => void;
+        const pending = new Promise<void>((done) => {
             resolve = done;
         });
+        let ready = false;
         const LateContent = () => {
-            const value = use(pending);
-            storage.set(lateKey, value);
+            if (!ready) {
+                throw pending;
+            }
 
-            return <article>{value}</article>;
+            storage.set(lateKey, 'ready');
+            return <article>ready</article>;
         };
         const runtime: ServerRuntime = {
             signal: new AbortController().signal,
@@ -144,7 +147,8 @@ describe('renderToStreamApplication', () => {
             },
         );
         const content = response.text();
-        resolve('ready');
+        ready = true;
+        resolve();
         const html = await content;
 
         expect(html).toContain('<article>ready</article>');

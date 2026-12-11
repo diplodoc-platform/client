@@ -1,9 +1,10 @@
-import {createContext, useContext} from 'react';
+import {type ReactNode, createContext, useContext} from 'react';
 
 import type {Manifest} from '@/client/shared/types';
 
 export interface ApplicationDocumentContextValue {
     manifest?: Manifest;
+    metadata?: ReactNode;
     nonce?: string;
 }
 
