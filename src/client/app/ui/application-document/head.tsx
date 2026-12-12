@@ -1,8 +1,10 @@
-import type {ComponentPropsWithoutRef, FC} from 'react';
+import type {ComponentPropsWithoutRef, FC, ReactNode} from 'react';
 
 import {useApplicationDocument} from '@/client/shared/libs/application-document';
 
-export interface HeadProps extends ComponentPropsWithoutRef<'head'> {}
+export interface HeadProps extends ComponentPropsWithoutRef<'head'> {
+    beforeResources?: ReactNode;
+}
 
 export function HeadMetadata() {
     const {metadata} = useApplicationDocument();
@@ -11,13 +13,14 @@ export function HeadMetadata() {
 }
 
 export const Head: FC<HeadProps> = (props) => {
-    const {children, ...otherProps} = props;
+    const {children, beforeResources, ...otherProps} = props;
     const {manifest} = useApplicationDocument();
 
     return (
         <head {...otherProps}>
             <meta charSet="utf-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1" />
+            {beforeResources}
             {manifest?.preload.map((link, index) => (
                 <link key={index} {...link} />
             ))}
