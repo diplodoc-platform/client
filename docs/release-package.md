@@ -35,7 +35,13 @@ SDK выводит CSP и базовый URL до загрузки ресурс�
 поиск по данным и адрес выдачи остаются у хоста. SDK читает сохранённую тему
 через `theme.restore` после гидратации и передаёт выбор пользователя в `theme.save`.
 
-При собственной инициализации приложения можно использовать `StandardPage`,
+При собственной компоновке запускайте `bootstrapStandardApplication` с теми же
+аргументами, что и у `bootstrapApplication`. До гидратации SDK загружает модуль
+Leading или Page Constructor по метке серверной разметки. Обычным статьям
+эти модули не нужны. При ручном вызове `hydrateRoot` без стандартного запуска
+сначала дождитесь `preloadStructuredPage()` из `/structured-page`.
+
+Для своего макета можно использовать `StandardPage`,
 `StandardDocument` и `createStandardRootProvider` по отдельности. Для встраивания
 в собственный макет есть `StandardArticleRoute`. Все эти компоненты доступны
 из `@diplodoc/client/standard`.
