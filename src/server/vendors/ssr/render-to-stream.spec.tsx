@@ -26,6 +26,27 @@ function suspend() {
 }
 
 describe('renderToStream', () => {
+    it.each(['Светлая', '漢字', '🌍'])(
+        'preserves %s across UTF-8 buffer boundaries',
+        async (word) => {
+            // Leave one byte before React 18's 2 KiB Node buffer boundary.
+            const prefix = 'a'.repeat(630);
+            const text = 'b'.repeat(127) + word;
+            const stream = await renderToStream(
+                <div>
+                    <b>{prefix}</b>
+                    <b>{prefix}</b>
+                    <b>{prefix}</b>
+                    <em>{text}</em>
+                </div>,
+            );
+
+            expect(await new Response(stream).text()).toBe(
+                `<div>${`<b>${prefix}</b>`.repeat(3)}<em>${text}</em></div>`,
+            );
+        },
+    );
+
     it('sends the shell before Suspense resolves and then writes state after the late content', async () => {
         const {Child, resume} = suspend();
         const nonce = 'stream-test';
@@ -141,8 +162,10 @@ describe('renderToStream', () => {
         );
         const reader = stream.getReader();
         expect((await reader.read()).done).toBe(false);
-        await reader.cancel();
+        const reason = new Error('client disconnected');
+        await reader.cancel(reason);
 
         await vi.waitFor(() => expect(onError).toHaveBeenCalledOnce());
+        expect(onError).toHaveBeenCalledWith(reason);
     });
 });
