@@ -1,5 +1,6 @@
 import {type ComponentType, lazy} from 'react';
 
+import {articleContentAttributes} from '@/client/entities/article/lib/article-content-attributes';
 import {useIsSSR} from '@/client/shared/hooks';
 
 import type {StructuredPageContentProps} from '../model/structured-page';
@@ -50,18 +51,12 @@ export function StructuredPageContent({
 
     return (
         <div
-            data-article-content=""
-            data-structured-page={page.kind}
-            data-article-id={articleId}
-            data-article-ready={isServer ? undefined : 'true'}
-            onClick={(event) => {
-                const anchor =
-                    event.target instanceof Element
-                        ? event.target.closest<HTMLAnchorElement>('a[href]')
-                        : null;
-                if (anchor && event.currentTarget.contains(anchor))
-                    onLinkClick?.(anchor.href, event, anchor);
-            }}
+            {...articleContentAttributes({
+                articleId,
+                ready: !isServer,
+                onLinkClick,
+                kind: page.kind,
+            })}
         >
             {page.kind === 'leading' ? (
                 <LeadingContent data={page.data} pathname={pathname} />
