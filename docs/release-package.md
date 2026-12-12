@@ -7,6 +7,7 @@
 | Вход                                | Контракт                                                                     |
 | ----------------------------------- | ---------------------------------------------------------------------------- |
 | `@diplodoc/client`                  | Bootstrap, scope, состояние, browser runtime и общие контракты маршрутизации |
+| `@diplodoc/client/standard`         | Стандартная страница, HTML-документ, поиск и управление темой                |
 | `@diplodoc/client/ui`               | Готовая композиция, Article, TOC и точка расширения providers                |
 | `@diplodoc/client/server`           | Runtime одного запроса и streaming SSR с передачей состояния                 |
 | `@diplodoc/client/article-metadata` | Метаданные статьи без загрузки UI                                            |
@@ -24,13 +25,26 @@ Vite с включением клиента и Gravity UI в SSR bundle. Пря�
 отдельные UI-компоненты или использует инфраструктуру bootstrap со своим runtime.
 Подмена provider сама по себе не убирает стандартную композицию из bundle.
 
-`CoreProviders` подключает React и UIKit. Для Leading и Page Constructor CLI и BFF
-передают в `ArticleRoute` общий `StructuredPageContent`. Он использует контекст документа,
-подключает provider конструктора при рендере его блоков и получает данные через
-`prepareStructuredPage`. Страницы с расширениями или оформлением хоста используют прежний маршрут.
-Галерея подключается передачей `loadArticleGallery` из `/gallery` в `ArticleRoute`.
-CLI и Viewer устанавливают полный `@diplodoc/components` и используют его публичный экспорт `Gallery`.
-Без loader пакет сохраняет исходные изображения как часть документа.
+## Стандартная страница
+
+Хост передаёт в `bootstrapStandardPage(options, context)` маршрут статьи, настройки
+`document` и `theme`. Один набор параметров используется для SSR и гидратации.
+SDK выводит CSP и базовый URL до загрузки ресурсов, получает манифест из runtime
+и подключает дополнительные стили проекта через `document.resources`.
+Если задан `searchHref`, форма отправляет GET с параметром `query`. Индекс,
+поиск по данным и адрес выдачи остаются у хоста. SDK читает сохранённую тему
+через `theme.restore` после гидратации и передаёт выбор пользователя в `theme.save`.
+
+При собственной инициализации приложения можно использовать `StandardPage`,
+`StandardDocument` и `createStandardRootProvider` по отдельности. Для встраивания
+в собственный макет есть `StandardArticleRoute`. Все эти компоненты доступны
+из `@diplodoc/client/standard`.
+
+Стандартный маршрут подключает галерею и рендер Leading и Page Constructor.
+Для сборки этого входа установите `@diplodoc/components` и `@gravity-ui/page-constructor`
+с их peer-зависимостями. Данные для структурированных страниц готовит
+`prepareStructuredPage`. Для выборочного подключения компонентов доступен
+`ArticleRoute` из `/ui`. Без загрузчика галереи изображения остаются частью документа.
 
 ## Проверка standalone-пакета
 
