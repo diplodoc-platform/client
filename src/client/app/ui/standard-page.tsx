@@ -11,7 +11,7 @@ export type StandardArticleRouteProps<Request> = Omit<
 >;
 
 /** The standard article can also run inside a host's own layout. */
-export function StandardArticleRoute<Request>(props: StandardArticleRouteProps<Request>) {
+export function StandardArticleRoute<Request>(props: Readonly<StandardArticleRouteProps<Request>>) {
     return (
         <ArticleRoute
             {...props}
@@ -26,7 +26,10 @@ export interface StandardPageProps<Request> extends StandardArticleRouteProps<Re
     searchHref?: string;
 }
 
-export function StandardPage<Request>({searchHref, ...route}: StandardPageProps<Request>) {
+export function StandardPage<Request>({
+    searchHref,
+    ...route
+}: Readonly<StandardPageProps<Request>>) {
     return (
         <App>
             {searchHref && <SearchForm href={searchHref} />}
