@@ -1,21 +1,16 @@
 import '@diplodoc/tabs-extension/runtime/styles.css';
 
-import {type MouseEvent, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {useContext, useEffect, useMemo, useRef, useState} from 'react';
 
 import {useApplicationDocument} from '@/client/shared/libs/application-document';
 import {ThemeContext} from '@/client/shared/uikit';
 import {loadTabsRuntime, useDiplodocTabs} from '@/client/shared/libs/tabs';
 
+import {type ArticleLinkHandler, articleContentAttributes} from '../lib/article-content-attributes';
 import {revealHashTarget} from '../lib/reveal-hash-target';
 import type {ArticleGallery, ArticleGalleryLoader} from '../model/gallery';
 
 import styles from './article.module.css';
-
-export type ArticleLinkHandler = (
-    href: string,
-    event: MouseEvent<HTMLElement>,
-    anchor: HTMLAnchorElement,
-) => void;
 
 export interface ArticleContentProps {
     /** Prepared and sanitized HTML, owned by the data source. */
@@ -195,17 +190,6 @@ export function ArticleContent(props: ArticleContentProps) {
         activation.navigationKey === navigationKey &&
         activation.hash === hash;
 
-    function handleClick(event: MouseEvent<HTMLDivElement>) {
-        const anchor =
-            event.target instanceof Element
-                ? event.target.closest<HTMLAnchorElement>('a[href]')
-                : null;
-
-        if (anchor && container.current?.contains(anchor)) {
-            onLinkClick?.(anchor.href, event, anchor);
-        }
-    }
-
     return (
         <>
             <div
@@ -213,10 +197,7 @@ export function ArticleContent(props: ArticleContentProps) {
                 className={
                     loadGallery && galleryEnabled && Gallery ? `yfm ${styles.gallery}` : 'yfm'
                 }
-                data-article-content=""
-                data-article-id={articleId}
-                data-article-ready={ready ? 'true' : undefined}
-                onClick={handleClick}
+                {...articleContentAttributes({articleId, ready, onLinkClick})}
                 // The source owns transformation and sanitization; this is the prepared-HTML boundary.
                 dangerouslySetInnerHTML={preparedMarkup}
             />

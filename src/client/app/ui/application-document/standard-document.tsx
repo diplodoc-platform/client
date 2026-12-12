@@ -17,21 +17,35 @@ export interface StandardDocumentOptions {
     resources?: ReactNode;
 }
 
+// Repeated metadata is valid. Number only identical entries so inserting a
+// different tag does not replace the remaining links and policies.
+function renderTags<T>(tags: readonly T[] | undefined, render: (tag: T, key: string) => ReactNode) {
+    const occurrences = new Map<string, number>();
+
+    return tags?.map((tag) => {
+        const identity = JSON.stringify(tag);
+        const count = occurrences.get(identity) ?? 0;
+        occurrences.set(identity, count + 1);
+
+        return render(tag, identity + ':' + count);
+    });
+}
+
 /** The host supplies the policies and base URL. They must precede all resource URLs. */
 export function StandardDocument(props: ApplicationDocumentProps & StandardDocumentOptions) {
     const {Html, Head, Body, children, lang, direction, htmlAttributes, resources} = props;
     const {contentSecurityPolicies, baseHref, extraMeta, extraLinks} = props;
     const beforeResources = (
         <>
-            {contentSecurityPolicies?.map((policy, index) => (
-                <meta key={index} httpEquiv="Content-Security-Policy" content={policy} />
+            {renderTags(contentSecurityPolicies, (policy, key) => (
+                <meta key={key} httpEquiv="Content-Security-Policy" content={policy} />
             ))}
             <base href={baseHref} />
-            {extraMeta?.map((meta, index) => (
-                <meta key={index} {...meta} />
+            {renderTags(extraMeta, (meta, key) => (
+                <meta key={key} {...meta} />
             ))}
-            {extraLinks?.map((link, index) => (
-                <link key={index} {...link} />
+            {renderTags(extraLinks, (link, key) => (
+                <link key={key} {...link} />
             ))}
         </>
     );
