@@ -48,21 +48,36 @@ describe('structured article content', () => {
         'streams the full $page.kind body before hydration and delegates native links',
         async ({page, text}) => {
             const onNavigate = vi.fn((_href, event) => event.preventDefault());
-            const element = (
-                <ArticlePage
-                    article={article}
-                    navigation={{items: []}}
-                    structuredPage={page}
-                    structuredPageContent={StructuredPageContent}
-                    onNavigate={onNavigate}
-                />
-            );
-            const stream = await renderToStream(element);
+            function articleWith(Content: typeof StructuredPageContent) {
+                return (
+                    <ArticlePage
+                        article={article}
+                        navigation={{
+                            activeItemId: 'current',
+                            items: [
+                                {id: 'current', text: 'Guide', href: '/docs/guide'},
+                                {id: 'next', text: 'Next', href: '/docs/next'},
+                            ],
+                        }}
+                        structuredPage={page}
+                        structuredPageContent={Content}
+                        onNavigate={onNavigate}
+                    />
+                );
+            }
+
+            // Simulate separate server and browser bundles. A shared, already resolved
+            // lazy component cannot reproduce hydration with a cold browser chunk.
+            const stream = await renderToStream(articleWith(StructuredPageContent));
             const html = await new Response(stream).text();
             const container = document.createElement('div');
             container.innerHTML = html;
             document.body.append(container);
             const content = container.querySelector('[data-article-content]');
+            const serverBody = content?.firstElementChild;
+            const next = container.querySelector('a[href="/docs/next"]');
+            expect(next).toHaveTextContent('Next');
+            expect(serverBody).toHaveTextContent(text);
             expect(content).toHaveAttribute('data-article-id', article.id);
             expect(content).toHaveTextContent(text);
             expect(content).not.toHaveAttribute('data-article-ready');
@@ -70,11 +85,18 @@ describe('structured article content', () => {
             expect(container.querySelectorAll('main')).toHaveLength(1);
             expect(container.querySelector('title')).toBeNull();
 
+            vi.resetModules();
+            const browser = await import('./structured-page-content');
+            await browser.preloadStructuredPage();
+
+            const element = articleWith(browser.StructuredPageContent);
             const onRecoverableError = vi.fn();
             const root = hydrateRoot(container, element, {onRecoverableError});
             try {
                 await act(async () => {});
                 expect(container.querySelector('[data-article-content]')).toBe(content);
+                expect(content?.firstElementChild).toBe(serverBody);
+                expect(container.querySelector('a[href="/docs/next"]')).toBe(next);
                 expect(content).toHaveAttribute('data-article-ready', 'true');
                 expect(onRecoverableError).not.toHaveBeenCalled();
 

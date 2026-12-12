@@ -1,3 +1,7 @@
+import type {ComponentType} from 'react';
+
+import {preloadStructuredPage} from '@/client/pages/article/ui/structured-page-content';
+
 import type {ApplicationDocumentProps} from '../ui/application-document';
 import {
     StandardDocument,
@@ -9,6 +13,7 @@ import {
 } from '../ui/root-provider/standard-root-provider';
 import {StandardPage, type StandardPageProps} from '../ui/standard-page';
 import {
+    type ApplicationConfig,
     type BootstrapContext,
     bootstrapApplication,
     provideApplicationDocument,
@@ -18,6 +23,16 @@ import {
 export interface StandardPageOptions<Request> extends StandardPageProps<Request> {
     document: StandardDocumentOptions;
     theme: StandardThemeOptions;
+}
+
+/** Prepare the initial renderer for a standard article inside a custom host layout. */
+export async function bootstrapStandardApplication<Result>(
+    App: ComponentType,
+    config: ApplicationConfig,
+    context: BootstrapContext<Result>,
+) {
+    await preloadStructuredPage();
+    return bootstrapApplication(App, config, context);
 }
 
 /** Compose a full document and its reader UI for this server or browser runtime. */
@@ -44,7 +59,7 @@ export function bootstrapStandardPage<Request, Result>(
         direction: document.direction,
     });
 
-    return bootstrapApplication(
+    return bootstrapStandardApplication(
         Application,
         {providers: [provideApplicationDocument(Document), provideRootProvider(RootProvider)]},
         context,
