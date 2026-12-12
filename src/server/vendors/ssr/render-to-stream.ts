@@ -1,20 +1,13 @@
-import {PassThrough, Readable} from 'node:stream';
-
 import {type ReactNode, createElement} from 'react';
-import {type RenderToPipeableStreamOptions, renderToPipeableStream} from 'react-dom/server';
+import type {RenderToReadableStreamOptions} from 'react-dom/server';
+import {renderToReadableStream} from 'react-dom/server.browser';
 
 import {DocumentPostambleContext} from '@/client/shared/libs/document-postamble-context';
 
 import {prepareDocumentStream} from './prepare-document-stream';
 import {SerializeStateStream, type SerializeStateStreamOptions} from './serialize-state-stream';
 
-export type RenderToStreamOptions = Omit<
-    RenderToPipeableStreamOptions,
-    'onAllReady' | 'onShellReady' | 'onShellError'
-> &
-    SerializeStateStreamOptions & {
-        signal?: AbortSignal;
-    };
+export type RenderToStreamOptions = RenderToReadableStreamOptions & SerializeStateStreamOptions;
 
 type ReactReadableStream = ReadableStream<Uint8Array> & {allReady: Promise<void>};
 
@@ -26,73 +19,58 @@ export async function renderToStream(
     signal?.throwIfAborted();
 
     const documentStream = getState ? prepareDocumentStream(renderOptions) : undefined;
-    const stateOptions = {getState, nonce: renderOptions.nonce};
-    let resolveAllReady!: () => void;
-    let rejectAllReady!: (error: unknown) => void;
-    const allReady = new Promise<void>((resolve, reject) => {
-        resolveAllReady = resolve;
-        rejectAllReady = reject;
+    const content = documentStream
+        ? createElement(
+              DocumentPostambleContext.Provider,
+              {value: documentStream.postambleId},
+              children,
+          )
+        : children;
+
+    // React 18's Node writer flushes unused bytes when a UTF-8 character does
+    // not fit. Its Web Streams writer encodes text before splitting the bytes.
+    const cancellation = new AbortController();
+    const renderSignal = signal
+        ? AbortSignal.any([signal, cancellation.signal])
+        : cancellation.signal;
+    const shell = renderToReadableStream(content, {
+        ...renderOptions,
+        signal: renderSignal,
+        bootstrapScriptContent:
+            documentStream?.bootstrapScriptContent ?? renderOptions.bootstrapScriptContent,
     });
-    // Most hosts consume only the body. They still receive stream errors without
-    // needing to also attach a handler to the independent allReady signal.
+
+    // React 18 leaves a suspended root's shell pending when aborted.
+    const stream = signal ? await waitForShell(shell, signal) : await shell;
+    const {allReady} = stream;
     allReady.catch(() => undefined);
 
+    // React 18's own cancel callback tries to flush Suspense into a closed
+    // byte controller. Abort the renderer while its controller is still open.
+    // Node 24 supports transformer.cancel, which is missing from lib.dom.
+    const forward: Transformer<Uint8Array, Uint8Array> & {cancel(reason: unknown): void} = {
+        cancel(reason) {
+            cancellation.abort(reason);
+        },
+    };
+    const output = stream.pipeThrough(new TransformStream(forward), {preventCancel: true});
+
+    const body = documentStream
+        ? output
+              .pipeThrough(documentStream.movePostamble)
+              .pipeThrough(new SerializeStateStream({getState, nonce: renderOptions.nonce}))
+        : output;
+
+    return Object.assign(body, {allReady});
+}
+
+function waitForShell<T>(shell: Promise<T>, signal: AbortSignal): Promise<T> {
     return new Promise((resolve, reject) => {
-        let shellReady = false;
-        const listener = signal ? new AbortController() : undefined;
-        const cleanup = () => listener?.abort();
-        const failShell = (error: unknown) => {
-            cleanup();
-            rejectAllReady(error);
-            reject(error);
-        };
-
-        const content = documentStream
-            ? createElement(
-                  DocumentPostambleContext.Provider,
-                  {value: documentStream.postambleId},
-                  children,
-              )
-            : children;
-        const renderer = renderToPipeableStream(content, {
-            ...renderOptions,
-            bootstrapScriptContent:
-                documentStream?.bootstrapScriptContent ?? renderOptions.bootstrapScriptContent,
-            onAllReady: resolveAllReady,
-            onShellError: failShell,
-            onShellReady() {
-                shellReady = true;
-                const output = new PassThrough();
-                output.once('close', cleanup);
-                output.once('error', rejectAllReady);
-
-                const stream = Readable.toWeb(output, {
-                    strategy: {
-                        highWaterMark: output.readableHighWaterMark,
-                        size: (chunk: Uint8Array) => chunk.byteLength,
-                    },
-                }) as ReadableStream<Uint8Array>;
-                const body = documentStream
-                    ? stream
-                          .pipeThrough(documentStream.movePostamble)
-                          .pipeThrough(new SerializeStateStream(stateOptions))
-                    : stream;
-
-                renderer.pipe(output);
-                resolve(Object.assign(body, {allReady}));
-            },
-        });
-
-        signal?.addEventListener(
-            'abort',
-            () => {
-                // React 18 does not call onShellError when an unresolved root is aborted.
-                if (!shellReady) {
-                    failShell(signal.reason);
-                }
-                renderer.abort(signal.reason);
-            },
-            {once: true, signal: listener?.signal},
-        );
+        const onAbort = () => reject(signal.reason);
+        signal.addEventListener('abort', onAbort, {once: true});
+        shell.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+        if (signal.aborted) {
+            onAbort();
+        }
     });
 }

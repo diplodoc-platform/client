@@ -1,14 +1,14 @@
 import {Buffer} from 'node:buffer';
 import {randomUUID} from 'node:crypto';
 
-import type {RenderToPipeableStreamOptions} from 'react-dom/server';
+import type {RenderToReadableStreamOptions} from 'react-dom/server';
 
 import {CLOSING_TAGS, escapeAttribute} from './serialize-state-stream';
 
 const closingTags = Buffer.from(CLOSING_TAGS);
 
 export function prepareDocumentStream(
-    options: Pick<RenderToPipeableStreamOptions, 'nonce' | 'bootstrapScriptContent'>,
+    options: Pick<RenderToReadableStreamOptions, 'nonce' | 'bootstrapScriptContent'>,
 ) {
     const {nonce, bootstrapScriptContent} = options;
     // React 18 emits closing tags before streamed Suspense chunks. The SDK Body
