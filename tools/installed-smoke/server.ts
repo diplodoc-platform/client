@@ -20,7 +20,9 @@ export function render(manifest: Manifest): Promise<Response> {
 
     return renderToStreamApplication(bootstrap, {
         runtime,
-        providers: [routing.provideDataSource({load: async () => ({kind: 'page', data: page})})],
+        providers: [
+            routing.provideDataSource({load: () => Promise.resolve({kind: 'page', data: page})}),
+        ],
         createErrorResponse(error) {
             throw error;
         },

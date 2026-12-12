@@ -29,8 +29,10 @@ const constructorPage = pageRenderer(() => import('./constructor-content'));
 export async function preloadStructuredPage() {
     if (typeof document === 'undefined') return;
 
-    const root = document.querySelector('[data-article-content][data-structured-page]');
-    const kind = root?.getAttribute('data-structured-page');
+    const root = document.querySelector<HTMLElement>(
+        '[data-article-content][data-structured-page]',
+    );
+    const kind = root?.dataset.structuredPage;
 
     if (kind === 'leading') await leading.preload();
     if (kind === 'constructor') await constructorPage.preload();
