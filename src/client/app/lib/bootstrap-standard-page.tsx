@@ -49,7 +49,7 @@ export function bootstrapStandardPage<Request, Result>(
         return <StandardPage {...labels} {...page} />;
     }
 
-    function Document(props: ApplicationDocumentProps) {
+    function Document(props: Readonly<ApplicationDocumentProps>) {
         return <StandardDocument {...props} {...document} />;
     }
 
