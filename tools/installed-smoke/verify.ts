@@ -15,7 +15,15 @@ const installed = await realpath(join(directory, 'node_modules', packageName));
 
 assert.ok(installed.startsWith(join(directory, 'node_modules') + '/'));
 
-for (const entry of ['', '/article-metadata', '/gallery', '/structured-page', '/ui', '/server']) {
+for (const entry of [
+    '',
+    '/article-metadata',
+    '/gallery',
+    '/structured-page',
+    '/standard',
+    '/ui',
+    '/server',
+]) {
     const name = packageName + entry;
     const file = entry.slice(1) || 'index';
     assert.equal(fileURLToPath(import.meta.resolve(name)), join(installed, 'build', file + '.js'));

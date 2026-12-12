@@ -58,6 +58,17 @@
       },
       "default": "./build/ui.js"
     },
+    "./standard": {
+      "import": {
+        "types": "./build/standard.d.ts",
+        "default": "./build/standard.js"
+      },
+      "require": {
+        "types": "./build/standard.d.cts",
+        "default": "./build/standard.cjs"
+      },
+      "default": "./build/standard.js"
+    },
     "./gallery": {
       "import": {
         "types": "./build/gallery.d.ts",
