@@ -34,6 +34,7 @@
 - `@diplodoc/client/ui` — визуальные компоненты, UI bindings, hooks и их типы;
 - `@diplodoc/client/server` — подготовка server runtime и streaming SSR;
 - `@diplodoc/client/article-metadata` — метаданные статьи без загрузки UI;
+- `@diplodoc/client/standard` — [стандартная страница](docs/release-package.md#стандартная-страница) с общим документом, поиском, темой и маршрутом статьи.
 - `@diplodoc/client/gallery` — ленивый адаптер галереи для хостов с установленным `@diplodoc/components`.
 - `@diplodoc/client/structured-page` — `prepareStructuredPage` и ленивый `StructuredPageContent` для Leading и Page Constructor.
 
