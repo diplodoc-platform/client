@@ -97,6 +97,37 @@ describe('Standard documentation page', () => {
         },
     );
 
+    it('renders the site header and the same article in one document before hydration', async () => {
+        const page = await renderPage((context) =>
+            bootstrapStandardPage(
+                {
+                    ...route,
+                    navigation: {
+                        logo: {
+                            light: {icon: 'light.svg', text: 'Docs'},
+                            dark: {icon: 'dark.svg', text: 'Docs'},
+                        },
+                        header: {
+                            leftItems: [{type: 'link', text: 'Guide', url: 'guide/'}],
+                            rightItems: [{type: 'controls'}],
+                        },
+                    },
+                    searchHref: 'search/index.html',
+                    document: {lang: 'ru', baseHref: '/guide/'},
+                    theme: {initial: 'dark', available: ['light', 'dark']},
+                },
+                context,
+            ),
+        );
+        const header = page.querySelector('nav[aria-label="Главное меню"]');
+        expect(header?.querySelector('img')?.getAttribute('src')).toBe('dark.svg');
+        expect(header?.querySelector('a[href="guide/"]')?.textContent).toBe('Guide');
+        expect(header?.querySelectorAll('form[role="search"]')).toHaveLength(1);
+        expect(page.querySelectorAll('main')).toHaveLength(1);
+        expect(page.querySelector('article h1')?.textContent).toBe('Guide');
+        expect(page.body.classList.contains('dc-root_wide-format')).toBe(true);
+    });
+
     it('omits the search form when the host does not supply a search target', async () => {
         const page = await renderPage((context) =>
             bootstrapStandardPage(

@@ -1,0 +1,105 @@
+import {useEffect, useMemo, useState} from 'react';
+
+import {readSearchParams, searchLink} from '@/client/entities/local-search/params';
+import {LocalSearchProvider} from '@/client/entities/local-search/provider';
+import type {LocalSearchOptions, SearchResults} from '@/client/entities/local-search/types';
+import {useComponents} from '@/client/shared/hooks/use-components';
+import {useLocation, useNavigate} from '@/client/shared/libs/router';
+import {useLang} from '@/client/shared/uikit';
+import {SearchForm} from '@/client/widgets/search-form';
+
+import styles from './search.module.css';
+
+const itemsPerPage = 10;
+
+export function LocalSearchPage({search}: {readonly search: LocalSearchOptions}) {
+    const components = useComponents();
+    const {lang} = useLang();
+
+    return (
+        <main className={styles.search} data-search-ready={components ? 'true' : undefined}>
+            <h1>{lang === 'ru' ? 'Поиск' : 'Search'}</h1>
+            {components ? (
+                <Results search={search} components={components} />
+            ) : (
+                <SearchForm href={search.link} />
+            )}
+        </main>
+    );
+}
+
+interface ResultsProps {
+    search: LocalSearchOptions;
+    components: NonNullable<ReturnType<typeof useComponents>>;
+}
+
+function Results({search, components: {SearchPage, TagsFilter}}: Readonly<ResultsProps>) {
+    const {lang} = useLang();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const {query, page, tags} = useMemo(() => readSearchParams(location.search), [location.search]);
+    const provider = useMemo(() => new LocalSearchProvider(search), [search]);
+    const [results, setResults] = useState<SearchResults | null>();
+    const availableTags = [...new Set(search.tags?.filter((tag) => !tag.startsWith('_')))];
+    const hasRequest = Boolean(query.trim() || tags.length);
+
+    useEffect(() => provider.init(), [provider]);
+
+    useEffect(() => {
+        let cancelled = false;
+        setResults(undefined);
+        if (hasRequest) {
+            provider.search(query, page, itemsPerPage, tags).then(
+                (data) => {
+                    if (!cancelled) setResults(data);
+                },
+                () => {
+                    if (!cancelled) setResults(null);
+                },
+            );
+        }
+
+        return () => {
+            cancelled = true;
+        };
+    }, [provider, hasRequest, query, page, tags]);
+
+    const update = (text: string, nextPage: number, nextTags: string[]) => {
+        navigate({search: searchLink('', text, nextPage, nextTags)});
+    };
+
+    return (
+        <>
+            {results === null && (
+                <p role="alert">{lang === 'ru' ? 'Поиск недоступен' : 'Search unavailable'}</p>
+            )}
+            <SearchPage
+                query={query}
+                items={(results?.items ?? []).map(({title, link, description}) => ({
+                    title,
+                    url: link,
+                    description,
+                }))}
+                page={page}
+                totalItems={results?.total ?? 0}
+                itemsPerPage={itemsPerPage}
+                onPageChange={(value) => update(query, value, tags)}
+                onSubmit={(value) => update(value, 1, tags)}
+                loading={hasRequest && results === undefined}
+                hasRequest={hasRequest}
+                selectedTags={tags}
+                onResetFilters={() => update(query, 1, [])}
+                filters={
+                    availableTags.length || tags.length ? (
+                        <TagsFilter
+                            tags={availableTags}
+                            selectedTags={tags}
+                            tagCounts={results?.tagCounts}
+                            onChange={(value) => update(query, 1, value)}
+                        />
+                    ) : null
+                }
+            />
+        </>
+    );
+}

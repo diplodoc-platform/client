@@ -18,6 +18,7 @@ export interface ArticleRouteProps<Request> {
     showLayoutSettings?: boolean;
     structuredPageContent?: ArticlePageProps['structuredPageContent'];
     loadGallery?: ArticlePageProps['loadGallery'];
+    stageLabel?: ArticlePageProps['stageLabel'];
     /** Lets the host apply its browser-only interactions to the committed article. */
     onContentMount?: (container: HTMLElement, page: ArticlePageData, search: string) => void;
 }
@@ -37,8 +38,34 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
     const [activeHeadingId, setActiveHeadingId] = useState<string>();
 
     useEffect(() => {
-        setActiveHeadingId(readHashId(location.hash));
-    }, [location.hash, page.article.id]);
+        const headings = page.article.headings.flatMap(({id}) => {
+            const heading = document.getElementById(id);
+            return heading ? [heading] : [];
+        });
+
+        if (!headings.length) {
+            setActiveHeadingId(readHashId(location.hash));
+            return undefined;
+        }
+
+        function updateHeading() {
+            const first = headings[0];
+            let current = first;
+            for (const heading of headings) {
+                if (heading.getBoundingClientRect().top > 1) break;
+                current = heading;
+            }
+            setActiveHeadingId(current?.id);
+        }
+
+        updateHeading();
+        window.addEventListener('scroll', updateHeading, {passive: true});
+        window.addEventListener('resize', updateHeading);
+        return () => {
+            window.removeEventListener('scroll', updateHeading);
+            window.removeEventListener('resize', updateHeading);
+        };
+    }, [location.hash, page.article]);
 
     const onNavigate: NonNullable<ArticlePageProps['onNavigate']> = (_href, event, anchor) => {
         if (
@@ -55,6 +82,17 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
         }
 
         const target = new URL(anchor.href);
+
+        // The mini-TOC describes this document, even when the host serves it at a
+        // directory URL or without its original file extension. Preserve its query.
+        if (
+            anchor.hasAttribute('data-router-shallow') &&
+            target.hash &&
+            target.origin === window.location.origin
+        ) {
+            target.pathname = window.location.pathname;
+            target.search = window.location.search;
+        }
 
         if (target.origin !== window.location.origin || !shouldHandleLink(target)) {
             return;
@@ -82,6 +120,7 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
             miniTocLabel={miniTocLabel}
             showLayoutSettings={props.showLayoutSettings}
             loadGallery={props.loadGallery}
+            stageLabel={props.stageLabel}
             onContentMount={onContentMount && mountContent}
         />
     );

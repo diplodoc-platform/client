@@ -1,0 +1,10 @@
+.search {
+    max-inline-size: 800px;
+    box-sizing: border-box;
+    margin-inline: auto;
+    padding: 32px 16px;
+}
+
+.search :global(.Suggest__Item__Marker) {
+    font-weight: bold;
+}

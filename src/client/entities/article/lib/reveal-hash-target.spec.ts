@@ -68,6 +68,26 @@ describe('article hash targets', () => {
         expect(scroll).toHaveBeenCalledExactlyOnceWith({block: 'start'});
     });
 
+    it('restores focus on a linked summary without stealing it from the reader', () => {
+        const container = document.createElement('div');
+        container.innerHTML =
+            '<input /><details><summary id="cut">Read more</summary>Content</details>';
+        document.body.append(container);
+        const summary = container.querySelector('summary');
+        const input = container.querySelector('input');
+        if (!summary || !input) throw new Error('Expected focus targets');
+        summary.scrollIntoView = vi.fn();
+
+        revealHashTarget(container, '#cut', vi.fn());
+
+        expect(summary).toHaveFocus();
+        expect(container.querySelector('details')).toHaveAttribute('open');
+
+        input.focus();
+        revealHashTarget(container, '#cut', vi.fn());
+        expect(input).toHaveFocus();
+    });
+
     it('does not target another article, a missing id or a malformed hash', () => {
         const container = document.createElement('div');
         const outside = document.createElement('h2');

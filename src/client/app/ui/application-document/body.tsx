@@ -12,10 +12,12 @@ import {getRootClassName, useThemeValue} from '@/client/shared/uikit';
 import {useApplicationDocument} from '@/client/shared/libs/application-document';
 import {BodyErrorFallback} from './body-error-fallback';
 
-export interface BodyProps extends ComponentPropsWithoutRef<'body'> {}
+export interface BodyProps extends ComponentPropsWithoutRef<'body'> {
+    scrollRestoration?: 'browser' | 'router';
+}
 
 export const Body: FC<BodyProps> = (props) => {
-    const {className, children, ...otherProps} = props;
+    const {className, children, scrollRestoration = 'router', ...otherProps} = props;
     const theme = useThemeValue();
     const {manifest, nonce} = useApplicationDocument();
     const postambleId = useContext(DocumentPostambleContext);
@@ -24,7 +26,7 @@ export const Body: FC<BodyProps> = (props) => {
         <body className={cx(getRootClassName(theme), className)} {...otherProps}>
             <ErrorBoundary FallbackComponent={BodyErrorFallback}>{children}</ErrorBoundary>
 
-            <ScrollRestoration nonce={nonce} />
+            {scrollRestoration === 'router' && <ScrollRestoration nonce={nonce} />}
             {manifest?.bodyScripts.map((script, index) => (
                 <script key={index} {...script} />
             ))}

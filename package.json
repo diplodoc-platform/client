@@ -69,6 +69,17 @@
       },
       "default": "./build/standard.js"
     },
+    "./search-worker": {
+      "import": {
+        "types": "./build/search-worker.d.ts",
+        "default": "./build/search-worker.js"
+      },
+      "require": {
+        "types": "./build/search-worker.d.cts",
+        "default": "./build/search-worker.cjs"
+      },
+      "default": "./build/search-worker.js"
+    },
     "./gallery": {
       "import": {
         "types": "./build/gallery.d.ts",

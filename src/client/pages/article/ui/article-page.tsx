@@ -1,4 +1,4 @@
-import {type ComponentType, useState} from 'react';
+import {type ComponentType, useContext} from 'react';
 import {Breadcrumbs, Link} from '@gravity-ui/uikit';
 
 import {
@@ -9,6 +9,7 @@ import {
     type ArticleLinkHandler,
     ArticleTags,
 } from '@/client/entities/article';
+import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
 import {useLang} from '@/client/shared/uikit';
 import {DocumentPage} from '@/client/widgets/document-page';
 import {MiniToc} from '@/client/widgets/mini-toc';
@@ -17,10 +18,11 @@ import {Toc} from '@/client/widgets/toc';
 import type {StructuredPageContentProps} from '../model/structured-page';
 import type {ArticlePageData} from '../model/types';
 import {AdjacentArticles} from './adjacent-articles';
-import {ReadingSettings, type ReadingSettingsValue} from './reading-settings';
+import {ReadingSettings} from './reading-settings';
 
 export interface ArticlePageProps extends ArticlePageData {
     structuredPageContent?: ComponentType<StructuredPageContentProps>;
+    stageLabel?: ComponentType<{stage: string}>;
     pathname?: string;
     hash?: string;
     loadGallery?: ArticleGalleryLoader;
@@ -39,6 +41,7 @@ export function ArticlePage(props: ArticlePageProps) {
         navigation,
         structuredPage,
         structuredPageContent: StructuredPageContent,
+        stageLabel: StageLabel,
         pathname = article.id,
         hash,
         loadGallery,
@@ -51,11 +54,9 @@ export function ArticlePage(props: ArticlePageProps) {
     } = props;
 
     const {lang} = useLang();
-    const [settings, setSettings] = useState<ReadingSettingsValue>({
-        textSize: 'm',
-        wide: false,
-        showMiniToc: true,
-    });
+    const headerSettings = useContext(HeaderSettingsContext);
+    const localSettings = useReadingLayout(false);
+    const [settings, setSettings] = headerSettings ?? localSettings;
 
     if (structuredPage && !StructuredPageContent) {
         throw new Error(
@@ -90,12 +91,14 @@ export function ArticlePage(props: ArticlePageProps) {
                                 </Breadcrumbs>
                             </nav>
                         )}
-                        <ReadingSettings
-                            value={settings}
-                            onChange={setSettings}
-                            hasHeadings={article.headings.length > 0}
-                            showLayoutSettings={showLayoutSettings}
-                        />
+                        {!headerSettings && (
+                            <ReadingSettings
+                                value={settings}
+                                onChange={setSettings}
+                                hasHeadings={article.headings.length > 0}
+                                showLayoutSettings={showLayoutSettings}
+                            />
+                        )}
                         {article.markdownHref && (
                             <Link
                                 href={article.markdownHref}
@@ -141,6 +144,7 @@ export function ArticlePage(props: ArticlePageProps) {
                 }
             >
                 <Article aria-label={article.title} className={`text-size_${settings.textSize}`}>
+                    {article.stage && StageLabel && <StageLabel stage={article.stage} />}
                     {structuredPage && StructuredPageContent ? (
                         <StructuredPageContent
                             page={structuredPage}
@@ -151,6 +155,8 @@ export function ArticlePage(props: ArticlePageProps) {
                     ) : (
                         <ArticleContent
                             html={article.html}
+                            headingHtml={article.headingHtml}
+                            textSize={settings.textSize}
                             galleryEnabled={article.galleryEnabled}
                             loadGallery={loadGallery}
                             articleId={article.id}

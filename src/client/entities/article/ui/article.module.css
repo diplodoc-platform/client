@@ -10,6 +10,11 @@
     --yfm-color-table-stripe-row-background: var(--g-color-base-generic);
 }
 
+/* Use the reader's vertical rhythm instead of the browser's fractional 0.83em gap. */
+:where(.article > :global(.yfm)) h2 {
+    margin-block-start: var(--g-spacing-5, 20px);
+}
+
 /* Components 6.1.0 provides the media marker but scopes the cursor to its own page layout. */
 .gallery :is(img, svg)[class~='dc-gallery__item']:not(a *) {
     cursor: zoom-in;
