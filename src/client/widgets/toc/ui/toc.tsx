@@ -118,7 +118,17 @@ export function Toc(props: TocProps) {
             const active = item.id === activeItemId;
 
             return (
-                <li key={item.id}>
+                <li
+                    key={item.id}
+                    className={[
+                        'dc-toc__list-item',
+                        !parentPath && 'dc-toc__list-item_main',
+                        active && 'dc-toc__list-item_active',
+                        hasChildren && expanded && 'dc-toc__list-item_opened',
+                    ]
+                        .filter(Boolean)
+                        .join(' ')}
+                >
                     <div className={styles.row}>
                         {hasChildren && (
                             <button
@@ -148,7 +158,7 @@ export function Toc(props: TocProps) {
                     </div>
                     {hasChildren && (
                         <ul id={childrenId} className={styles.list} hidden={!expanded}>
-                            {renderItems(item.items ?? [], path)}
+                            {expanded && renderItems(item.items ?? [], path)}
                         </ul>
                     )}
                 </li>
@@ -157,9 +167,12 @@ export function Toc(props: TocProps) {
     }
 
     return (
-        <nav aria-label={ariaLabel} className={[styles.toc, className].filter(Boolean).join(' ')}>
+        <nav
+            aria-label={ariaLabel}
+            className={[styles.toc, 'dc-toc', className].filter(Boolean).join(' ')}
+        >
             {items.length ? (
-                <ul className={styles.list}>{renderItems(items, '')}</ul>
+                <ul className={`${styles.list} dc-toc__list`}>{renderItems(items, '')}</ul>
             ) : (
                 emptyContent
             )}

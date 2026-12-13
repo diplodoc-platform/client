@@ -29,6 +29,20 @@ vi.mock('@/client/shared/libs/tabs', () => ({
 }));
 
 describe('ArticleContent prepared DOM lifecycle', () => {
+    it('renders an extracted inline heading exactly once inside the prepared article', () => {
+        const {container} = render(
+            <ArticleContent
+                articleId="guide"
+                headingHtml="A &amp; <em>B</em>"
+                html="<p>Text</p>"
+            />,
+        );
+
+        expect(container.querySelectorAll('h1')).toHaveLength(1);
+        expect(container.querySelector('h1 > em')?.textContent).toBe('B');
+        expect(container.querySelector('h1 + p')?.textContent).toBe('Text');
+    });
+
     it('preserves article nodes and revealed details when activation changes React readiness state', async () => {
         const html =
             '<h1>Article</h1><details><summary>Details</summary><h2 id="target">Target</h2></details>';

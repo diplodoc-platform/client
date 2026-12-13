@@ -1,12 +1,16 @@
+/* Shared Components can load its flex layout after hydration. Keep the reader grid. */
+.page:global(.dc-doc-layout) {
+    display: grid;
+}
+
 .page {
     box-sizing: border-box;
-    display: grid;
     grid-template-areas: 'content';
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
     gap: 24px;
     inline-size: 100%;
-    max-inline-size: 1440px;
+    max-inline-size: 1200px;
     margin-inline: auto;
     padding: 24px;
 }
@@ -24,10 +28,7 @@
 }
 
 .wide {
-    --document-navigation-width: 180px;
-    --document-aside-width: 160px;
     max-inline-size: none;
-    padding-inline: 12px;
 }
 
 .withNavigation.withAside {
@@ -54,13 +55,21 @@
 }
 
 @media (min-width: 1024px) {
+    .navigation,
+    .aside {
+        position: sticky;
+        inset-block-start: 16px;
+        max-block-size: calc(100vh - 32px);
+        overflow-y: auto;
+    }
+
     .page {
         grid-template-areas: 'content';
     }
 
     .withNavigation {
         grid-template-areas: 'navigation content';
-        grid-template-columns: minmax(180px, var(--document-navigation-width, 260px)) minmax(0, 1fr);
+        grid-template-columns: minmax(180px, var(--document-navigation-width, 256px)) minmax(0, 1fr);
     }
 
     .withAside {
@@ -71,7 +80,7 @@
     .withNavigation.withAside {
         grid-template-areas: 'navigation content aside';
         grid-template-columns:
-            minmax(180px, var(--document-navigation-width, 260px)) minmax(0, 1fr)
+            minmax(180px, var(--document-navigation-width, 256px)) minmax(0, 1fr)
             minmax(160px, var(--document-aside-width, 220px));
     }
 }

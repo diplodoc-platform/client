@@ -1,4 +1,9 @@
-import type {ComponentType} from 'react';
+import {type ComponentType, useEffect, useState} from 'react';
+
+import cx from 'clsx';
+
+import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
+import {hasHeaderControls} from '@/client/widgets/site-navigation/model';
 
 import {preloadStructuredPage} from '@/client/pages/article/ui/structured-page-content';
 
@@ -50,7 +55,15 @@ export function bootstrapStandardPage<Request, Result>(
     }
 
     function Document(props: Readonly<ApplicationDocumentProps>) {
-        return <StandardDocument {...props} {...document} />;
+        if (!page.navigation) return <StandardDocument {...props} {...document} />;
+
+        return (
+            <NavigationDocument
+                {...props}
+                {...document}
+                controls={hasHeaderControls(page.navigation)}
+            />
+        );
     }
 
     const RootProvider = createStandardRootProvider({
@@ -63,5 +76,33 @@ export function bootstrapStandardPage<Request, Result>(
         Application,
         {providers: [provideApplicationDocument(Document), provideRootProvider(RootProvider)]},
         context,
+    );
+}
+
+function NavigationDocument({
+    controls,
+    ...document
+}: ApplicationDocumentProps & StandardDocumentOptions & {controls: boolean}) {
+    const layout = useReadingLayout(controls);
+    const [mobile, setMobile] = useState(false);
+
+    useEffect(() => {
+        if (!window.matchMedia) return undefined;
+
+        const query = window.matchMedia('(max-width: 900px)');
+        const update = () => setMobile(query.matches);
+        update();
+        query.addEventListener('change', update);
+        return () => query.removeEventListener('change', update);
+    }, []);
+
+    const bodyClassName = cx('dc-root_document-page', mobile ? 'mobile' : 'desktop', {
+        'dc-root_wide-format': layout[0].wide,
+    });
+
+    return (
+        <HeaderSettingsContext.Provider value={controls ? layout : null}>
+            <StandardDocument {...document} bodyClassName={bodyClassName} />
+        </HeaderSettingsContext.Provider>
     );
 }

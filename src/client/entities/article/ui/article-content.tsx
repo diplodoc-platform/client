@@ -15,8 +15,11 @@ import styles from './article.module.css';
 export interface ArticleContentProps {
     /** Prepared and sanitized HTML, owned by the data source. */
     html: string;
+    /** Sanitized inline HTML extracted from the source heading. */
+    headingHtml?: string;
     articleId: string;
     galleryEnabled?: boolean;
+    textSize?: 's' | 'm' | 'l';
     loadGallery?: ArticleGalleryLoader;
     navigationKey?: string;
     hash?: string;
@@ -25,11 +28,17 @@ export interface ArticleContentProps {
     onContentMount?: (container: HTMLElement) => void;
 }
 
+function preparedArticleHtml(body: string, heading?: string) {
+    return heading ? `<h1 class="dc-doc-page__title">${heading}</h1>\n${body}` : body;
+}
+
 export function ArticleContent(props: ArticleContentProps) {
     const {
-        html,
+        html: body,
+        headingHtml,
         articleId,
         galleryEnabled = true,
+        textSize = 'm',
         loadGallery,
         navigationKey = articleId,
         hash = '',
@@ -41,6 +50,7 @@ export function ArticleContent(props: ArticleContentProps) {
     const dark = theme === 'dark' || theme === 'dark-hc';
     const container = useRef<HTMLDivElement>(null);
     // Keep React from replacing runtime-mutated HTML during readiness/hash state updates.
+    const html = preparedArticleHtml(body, headingHtml);
     const preparedMarkup = useMemo(() => ({__html: html}), [html]);
     const [activation, setActivation] = useState<{
         html: string;
@@ -194,9 +204,13 @@ export function ArticleContent(props: ArticleContentProps) {
         <>
             <div
                 ref={container}
-                className={
-                    loadGallery && galleryEnabled && Gallery ? `yfm ${styles.gallery}` : 'yfm'
-                }
+                className={[
+                    'yfm dc-doc-page__body',
+                    `dc-doc-page__body_text-size_${textSize}`,
+                    loadGallery && galleryEnabled && Gallery && styles.gallery,
+                ]
+                    .filter(Boolean)
+                    .join(' ')}
                 {...articleContentAttributes({articleId, ready, onLinkClick})}
                 // The source owns transformation and sanitization; this is the prepared-HTML boundary.
                 dangerouslySetInnerHTML={preparedMarkup}

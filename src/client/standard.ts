@@ -17,3 +17,9 @@ export {
     bootstrapStandardPage,
     type StandardPageOptions,
 } from './app/lib/bootstrap-standard-page';
+export {
+    bootstrapStandardSearchPage,
+    type StandardSearchPageOptions,
+} from './app/lib/bootstrap-standard-search-page';
+export {isStandardNavigation, type StandardNavigation} from './widgets/site-navigation/model';
+export type {LocalSearchOptions} from './entities/local-search/types';

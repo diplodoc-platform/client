@@ -1,0 +1,11 @@
+.search {
+    min-inline-size: 0;
+    inline-size: 100%;
+    max-inline-size: 480px;
+    box-sizing: border-box;
+    padding: 8px 12px;
+}
+
+.search form {
+    padding: 0;
+}

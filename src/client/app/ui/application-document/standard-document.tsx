@@ -6,6 +6,8 @@ export interface StandardDocumentOptions {
     lang: string;
     direction?: 'ltr' | 'rtl';
     baseHref: string;
+    /** Static documents let the browser restore page history and the article reveal anchors. */
+    scrollRestoration?: 'browser' | 'router';
     htmlAttributes?: Record<`data-${string}`, string>;
     contentSecurityPolicies?: readonly string[];
     extraMeta?: readonly Pick<
@@ -32,7 +34,9 @@ function renderTags<T>(tags: readonly T[] | undefined, render: (tag: T, key: str
 }
 
 /** The host supplies the policies and base URL. They must precede all resource URLs. */
-export function StandardDocument(props: ApplicationDocumentProps & StandardDocumentOptions) {
+export function StandardDocument(
+    props: ApplicationDocumentProps & StandardDocumentOptions & {bodyClassName?: string},
+) {
     const {Html, Head, Body, children, lang, direction, htmlAttributes, resources} = props;
     const {contentSecurityPolicies, baseHref, extraMeta, extraLinks} = props;
     const beforeResources = (
@@ -53,7 +57,9 @@ export function StandardDocument(props: ApplicationDocumentProps & StandardDocum
     return (
         <Html lang={lang} dir={direction} {...htmlAttributes}>
             <Head beforeResources={beforeResources}>{resources}</Head>
-            <Body>{children}</Body>
+            <Body className={props.bodyClassName} scrollRestoration={props.scrollRestoration}>
+                {children}
+            </Body>
         </Html>
     );
 }
