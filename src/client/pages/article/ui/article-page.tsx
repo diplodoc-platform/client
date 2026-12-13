@@ -65,110 +65,104 @@ export function ArticlePage(props: ArticlePageProps) {
     }
 
     return (
-        <>
-            <DocumentPage
-                contentId="article-content"
-                wide={settings.wide}
-                beforeArticle={
-                    <>
-                        {navigation.breadcrumbs && (
-                            <nav aria-label={lang === 'ru' ? 'Хлебные крошки' : 'Breadcrumbs'}>
-                                <Breadcrumbs>
-                                    {navigation.breadcrumbs.map(({name, url}, index) => (
-                                        <Breadcrumbs.Item
-                                            key={`${index}:${name}`}
-                                            href={url}
-                                            disabled={!url}
-                                            onClick={(event) => {
-                                                if (url) {
-                                                    onNavigate?.(url, event, event.currentTarget);
-                                                }
-                                            }}
-                                        >
-                                            {name}
-                                        </Breadcrumbs.Item>
-                                    ))}
-                                </Breadcrumbs>
-                            </nav>
-                        )}
-                        {!headerSettings && (
-                            <ReadingSettings
-                                value={settings}
-                                onChange={setSettings}
-                                hasHeadings={article.headings.length > 0}
-                                showLayoutSettings={showLayoutSettings}
-                            />
-                        )}
-                        {article.markdownHref && (
-                            <Link
-                                href={article.markdownHref}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                {lang === 'ru' ? 'Открыть как Markdown' : 'Open as Markdown'}
-                            </Link>
-                        )}
-                    </>
-                }
-                navigation={
-                    <Toc
-                        items={navigation.items}
-                        activeItemId={navigation.activeItemId}
-                        ariaLabel={tocLabel}
-                        onItemClick={(item, event) => {
-                            if (item.href) {
-                                onNavigate?.(item.href, event, event.currentTarget);
-                            }
-                        }}
-                    />
-                }
-                afterArticle={
-                    <AdjacentArticles
-                        items={navigation.items}
-                        activeItemId={navigation.activeItemId}
-                        onNavigate={onNavigate}
-                    />
-                }
-                aside={
-                    settings.showMiniToc &&
-                    article.headings.length > 0 && (
-                        <MiniToc
-                            items={article.headings}
-                            activeItemId={activeHeadingId}
-                            ariaLabel={miniTocLabel}
-                            onItemClick={(item, event) =>
-                                onNavigate?.(item.href, event, event.currentTarget)
-                            }
-                        />
-                    )
-                }
-            >
-                <Article aria-label={article.title} className={`text-size_${settings.textSize}`}>
-                    {article.stage && StageLabel && <StageLabel stage={article.stage} />}
-                    {structuredPage && StructuredPageContent ? (
-                        <StructuredPageContent
-                            page={structuredPage}
-                            articleId={article.id}
-                            pathname={pathname}
-                            onLinkClick={onNavigate}
-                        />
-                    ) : (
-                        <ArticleContent
-                            html={article.html}
-                            headingHtml={article.headingHtml}
-                            textSize={settings.textSize}
-                            galleryEnabled={article.galleryEnabled}
-                            loadGallery={loadGallery}
-                            articleId={article.id}
-                            hash={hash}
-                            navigationKey={navigationKey}
-                            onLinkClick={onNavigate}
-                            onContentMount={props.onContentMount}
+        <DocumentPage
+            contentId="article-content"
+            wide={settings.wide}
+            beforeArticle={
+                <>
+                    {navigation.breadcrumbs && (
+                        <nav aria-label={lang === 'ru' ? 'Хлебные крошки' : 'Breadcrumbs'}>
+                            <Breadcrumbs>
+                                {navigation.breadcrumbs.map(({name, url}, index) => (
+                                    <Breadcrumbs.Item
+                                        key={`${index}:${name}`}
+                                        href={url}
+                                        disabled={!url}
+                                        onClick={(event) => {
+                                            if (url) {
+                                                onNavigate?.(url, event, event.currentTarget);
+                                            }
+                                        }}
+                                    >
+                                        {name}
+                                    </Breadcrumbs.Item>
+                                ))}
+                            </Breadcrumbs>
+                        </nav>
+                    )}
+                    {!headerSettings && (
+                        <ReadingSettings
+                            value={settings}
+                            onChange={setSettings}
+                            hasHeadings={article.headings.length > 0}
+                            showLayoutSettings={showLayoutSettings}
                         />
                     )}
-                    <ArticleTags tags={article.metadata.tags} />
-                </Article>
-            </DocumentPage>
-        </>
+                    {article.markdownHref && (
+                        <Link href={article.markdownHref} target="_blank" rel="noopener noreferrer">
+                            {lang === 'ru' ? 'Открыть как Markdown' : 'Open as Markdown'}
+                        </Link>
+                    )}
+                </>
+            }
+            navigation={
+                <Toc
+                    items={navigation.items}
+                    activeItemId={navigation.activeItemId}
+                    ariaLabel={tocLabel}
+                    onItemClick={(item, event) => {
+                        if (item.href) {
+                            onNavigate?.(item.href, event, event.currentTarget);
+                        }
+                    }}
+                />
+            }
+            afterArticle={
+                <AdjacentArticles
+                    items={navigation.items}
+                    activeItemId={navigation.activeItemId}
+                    onNavigate={onNavigate}
+                />
+            }
+            aside={
+                settings.showMiniToc &&
+                article.headings.length > 0 && (
+                    <MiniToc
+                        items={article.headings}
+                        activeItemId={activeHeadingId}
+                        ariaLabel={miniTocLabel}
+                        onItemClick={(item, event) =>
+                            onNavigate?.(item.href, event, event.currentTarget)
+                        }
+                    />
+                )
+            }
+        >
+            <Article aria-label={article.title} className={`text-size_${settings.textSize}`}>
+                {article.stage && StageLabel && <StageLabel stage={article.stage} />}
+                {structuredPage && StructuredPageContent ? (
+                    <StructuredPageContent
+                        page={structuredPage}
+                        articleId={article.id}
+                        pathname={pathname}
+                        onLinkClick={onNavigate}
+                    />
+                ) : (
+                    <ArticleContent
+                        html={article.html}
+                        headingHtml={article.headingHtml}
+                        textSize={settings.textSize}
+                        galleryEnabled={article.galleryEnabled}
+                        loadGallery={loadGallery}
+                        articleId={article.id}
+                        hash={hash}
+                        navigationKey={navigationKey}
+                        onLinkClick={onNavigate}
+                        onContentMount={props.onContentMount}
+                    />
+                )}
+                <ArticleTags tags={article.metadata.tags} />
+            </Article>
+        </DocumentPage>
     );
 }
