@@ -66,6 +66,12 @@ interface NavigationProps {
 }
 
 /** One copy of the search input and settings stays available across both viewport sizes. */
+function items(list: readonly Item[]) {
+    return list.map((item, index) =>
+        item.type === 'controls' ? null : <MenuItem key={`${item.text}:${index}`} item={item} />,
+    );
+}
+
 export function SiteNavigation({navigation, search, showLayout}: Readonly<NavigationProps>) {
     const {logo, header} = navigation;
     const {leftItems = [], rightItems = []} = header ?? {};
@@ -110,14 +116,6 @@ export function SiteNavigation({navigation, search, showLayout}: Readonly<Naviga
             nav.removeEventListener('keydown', escape);
         };
     }, [expanded]);
-
-    function items(list: readonly Item[]) {
-        return list.map((item, index) =>
-            item.type === 'controls' ? null : (
-                <MenuItem key={`${item.text}:${index}`} item={item} />
-            ),
-        );
-    }
 
     return (
         <nav

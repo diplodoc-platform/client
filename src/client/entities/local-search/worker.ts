@@ -32,7 +32,7 @@ async function execute(request: SearchRequest) {
     }
 }
 
-worker.onmessage = async ({data, ports: [port]}) => {
+async function respond({data, ports: [port]}: MessageEvent<SearchRequest>) {
     try {
         port.postMessage({result: await execute(data)});
     } catch (error) {
@@ -40,4 +40,8 @@ worker.onmessage = async ({data, ports: [port]}) => {
     } finally {
         port.close();
     }
+}
+
+worker.onmessage = (event) => {
+    respond(event).catch((error: unknown) => globalThis.reportError(error));
 };
