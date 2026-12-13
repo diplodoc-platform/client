@@ -6,6 +6,7 @@ export default defineConfig({
         'article-metadata': 'src/client/entities/article/model/open-graph.ts',
         ui: 'src/client/ui.ts',
         standard: 'src/client/standard.ts',
+        'search-worker': 'src/client/entities/local-search/worker.ts',
         'structured-page': 'src/client/pages/article/ui/structured-page-content.tsx',
         gallery: 'src/client/entities/article/lib/gallery-runtime.ts',
         server: 'src/server/index.ts',

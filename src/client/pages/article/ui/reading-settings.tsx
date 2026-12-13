@@ -1,15 +1,10 @@
 import {useContext, useId} from 'react';
 
+import type {ReadingSettingsValue} from '@/client/shared/reading-layout';
 import {type ReadingTheme, ReadingThemeContext} from '@/client/shared/reading-theme';
 import {useLang} from '@/client/shared/uikit';
 
 import styles from './reading-settings.module.css';
-
-export interface ReadingSettingsValue {
-    textSize: 's' | 'm' | 'l';
-    wide: boolean;
-    showMiniToc: boolean;
-}
 
 interface ReadingSettingsProps {
     value: ReadingSettingsValue;
