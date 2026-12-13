@@ -86,7 +86,7 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
         // The mini-TOC describes this document, even when the host serves it at a
         // directory URL or without its original file extension. Preserve its query.
         if (
-            anchor.hasAttribute('data-router-shallow') &&
+            anchor.dataset.routerShallow !== undefined &&
             target.hash &&
             target.origin === window.location.origin
         ) {
