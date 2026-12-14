@@ -56,8 +56,10 @@ export function browserArticleCache() {
                 }
 
                 const {staticContent: _staticContent, data, ...rest} = result;
-                const body = document.querySelector('article > [data-article-content]');
-                if (!body || body.getAttribute('data-article-id') !== data.article.id) {
+                const body = document.querySelector<HTMLElement>(
+                    'article > [data-article-content]',
+                );
+                if (body?.dataset.articleId !== data.article.id) {
                     throw new Error('Static article does not match the rendered document');
                 }
 

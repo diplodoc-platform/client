@@ -11,23 +11,33 @@ import {bootstrap, staticDocumentKey, staticRouting} from './application';
 import {browserArticleCache} from './static-content';
 import {watchEntry} from './watch';
 
-const runtime = createBrowserRuntime({queryClient: browserArticleCache()});
-const options = runtime.transferredState.get(staticDocumentKey);
-if (options?.watchUrl) {
-    watchEntry(options.watchUrl);
+async function hydrate() {
+    try {
+        const runtime = createBrowserRuntime({queryClient: browserArticleCache()});
+        const options = runtime.transferredState.get(staticDocumentKey);
+        if (options?.watchUrl) {
+            watchEntry(options.watchUrl);
+        }
+
+        const {element} = await bootstrap({
+            runtime,
+            providers: options?.searchPage
+                ? []
+                : [
+                      staticRouting.provideDataSource({
+                          load() {
+                              throw new Error(
+                                  'Static pages require their transferred data on hydration',
+                              );
+                          },
+                      }),
+                  ],
+        });
+
+        hydrateRoot(document, element);
+    } catch (error) {
+        window.reportError(error);
+    }
 }
 
-bootstrap({
-    runtime,
-    providers: options?.searchPage
-        ? []
-        : [
-              staticRouting.provideDataSource({
-                  load() {
-                      throw new Error('Static pages require their transferred data on hydration');
-                  },
-              }),
-          ],
-})
-    .then(({element}) => hydrateRoot(document, element))
-    .catch((error: unknown) => window.reportError(error));
+hydrate();
