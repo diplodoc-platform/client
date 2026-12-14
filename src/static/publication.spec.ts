@@ -4,7 +4,7 @@ import {describe, expect, it} from 'vitest';
 
 import {prepareStaticArticle} from './article';
 import {prepareStaticPage} from './layout';
-import {renderStaticPage} from './server';
+import {createStaticRenderer, renderStaticPage} from './server';
 
 const source: StaticArticleSource = {
     path: 'en/guide.html',
@@ -147,5 +147,76 @@ describe('static publication', () => {
 
         expect(page(true).document.navigation).toEqual({header, logo});
         expect(page(false).document.navigation).toEqual(navigation);
+    });
+});
+
+describe('static renderer bound to a publication', () => {
+    const renderer = createStaticRenderer(
+        {
+            entry: 'app.js',
+            async: [],
+            css: ['article.css', 'landing.css'],
+            styles: {article: ['article.css'], leading: ['landing.css'], constructor: []},
+        },
+        '/assets',
+    );
+
+    const head = {lang: 'en', direction: 'ltr', baseHref: '../'} as const;
+
+    it('isolates simultaneous pages and keeps project resources out of the reader model', async () => {
+        const [article, print] = await Promise.all([
+            renderer.render({
+                source,
+                document: {
+                    ...head,
+                    resources: {pageConstructorScript: 'plugin.js', styles: ['project.css']},
+                    features: {pdf: {href: 'doc.pdf'}},
+                    extraMeta: [{name: 'description', content: 'Public article'}],
+                },
+            }),
+            renderer.render({
+                source,
+                document: {
+                    ...head,
+                    pdfPage: true,
+                    search: pageDocument.search,
+                    resources: {searchScript: 'unused.js'},
+                },
+            }),
+        ]);
+        const doc = new DOMParser().parseFromString(article, 'text/html');
+        const state = JSON.parse(doc.getElementById('diplodoc-app-state')?.textContent ?? '{}');
+
+        expect(doc.head.querySelectorAll('meta[name="description"]')).toHaveLength(1);
+        expect(state['cli.document']).toMatchObject({
+            pageConstructor: true,
+            features: {pdf: {href: 'doc.pdf', position: 'toc'}},
+        });
+        expect(state['cli.document']).not.toHaveProperty('resources');
+        expect(doc.querySelector('script[src="plugin.js"][defer]')).not.toBeNull();
+        expect(doc.querySelector('link[href="project.css"]')).not.toBeNull();
+        expect(renderer.articleStylesheets).toEqual(['/assets/article.css']);
+        expect(renderer.supportsNavigation({pdfPage: true})).toBe(false);
+        expect(print).not.toMatch(/project\.css|plugin\.js|unused\.js|worker\.js|doc\.pdf/);
+    });
+
+    it('uses the article assets for search while preserving the search page metadata', async () => {
+        const html = await renderer.render({
+            document: {
+                ...head,
+                searchPage: true,
+                search: pageDocument.search,
+                resources: {searchScript: 'search-index.js'},
+                extraMeta: [{name: 'robots', content: 'noindex'}],
+            },
+        });
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+
+        expect(doc.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
+            'noindex',
+        );
+        expect(doc.head.querySelector('script[src="search-index.js"]')).not.toBeNull();
+        expect(doc.head.querySelector('link[href="/assets/article.css"]')).not.toBeNull();
+        expect(doc.querySelector('script[src="/assets/app.js"]')).not.toBeNull();
     });
 });

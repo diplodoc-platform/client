@@ -7,6 +7,9 @@ import type {
 } from '../client/standard';
 import type {ArticlePageData, StructuredPage} from '../client/ui';
 
+import type {StaticFeatureOptions} from './features';
+import type {StaticResources} from './manifest';
+
 export interface StaticDocumentOptions extends Readonly<
     Omit<StandardDocumentOptions, 'htmlAttributes' | 'resources'>
 > {
@@ -67,8 +70,26 @@ export interface StaticArticleSource {
     };
 }
 
-export interface StaticPublication extends Omit<StaticPage, 'data'> {
+export interface StaticPublication extends Omit<StaticPage, 'data' | 'document'> {
+    readonly document: Omit<StaticPage['document'], 'features'> & {
+        readonly features?: StaticFeatureOptions;
+    };
     readonly source: StaticArticleSource;
     readonly singlePage?: boolean;
     readonly data?: never;
 }
+
+type PublisherDocument = Omit<StaticPublication['document'], 'manifest' | 'pageConstructor'> & {
+    readonly resources?: StaticResources;
+};
+
+/** The renderer chooses the page bundle and merges the publisher's resources. */
+export type StaticRenderInput =
+    | (Omit<StaticPublication, 'document'> & {readonly document: PublisherDocument})
+    | {
+          readonly nonce?: string;
+          readonly document: Omit<PublisherDocument, 'features'> & {
+              readonly searchPage: true;
+              readonly search: SearchOptions;
+          };
+      };

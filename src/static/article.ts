@@ -1,11 +1,14 @@
 import {type DefaultTreeAdapterMap, parseFragment} from 'parse5';
 
 import {readHashId} from '../client/entities/article';
-import {readArticleOpenGraph} from '../client/entities/article/model/open-graph';
+import {
+    isArticleOpenGraphProperty,
+    readArticleOpenGraph,
+} from '../client/entities/article/model/open-graph';
 import type {ArticleHeading, ArticlePageData, TocItem} from '../client/ui';
 
 import {qualifyFragmentLinks} from './fragment-links';
-import type {StaticArticleSource} from './types';
+import type {StaticArticleSource, StaticDocumentOptions} from './types';
 
 function plainText(html: string): string {
     function visit(node: DefaultTreeAdapterMap['node']): string {
@@ -74,12 +77,30 @@ function articleNavigation({toc, path}: StaticArticleSource): ArticlePageData['n
     return {items, ...(activeItemId !== undefined && {activeItemId})};
 }
 
-function articleMetadata(metadata: StaticArticleSource['metadata']) {
-    const {meta = [], noIndex, canonical, alternates, tags} = metadata;
-    const content = (name: string) => meta.find((item) => item.name === name)?.content;
-    const description = content('description');
-    const keywords = content('keywords');
-    const robots = noIndex ? 'noindex' : content('robots');
+const articleNames = ['description', 'keywords', 'robots'] as const;
+const managedNames = new Set<string>([...articleNames, 'viewport']);
+
+function articleMetadata(
+    metadata: StaticArticleSource['metadata'],
+    documentMeta: StaticDocumentOptions['extraMeta'],
+) {
+    const {noIndex, canonical, alternates, tags} = metadata;
+    const meta = [...(metadata.meta ?? []), ...(documentMeta ?? [])].map(
+        ({name, property, content}) => ({
+            name: name?.toLowerCase(),
+            property: property?.toLowerCase(),
+            content,
+        }),
+    );
+    const named = new Map<(typeof articleNames)[number], string>();
+
+    for (const name of articleNames) {
+        const match = meta.find((item) => item.name === name && typeof item.content === 'string');
+        if (match?.content !== undefined) named.set(name, match.content);
+    }
+
+    if (noIndex) named.set('robots', 'noindex');
+
     const openGraph = readArticleOpenGraph(meta, plainText);
 
     return {
@@ -93,15 +114,16 @@ function articleMetadata(metadata: StaticArticleSource['metadata']) {
                 ...(title !== undefined && {title}),
             })),
         }),
-        ...(description !== undefined && {description}),
-        ...(keywords !== undefined && {keywords}),
-        ...(robots !== undefined && {robots}),
+        ...Object.fromEntries(named),
         ...(openGraph && {openGraph}),
         ...(tags && {tags}),
     };
 }
 
-export function prepareStaticArticle(source: StaticArticleSource): ArticlePageData {
+export function prepareStaticArticle(
+    source: StaticArticleSource,
+    documentMeta?: StaticDocumentOptions['extraMeta'],
+): ArticlePageData {
     const {path, structuredPage, headingHtml, markdownHref, stage, metadata} = source;
     const leadingTitle = structuredPage?.kind === 'leading' && structuredPage.data.title;
     const title = plainText(leadingTitle || source.title || '');
@@ -117,9 +139,31 @@ export function prepareStaticArticle(source: StaticArticleSource): ArticlePageDa
             headings: articleHeadings(source),
             galleryEnabled: source.galleryEnabled ?? true,
             ...(stage !== undefined && {stage}),
-            metadata: articleMetadata(metadata),
+            metadata: articleMetadata(metadata, documentMeta),
             ...(markdownHref && {markdownHref}),
         },
         navigation: source.showToc === false ? {items: []} : articleNavigation(source),
     };
+}
+
+/** Only article fields reach the reader model. Other public tags stay in the document. */
+export function prepareArticleDocument(
+    source: StaticArticleSource,
+    tags: StaticDocumentOptions['extraMeta'],
+) {
+    const data = prepareStaticArticle(source, tags);
+    const extraMeta = tags?.filter(({name, property, content}) => {
+        const key = property?.toLowerCase() ?? '';
+        if (managedNames.has(name?.toLowerCase() ?? '') || isArticleOpenGraphProperty(key)) {
+            return false;
+        }
+
+        return !(
+            key === 'article:tag' &&
+            content !== undefined &&
+            source.metadata.tags?.includes(content)
+        );
+    });
+
+    return {data, extraMeta};
 }
