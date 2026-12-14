@@ -40,4 +40,5 @@ async function hydrate() {
     }
 }
 
-hydrate();
+// eslint-disable-next-line no-void -- Keep Vite's browser targets without top-level await. hydrate reports failures.
+void hydrate();
