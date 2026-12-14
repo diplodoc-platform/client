@@ -1,13 +1,15 @@
 # Поставка общего клиента
 
 `@diplodoc/client` — общий React-клиент для статического CLI и BFF. Хост владеет данными,
-контролем доступа, URL, CSP, HTTP, манифестом и публикацией ассетов. SDK предоставляет
+контролем доступа, URL, CSP, HTTP и публикацией ассетов. SDK предоставляет
 композицию статьи, навигацию и контракты рендера.
 
 | Вход                                | Контракт                                                                     |
 | ----------------------------------- | ---------------------------------------------------------------------------- |
 | `@diplodoc/client`                  | Bootstrap, scope, состояние, browser runtime и общие контракты маршрутизации |
 | `@diplodoc/client/standard`         | Стандартная страница, HTML-документ, поиск и управление темой                |
+| `@diplodoc/client/static`           | Готовый серверный рендерер статических страниц                               |
+| `@diplodoc/client/manifest`         | JSON с файлами готового браузерного приложения                               |
 | `@diplodoc/client/ui`               | Готовая композиция, Article, TOC и точка расширения providers                |
 | `@diplodoc/client/server`           | Runtime одного запроса и streaming SSR с передачей состояния                 |
 | `@diplodoc/client/article-metadata` | Метаданные статьи без загрузки UI                                            |
@@ -16,7 +18,44 @@
 
 Серверный вход `@diplodoc/client/server` использует Node.js 24 и его встроенные модули.
 
-В архиве JS и декларации каждого входа имеют условия `import` и `require`.
+## Статическая публикация
+
+Хост копирует файлы рядом с `@diplodoc/client/manifest` в публичный каталог.
+Имена файлов и порядок CSS определяет сборка Client. Весь набор берётся из одной
+версии пакета. Для статьи и поиска используется один браузерный вход.
+
+```js
+const {dirname, join} = require('node:path');
+const {copyFileSync, mkdirSync} = require('node:fs');
+const {createStaticManifests, renderStaticPage} = require('@diplodoc/client/static');
+const files = require('@diplodoc/client/manifest');
+const source = dirname(require.resolve('@diplodoc/client/manifest'));
+const target = 'site/assets';
+
+mkdirSync(target, {recursive: true});
+for (const name of [files.entry, ...files.css, ...files.async]) {
+  copyFileSync(join(source, name), join(target, name));
+}
+
+const manifests = createStaticManifests(files, '/assets/');
+
+function renderArticle(data, document) {
+  return renderStaticPage({data, document: {...document, manifest: manifests.article}});
+}
+```
+
+Для Leading и Page Constructor выберите `manifests.leading` и `manifests.constructor`.
+`renderStaticPage` возвращает `Promise<string>` с полным HTML. Он использует тот же `/standard`,
+что и приложение с собственной сборкой. Точка входа `/static` работает с `require` и
+`import` на Node.js 24 без обработки CSS. Для автономного исполняемого файла можно
+скопировать один файл `require.resolve('@diplodoc/client/static')` вместе с загрузчиком.
+Путь к ресурсам, данные, CSP и публикация HTML остаются у хоста. Гидратацию, тему
+и восстановление состояния выполняет браузерный код Client.
+
+## Собственная сборка хоста
+
+Для приложения с серверной маршрутизацией доступны модульные входы с условиями `import` и `require`.
+Готовый статический рендерер и его браузерные файлы в эти входы не импортируются.
 CSS поставляется рядом с JS и подключается используемыми компонентами. Хост
 собирает JS/CSS, публикует ассеты и передаёт их через manifest. Для стандартного SSR
 используется сборщик, который обрабатывает CSS и ресурсы обычным способом, например
