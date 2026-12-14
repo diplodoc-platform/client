@@ -17,11 +17,11 @@ import {LocalSearchSuggest} from '@/client/widgets/local-search-suggest';
 
 import {
     type StandardFeatures,
-    StandardFeaturesProvider,
     StandardFeedback,
     StandardPdfControl,
     StandardTocHeader,
 } from './index';
+import {StandardFeaturesProvider} from './provider';
 
 const initialize = vi.fn();
 

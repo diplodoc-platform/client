@@ -10,7 +10,8 @@ import {LocalSearchSuggest, type SearchOptions} from '@/client/widgets/local-sea
 import {SiteFooter, SiteNavigation} from '@/client/widgets/site-navigation';
 import {type StandardNavigation, hasHeaderControls} from '@/client/widgets/site-navigation/model';
 import {SearchForm} from '@/client/widgets/search-form';
-import {type StandardFeatures, StandardFeaturesProvider} from '@/client/widgets/standard-features';
+import type {StandardFeatures} from '@/client/widgets/standard-features';
+import {StandardFeaturesProvider} from '@/client/widgets/standard-features/provider';
 
 import {App} from './app';
 

@@ -10,6 +10,7 @@ export default defineConfig({
         'structured-page': 'src/client/pages/article/ui/structured-page-content.tsx',
         gallery: 'src/client/entities/article/lib/gallery-runtime.ts',
         server: 'src/server/index.ts',
+        static: 'src/static/server.ts',
     },
     root: 'src',
     outDir: 'build',
@@ -22,7 +23,7 @@ export default defineConfig({
         tsconfig: 'tsconfig.lib.json',
     },
     deps: {
-        neverBundle: [/^node:/, /\.css$/],
+        neverBundle: ['@diplodoc/page-constructor-extension/react', /^node:/, /\.css$/],
         dts: {
             neverBundle: [],
         },
