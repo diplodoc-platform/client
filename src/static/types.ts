@@ -5,7 +5,7 @@ import type {
     StandardFeatures,
     StandardNavigation,
 } from '../client/standard';
-import type {ArticlePageData} from '../client/ui';
+import type {ArticlePageData, StructuredPage} from '../client/ui';
 
 export interface StaticDocumentOptions extends Readonly<
     Omit<StandardDocumentOptions, 'htmlAttributes' | 'resources'>
@@ -52,7 +52,7 @@ export interface StaticArticleSource {
     readonly headingHtml?: string;
     readonly html: string;
     readonly headings?: readonly StaticHeading[];
-    readonly structuredPage?: ArticlePageData['structuredPage'];
+    readonly structuredPage?: StructuredPage;
     readonly markdownHref?: string;
     readonly toc?: readonly StaticTocItem[];
     readonly showToc?: boolean;
