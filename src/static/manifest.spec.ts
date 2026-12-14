@@ -1,0 +1,68 @@
+import type {StructuredPage} from '../client/ui';
+
+import {describe, expect, it} from 'vitest';
+
+import {createStaticManifests, resolveStaticManifest} from './manifest';
+
+const bundle = {
+    entry: 'client.js',
+    css: [],
+    async: [],
+    styles: {
+        article: ['article.css'],
+        leading: ['leading.css'],
+        constructor: ['constructor.css'],
+    },
+};
+
+describe('static manifest', () => {
+    it('selects the matching styles for articles, leading pages and Constructor', () => {
+        const manifests = createStaticManifests(bundle, '_bundle');
+        const leading: StructuredPage = {kind: 'leading', data: {title: 'Start', links: []}};
+        const constructor: StructuredPage = {kind: 'constructor', data: {blocks: []}};
+
+        expect(resolveStaticManifest(manifests)).toEqual(manifests.article);
+        expect(resolveStaticManifest(manifests, leading)).toEqual(manifests.leading);
+        expect(resolveStaticManifest(manifests, constructor)).toEqual(manifests.constructor);
+        expect(manifests.constructor.styles).toEqual([
+            {rel: 'stylesheet', href: '_bundle/constructor.css'},
+        ]);
+    });
+
+    it('keeps script and stylesheet precedence without leaking resources to the next page', () => {
+        const manifests = createStaticManifests(bundle, '/assets/');
+        manifests.article.headScripts.push({src: 'client-head.js'});
+        const original = structuredClone(manifests);
+        const first = resolveStaticManifest(manifests, undefined, {
+            styles: ['theme.css', 'custom.css'],
+            searchScript: 'index.js',
+            pageConstructorScript: 'extension.js',
+            scripts: [
+                {position: 'afterClient', src: 'last.js'},
+                {position: 'head', src: 'extra.js', attrs: {type: 'module'}},
+                {position: 'beforeClient', text: 'const x = "</ScRiPt>";', nonce: 'random'},
+                {position: 'beforeClient', src: 'state.js'},
+            ],
+        });
+
+        expect(first.styles.map((style) => style.href)).toEqual([
+            '/assets/article.css',
+            'theme.css',
+            'custom.css',
+        ]);
+        expect(first.headScripts).toEqual([
+            {src: 'index.js'},
+            {src: 'client-head.js'},
+            {src: 'extra.js', type: 'module'},
+        ]);
+        expect(first.bodyScripts).toEqual([
+            {dangerouslySetInnerHTML: {__html: 'const x = "<\\/script>";'}, nonce: 'random'},
+            {src: 'state.js'},
+            {type: 'module', src: '/assets/client.js'},
+            {src: 'extension.js', defer: true},
+            {src: 'last.js'},
+        ]);
+        expect(resolveStaticManifest(manifests)).toEqual(original.article);
+        expect(manifests).toEqual(original);
+    });
+});

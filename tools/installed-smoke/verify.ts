@@ -36,6 +36,7 @@ const commonjs = require('@diplodoc/client/static');
 const bundle = require('@diplodoc/client/manifest');
 const staticRoot = dirname(require.resolve('@diplodoc/client/manifest'));
 
+assert.equal(commonjs.createStaticRenderer, renderer.createStaticRenderer);
 assert.equal(commonjs.renderStaticPage, renderer.renderStaticPage);
 assert.equal(commonjs.createStaticManifests, renderer.createStaticManifests);
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- Check only the installed bundle.
@@ -43,6 +44,27 @@ const files = await readdir(staticRoot);
 const published = ['manifest.json', bundle.entry, ...bundle.css, ...bundle.async];
 assert.equal(files.length, published.length);
 assert.deepEqual(new Set(files), new Set(published));
+
+const publisher = renderer.createStaticRenderer(bundle, '/static/');
+const publication = await publisher.render({
+    source: {
+        path: 'example.html',
+        title: 'Published',
+        html: '<p>Static source</p>',
+        metadata: {title: 'Static source'},
+    },
+    document: {
+        lang: 'en',
+        direction: 'ltr',
+        baseHref: '/',
+        resources: {styles: ['project.css']},
+        extraMeta: [{name: 'description', content: 'Shared metadata'}],
+    },
+});
+assert.ok(publication.includes('<p>Static source</p>'));
+assert.ok(publication.includes('src="/static/' + bundle.entry + '"'));
+assert.ok(publication.includes('href="project.css"'));
+assert.equal(publication.match(/<meta name="description"/gu)?.length, 1);
 
 const manifests = renderer.createStaticManifests(bundle, '/static/');
 const staticHtml = await renderer.renderStaticPage({
