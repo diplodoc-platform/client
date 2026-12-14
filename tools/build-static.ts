@@ -67,6 +67,7 @@ await bundle({
         contents: `
             const renderer = require('./server.cjs');
             exports.renderStaticPage = renderer.renderStaticPage;
+            exports.createStaticRenderer = renderer.createStaticRenderer;
             exports.createStaticManifests = renderer.createStaticManifests;
             exports.isStandardNavigation = renderer.isStandardNavigation;
             exports.prepareStructuredPage = renderer.prepareStructuredPage;

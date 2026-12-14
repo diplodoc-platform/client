@@ -27,7 +27,7 @@
 ```js
 const {dirname, join} = require('node:path');
 const {copyFileSync, mkdirSync} = require('node:fs');
-const {createStaticManifests, renderStaticPage} = require('@diplodoc/client/static');
+const {createStaticRenderer} = require('@diplodoc/client/static');
 const files = require('@diplodoc/client/manifest');
 const source = dirname(require.resolve('@diplodoc/client/manifest'));
 const target = 'site/assets';
@@ -37,33 +37,35 @@ for (const name of [files.entry, ...files.css, ...files.async]) {
   copyFileSync(join(source, name), join(target, name));
 }
 
-const manifests = createStaticManifests(files, '/assets/');
+const renderer = createStaticRenderer(files, '/assets/');
 
-function renderArticle(data, document) {
-  return renderStaticPage({data, document: {...document, manifest: manifests.article}});
+function renderArticle(source, document) {
+  return renderer.render({source, document});
 }
 ```
 
-Если исходные данные получены из Transform, можно передать `source` вместо готовой
-модели `data`. В `source` передаются путь относительно корня публикации, обработанный
-HTML, дерево заголовков, пункты оглавления и публичные метаданные после расширений.
-Хост отвечает за очистку HTML, разрешение путей и доступ к данным. Не передавайте
-всю конфигурацию проекта в `metadata` или `document`.
+В `source` передаются путь относительно корня публикации, обработанный HTML, заголовки,
+оглавление и публичные метаданные. Хост отвечает за очистку HTML, разрешение путей,
+доступ к данным и политику CSP. Передавайте только разрешённые для публикации поля.
+Метатеги от расширений достаточно указать в `document.extraMeta` один раз. Client
+переносит управляемые теги в модель статьи, остальные выводит в документе.
 
-```js
-function renderSource(source, document) {
-  const manifest = manifests[source.structuredPage?.kind ?? 'article'];
-  return renderStaticPage({source, document: {...document, manifest}});
-}
-```
+`document.resources` принимает адреса стилей, скрипты расширений, `searchScript` и
+`pageConstructorScript`. Client выбирает манифест по типу страницы, подключает
+ресурсы в нужном порядке и включает обработчик Constructor при наличии его скрипта.
+Хост может пропустить подготовку навигации и поиска, если
+`renderer.supportsNavigation({pdfPage})` возвращает `false`.
+Для страницы результатов поиска передайте `document.searchPage: true` и
+`document.search`, опустив `source`.
 
 Client формирует модель статьи, определяет активный пункт оглавления и сохраняет
 якоря при заданном `baseHref`. До серверного рендера он применяет правила для
 скрытого оглавления, полноэкранного конструктора, одностраничного документа
 (`singlePage`) и печати (`document.pdfPage`). Браузер получает уже готовую модель.
 
-Для Leading и Page Constructor выберите `manifests.leading` и `manifests.constructor`.
-`renderStaticPage` возвращает `Promise<string>` с полным HTML. Он использует тот же `/standard`,
+Вызов `renderer.render` возвращает `Promise<string>` с полным HTML. Если хост уже
+управляет манифестом и подготовил `data`, доступны прежние входы
+`createStaticManifests` и `renderStaticPage`. Рендерер использует тот же `/standard`,
 что и приложение с собственной сборкой. Точка входа `/static` работает с `require` и
 `import` на Node.js 24 без обработки CSS. Для автономного исполняемого файла можно
 скопировать один файл `require.resolve('@diplodoc/client/static')` вместе с загрузчиком.

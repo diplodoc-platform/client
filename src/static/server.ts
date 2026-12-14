@@ -1,9 +1,10 @@
-import type {StaticPage, StaticPublication} from './types';
+import type {StaticPage, StaticPublication, StaticRenderInput} from './types';
 
 import {createServerRuntime, renderToStreamApplication} from '../server';
 
 import {bootstrap, staticDocumentKey, staticRouting} from './application';
-import {prepareStaticPage} from './layout';
+import {prepareStaticPage, supportsNavigation} from './layout';
+import {type StaticManifest, createStaticManifests, resolveStaticManifest} from './manifest';
 import {staticArticleCache} from './static-content';
 
 export type {
@@ -11,10 +12,48 @@ export type {
     StaticDocumentOptions,
     StaticPage,
     StaticPublication,
+    StaticRenderInput,
 } from './types';
-export {createStaticManifests, type StaticManifest} from './manifest';
+export type {StaticFeatureOptions} from './features';
+export type {StaticResources} from './manifest';
+export {createStaticManifests, type StaticManifest};
 export {isStandardNavigation} from '../client/standard';
 export {prepareStructuredPage} from '../client/ui';
+
+/** Bind a single browser bundle to a publication. Each render still has its own SSR runtime. */
+export function createStaticRenderer(bundle: StaticManifest, base: string) {
+    const manifests = createStaticManifests(bundle, base);
+    const articleStylesheets = manifests.article.styles.flatMap(({href}) => (href ? [href] : []));
+
+    function render(input: StaticRenderInput): Promise<string> {
+        if ('source' in input) {
+            const {resources, ...document} = input.document;
+            const manifest = resolveStaticManifest(
+                manifests,
+                input.source.structuredPage,
+                resources?.searchScript && !supportsNavigation(document)
+                    ? {...resources, searchScript: undefined}
+                    : resources,
+            );
+
+            return renderStaticPage({
+                ...input,
+                document: {
+                    ...document,
+                    manifest,
+                    ...(resources?.pageConstructorScript && {pageConstructor: true}),
+                },
+            });
+        }
+
+        const {resources, ...document} = input.document;
+        const manifest = resolveStaticManifest(manifests, undefined, resources);
+
+        return renderStaticPage({nonce: input.nonce, document: {...document, manifest}});
+    }
+
+    return {render, articleStylesheets, supportsNavigation};
+}
 
 export async function renderStaticPage(input: StaticPage | StaticPublication): Promise<string> {
     const page = 'source' in input ? prepareStaticPage(input) : input;

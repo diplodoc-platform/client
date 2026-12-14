@@ -6,6 +6,10 @@ const openGraphFields = new Map<string, keyof ArticleOpenGraph>([
     ['og:image', 'image'],
 ]);
 
+export function isArticleOpenGraphProperty(property: string): boolean {
+    return openGraphFields.has(property);
+}
+
 export function readArticleOpenGraph(
     metadata: unknown,
     plainText: (value: string) => string,
