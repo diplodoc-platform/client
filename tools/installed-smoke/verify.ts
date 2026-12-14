@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {realpath, writeFile} from 'node:fs/promises';
+import {cp, readdir, realpath, writeFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
-import {join} from 'node:path';
+import {dirname, join} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {chromium} from 'playwright';
@@ -28,6 +28,41 @@ for (const entry of [
     const file = entry.slice(1) || 'index';
     assert.equal(fileURLToPath(import.meta.resolve(name)), join(installed, 'build', file + '.js'));
     assert.equal(require.resolve(name), join(installed, 'build', file + '.cjs'));
+}
+
+// A static publisher needs neither a CSS loader nor optional UI peers.
+const renderer = await import('@diplodoc/client/static');
+const commonjs = require('@diplodoc/client/static');
+const bundle = require('@diplodoc/client/manifest');
+const staticRoot = dirname(require.resolve('@diplodoc/client/manifest'));
+
+assert.equal(commonjs.renderStaticPage, renderer.renderStaticPage);
+assert.equal(commonjs.createStaticManifests, renderer.createStaticManifests);
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- Check only the installed bundle.
+const files = await readdir(staticRoot);
+assert.deepEqual(
+    files.sort(),
+    ['manifest.json', bundle.entry, ...bundle.css, ...bundle.async].sort(),
+);
+
+const manifests = renderer.createStaticManifests(bundle, '/static/');
+const staticHtml = await renderer.renderStaticPage({
+    document: {lang: 'en', direction: 'ltr', baseHref: '/', manifest: manifests.article},
+    data: {
+        article: {
+            id: 'intro',
+            title: 'Intro',
+            html: '<h1>Static archive</h1>',
+            headings: [],
+            metadata: {title: 'Static archive'},
+        },
+        navigation: {items: []},
+    },
+});
+assert.ok(staticHtml.includes('<h1>Static archive</h1>'));
+assert.ok(staticHtml.includes('src="/static/' + bundle.entry + '"'));
+for (const style of bundle.styles.article) {
+    assert.ok(staticHtml.includes('href="/static/' + style + '"'));
 }
 
 const metadata = packageName + '/article-metadata';
@@ -97,6 +132,10 @@ assert.match(html, /id="diplodoc-app-state"/u);
 assert.doesNotMatch(html, /data-article-ready="true"/u);
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- Write only to the fixture's build directory.
 await writeFile(join(directory, site, 'index.html'), html);
+
+await cp(staticRoot, join(directory, site, 'static'), {recursive: true});
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- Write only to the fixture's build directory.
+await writeFile(join(directory, site, 'static.html'), staticHtml);
 
 const requireBuild = await build({
     ...buildOptions,
@@ -178,6 +217,10 @@ try {
             .locator('.diplodoc-app__content')
             .evaluate((element) => getComputedStyle(element).minHeight);
         assert.equal(minHeight, '100%');
+        const staticResponse = await page.goto(new URL('/static.html', origin).href);
+        assert.ok(staticResponse?.ok());
+        await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
+        assert.equal(await page.locator('article h1').textContent(), 'Static archive');
         assert.deepEqual(errors, []);
     } finally {
         await browser.close();

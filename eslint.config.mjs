@@ -7,7 +7,7 @@ import server from '@gravity-ui/eslint-config/server';
 const {security} = server.find(({plugins}) => plugins?.security).plugins;
 
 export default [
-    {ignores: ['build/**', 'tools/installed-smoke/dist/**']},
+    {ignores: ['build/**', 'dist/**', 'cache/**', 'tools/installed-smoke/dist/**']},
     ...common,
     ...react,
     ...client,
