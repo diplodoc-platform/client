@@ -120,13 +120,15 @@ describe('standard page controls', () => {
             'text/html',
         );
         expect(server.querySelector('header a')?.getAttribute('href')).toBe('doc.pdf');
-        expect(server.querySelector('nav')?.textContent).toBe('Preview');
+        expect(server.querySelector('nav button[type="button"]')?.textContent).toBe('Preview');
         expect(server.querySelectorAll('a')).toHaveLength(1);
 
         render(<Controls features={features} />);
         const icon = await screen.findByAltText('Download PDF');
         expect(icon).toHaveAttribute('src', '_assets/pdf.svg');
         expect(icon.closest('header')).not.toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: 'Preview'}));
+        expect(await screen.findByText('Limited access')).toBeVisible();
         expect(screen.getAllByRole('link')).toHaveLength(1);
     });
 

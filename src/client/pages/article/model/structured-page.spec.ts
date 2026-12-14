@@ -52,9 +52,24 @@ describe('prepareStructuredPage', () => {
         });
     });
 
+    it('leaves fullscreen pages to the host unless its layout supports them', () => {
+        const page = {fullScreen: true, blocks: [{type: 'header-block'}]};
+        expect(prepareStructuredPage(page)).toBeUndefined();
+        expect(prepareStructuredPage(page, {allowFullScreen: false})).toBeUndefined();
+        expect(
+            prepareStructuredPage({...page, fullScreen: 'yes'}, {allowFullScreen: true}),
+        ).toBeUndefined();
+        expect(
+            prepareStructuredPage(
+                {title: 'Guide', links: [], fullScreen: true},
+                {allowFullScreen: true},
+            ),
+        ).toBeUndefined();
+    });
+
     it('keeps the fullscreen layout flag separate from the Page Constructor data', () => {
         const data = {blocks: [{type: 'hero-block', title: 'Welcome'}], animated: true};
-        const page = prepareStructuredPage({...data, fullScreen: true});
+        const page = prepareStructuredPage({...data, fullScreen: true}, {allowFullScreen: true});
 
         expect(page).toStrictEqual({kind: 'constructor', data, fullScreen: true});
         expect(JSON.parse(JSON.stringify(page))).toStrictEqual(page);

@@ -162,10 +162,10 @@ export function SiteFooter({footer}: {readonly footer: NavigationFooter}) {
     return (
         <footer className={styles.footer}>
             {!clear &&
-                menuItems?.map(({url, text, target = '_blank'}, index) =>
+                menuItems?.map(({url, text, target = '_blank'}) =>
                     url ? (
                         <a
-                            key={index}
+                            key={`${url}:${text}`}
                             href={url}
                             target={target}
                             rel={target === '_blank' ? 'noopener noreferrer' : undefined}
@@ -173,7 +173,7 @@ export function SiteFooter({footer}: {readonly footer: NavigationFooter}) {
                             {text}
                         </a>
                     ) : (
-                        <span key={index}>{text}</span>
+                        <span key={text}>{text}</span>
                     ),
                 )}
             {footer.copyright && <small>{footer.copyright}</small>}

@@ -160,10 +160,13 @@ function readConstructorPage(value: Record<string, unknown>): StructuredPage | u
 }
 
 /** Accept only prepared public data. Hosts own transformation, sanitization and URL resolution. */
-export function prepareStructuredPage(value: unknown): StructuredPage | undefined {
+export function prepareStructuredPage(
+    value: unknown,
+    options?: {readonly allowFullScreen?: boolean},
+): StructuredPage | undefined {
     if (!isRecord(value) || value.navigation || value.menu) return undefined;
+    if (value.fullScreen && (!options?.allowFullScreen || !('blocks' in value))) return undefined;
     if ('blocks' in value) return readConstructorPage(value);
-    if (value.fullScreen) return undefined;
 
     const {title, description} = value;
     if (typeof title !== 'string') return undefined;
