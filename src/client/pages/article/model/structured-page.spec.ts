@@ -52,6 +52,17 @@ describe('prepareStructuredPage', () => {
         });
     });
 
+    it('keeps the fullscreen layout flag separate from the Page Constructor data', () => {
+        const data = {blocks: [{type: 'hero-block', title: 'Welcome'}], animated: true};
+        const page = prepareStructuredPage({...data, fullScreen: true});
+
+        expect(page).toStrictEqual({kind: 'constructor', data, fullScreen: true});
+        expect(JSON.parse(JSON.stringify(page))).toStrictEqual(page);
+        expect(prepareStructuredPage({...data, fullScreen: false})).toStrictEqual(
+            prepareStructuredPage(data),
+        );
+    });
+
     it.each([
         {title: 'Guide', links: [{title: 'Group', links: [{title: 'A', href: 'a'}]}]},
         {blocks: [{type: 'content-layout-block', textContent: {text: '<p>Text</p>'}}]},
@@ -73,7 +84,8 @@ describe('prepareStructuredPage', () => {
         {blocks: [{type: 'private-block'}]},
         {blocks: [{type: 'map-block'}]},
         {blocks: [{type: 'hero-block'}], navigation: {}},
-        {blocks: [{type: 'hero-block'}], fullScreen: true},
+        {blocks: [{type: 'hero-block'}], fullScreen: 'yes'},
+        {title: 'Guide', links: [], fullScreen: true},
         {blocks: [{type: 'hero-block'}], menu: {title: 'Custom menu'}},
     ])('leaves incompatible data to the host (%j)', (data) => {
         expect(prepareStructuredPage(data)).toBeUndefined();

@@ -22,10 +22,10 @@ vi.mock('./leading-content', () => ({
 }));
 vi.mock('./constructor-content', () => ({
     default: () => (
-        <section>
+        <main>
             <h2>Section</h2>
             <p>Card content</p>
-        </section>
+        </main>
     ),
 }));
 
@@ -42,6 +42,14 @@ describe('structured article content', () => {
         {page: {kind: 'leading', data: {title: 'Start', links: []}}, text: 'Start'},
         {
             page: {kind: 'constructor', data: {blocks: [{type: 'content-layout-block'}]}},
+            text: 'Card content',
+        },
+        {
+            page: {
+                kind: 'constructor',
+                data: {blocks: [{type: 'content-layout-block'}]},
+                fullScreen: true,
+            },
             text: 'Card content',
         },
     ] satisfies {page: StructuredPage; text: string}[])(
@@ -75,14 +83,32 @@ describe('structured article content', () => {
             document.body.append(container);
             const content = container.querySelector('[data-article-content]');
             const serverBody = content?.firstElementChild;
+            const main = container.querySelector('main');
+            expect(container.querySelectorAll('main')).toHaveLength(1);
+            expect(main?.closest('article')).toBeNull();
             const next = container.querySelector('a[href="/docs/next"]');
-            expect(next).toHaveTextContent('Next');
+            if (page.kind === 'constructor' && page.fullScreen) {
+                expect(next).toBeNull();
+                expect(container.querySelector('article, nav, aside, details')).toBeNull();
+                expect(content?.parentElement).toBe(container);
+            } else {
+                expect(next).toHaveTextContent('Next');
+                const wrapper = container.querySelector('#article-content');
+                expect(wrapper).toHaveAttribute('tabindex', '-1');
+                expect(content?.parentElement).toHaveAttribute('aria-label', 'Guide');
+                if (page.kind === 'constructor') {
+                    expect(content?.parentElement).toHaveAttribute('role', 'group');
+                    expect(content).toContainElement(main);
+                } else {
+                    expect(content?.parentElement?.tagName).toBe('ARTICLE');
+                    expect(main).toBe(wrapper);
+                }
+            }
             expect(serverBody).toHaveTextContent(text);
             expect(content).toHaveAttribute('data-article-id', article.id);
             expect(content).toHaveTextContent(text);
             expect(content).not.toHaveAttribute('data-article-ready');
             expect(content).not.toHaveTextContent('Markdown body');
-            expect(container.querySelectorAll('main')).toHaveLength(1);
             expect(container.querySelector('title')).toBeNull();
 
             vi.resetModules();
@@ -96,6 +122,8 @@ describe('structured article content', () => {
                 await act(async () => {});
                 expect(container.querySelector('[data-article-content]')).toBe(content);
                 expect(content?.firstElementChild).toBe(serverBody);
+                expect(container.querySelectorAll('main')).toHaveLength(1);
+                expect(container.querySelector('main')).toBe(main);
                 expect(container.querySelector('a[href="/docs/next"]')).toBe(next);
                 expect(content).toHaveAttribute('data-article-ready', 'true');
                 expect(onRecoverableError).not.toHaveBeenCalled();

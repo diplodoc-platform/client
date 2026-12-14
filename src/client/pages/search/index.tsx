@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 
 import {readSearchParams, searchLink} from '@/client/entities/local-search/params';
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
-import type {LocalSearchOptions, SearchResults} from '@/client/entities/local-search/types';
+import type {SearchOptions, SearchResults} from '@/client/entities/local-search/types';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {useLocation, useNavigate} from '@/client/shared/libs/router';
 import {useLang} from '@/client/shared/uikit';
@@ -12,7 +12,7 @@ import styles from './search.module.css';
 
 const itemsPerPage = 10;
 
-export function LocalSearchPage({search}: {readonly search: LocalSearchOptions}) {
+export function LocalSearchPage({search}: {readonly search: SearchOptions}) {
     const components = useComponents();
     const {lang} = useLang();
 
@@ -29,7 +29,7 @@ export function LocalSearchPage({search}: {readonly search: LocalSearchOptions})
 }
 
 interface ResultsProps {
-    search: LocalSearchOptions;
+    search: SearchOptions;
     components: NonNullable<ReturnType<typeof useComponents>>;
 }
 

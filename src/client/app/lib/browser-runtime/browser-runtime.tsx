@@ -16,6 +16,7 @@ import {
     APPLICATION_STATE_ID,
     manifestStateKey,
     restoreManifest,
+    routerStateKey,
 } from '../../model/application-state';
 import {createRoutes} from '../../routes';
 import {queryStateKey} from '../../model/query-state';
@@ -73,7 +74,10 @@ export function createBrowserRuntime(options: CreateBrowserRuntimeOptions = {}):
                         : new URL(window.location.href);
                 },
             });
-            const hydrationData = options.hydrationData ?? window.__staticRouterHydrationData;
+            const hydrationData =
+                options.hydrationData ??
+                transferredState.get(routerStateKey) ??
+                window.__staticRouterHydrationData;
             router = createBrowserRouter(routes, {hydrationData});
 
             const element = <RouterProvider router={router} />;

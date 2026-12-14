@@ -5,3 +5,33 @@
 .diplodoc-app__content {
     min-height: 100%;
 }
+
+[data-structured-page='constructor'] {
+    box-sizing: border-box;
+}
+
+/* The PDF preview reuses article rendering. Print its sections in document
+   order without the interactive reader chrome or a blank trailing sheet. */
+@media print {
+    html[data-pdf-page='true'] .diplodoc-app__content,
+    html[data-pdf-page='true'] .dc-doc-layout,
+    html[data-pdf-page='true'] .dc-doc-page__main {
+        display: block;
+        min-height: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    html[data-pdf-page='true'] .dc-doc-layout > :not(main),
+    html[data-pdf-page='true'] .dc-doc-page__main > :not(article),
+    html[data-pdf-page='true'] [data-article-content] > .dc-doc-page__title {
+        display: none;
+    }
+
+    html[data-pdf-page='true'] .pdf-page-wrapper + .pdf-page-wrapper,
+    html[data-pdf-page='true'] .pdf-ending-pages {
+        break-before: page;
+    }
+}

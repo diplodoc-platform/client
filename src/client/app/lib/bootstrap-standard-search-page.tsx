@@ -1,4 +1,4 @@
-import type {LocalSearchOptions} from '@/client/entities/local-search/types';
+import type {SearchOptions} from '@/client/entities/local-search/types';
 import {LocalSearchPage} from '@/client/pages/search';
 
 import type {ApplicationDocumentProps} from '../ui/application-document';
@@ -20,10 +20,10 @@ import {
 export interface StandardSearchPageOptions {
     document: StandardDocumentOptions;
     theme: StandardThemeOptions;
-    search: LocalSearchOptions;
+    search: SearchOptions;
 }
 
-/** Render a static search document, then run queries against its local worker in the browser. */
+/** Render a static search document, then run queries against the search worker in the browser. */
 export function bootstrapStandardSearchPage<Result>(
     options: StandardSearchPageOptions,
     context: BootstrapContext<Result>,
