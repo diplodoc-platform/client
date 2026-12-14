@@ -23,7 +23,8 @@ export default defineConfig({
         tsconfig: 'tsconfig.lib.json',
     },
     deps: {
-        neverBundle: ['@diplodoc/page-constructor-extension/react', /^node:/, /\.css$/],
+        // Static-only dependencies are already bundled in dist/server/renderer.cjs.
+        neverBundle: ['@diplodoc/page-constructor-extension/react', 'parse5', /^node:/, /\.css$/],
         dts: {
             neverBundle: [],
         },
