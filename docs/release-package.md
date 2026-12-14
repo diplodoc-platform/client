@@ -44,6 +44,24 @@ function renderArticle(data, document) {
 }
 ```
 
+Если исходные данные получены из Transform, можно передать `source` вместо готовой
+модели `data`. В `source` передаются путь относительно корня публикации, обработанный
+HTML, дерево заголовков, пункты оглавления и публичные метаданные после расширений.
+Хост отвечает за очистку HTML, разрешение путей и доступ к данным. Не передавайте
+всю конфигурацию проекта в `metadata` или `document`.
+
+```js
+function renderSource(source, document) {
+  const manifest = manifests[source.structuredPage?.kind ?? 'article'];
+  return renderStaticPage({source, document: {...document, manifest}});
+}
+```
+
+Client формирует модель статьи, определяет активный пункт оглавления и сохраняет
+якоря при заданном `baseHref`. До серверного рендера он применяет правила для
+скрытого оглавления, полноэкранного конструктора, одностраничного документа
+(`singlePage`) и печати (`document.pdfPage`). Браузер получает уже готовую модель.
+
 Для Leading и Page Constructor выберите `manifests.leading` и `manifests.constructor`.
 `renderStaticPage` возвращает `Promise<string>` с полным HTML. Он использует тот же `/standard`,
 что и приложение с собственной сборкой. Точка входа `/static` работает с `require` и
