@@ -70,7 +70,7 @@ export function StandardTocHeader() {
     return features?.tocLabel ? <TocBadge label={features.tocLabel} /> : null;
 }
 
-function TocBadge({label}: {label: NonNullable<StandardFeatures['tocLabel']>}) {
+function TocBadge({label}: {readonly label: NonNullable<StandardFeatures['tocLabel']>}) {
     const direction = useDirection();
 
     const badge = (
@@ -87,15 +87,17 @@ function TocBadge({label}: {label: NonNullable<StandardFeatures['tocLabel']>}) {
             hasArrow
             strategy="fixed"
         >
-            <span tabIndex={0}>{badge}</span>
+            <button type="button" className="diplodoc-app__toc-label">
+                {badge}
+            </button>
         </Popover>
     );
 }
 
-export function StandardPdfControl({position}: {position: 'header' | 'toc'}) {
+export function StandardPdfControl({position}: {readonly position: 'header' | 'toc'}) {
     const {features, components} = useStandardFeatures();
     const pdf = features?.pdf;
-    if (!pdf || pdf.position !== position || !isWebUrl(pdf.href)) return null;
+    if (pdf?.position !== position || !isWebUrl(pdf.href)) return null;
 
     if (!components) {
         return (
