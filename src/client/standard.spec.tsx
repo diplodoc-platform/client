@@ -107,6 +107,7 @@ describe('Standard documentation page', () => {
                             light: {icon: 'light.svg', text: 'Docs'},
                             dark: {icon: 'dark.svg', text: 'Docs'},
                         },
+                        footer: {menuItems: [{text: 'Help', url: 'ru/help/'}]},
                         header: {
                             leftItems: [{type: 'link', text: 'Guide', url: 'guide/'}],
                             rightItems: [{type: 'controls'}],
@@ -123,6 +124,9 @@ describe('Standard documentation page', () => {
         expect(header?.querySelector('img')?.getAttribute('src')).toBe('dark.svg');
         expect(header?.querySelector('a[href="guide/"]')?.textContent).toBe('Guide');
         expect(header?.querySelectorAll('form[role="search"]')).toHaveLength(1);
+        const help = page.querySelector('footer a[href="ru/help/"]');
+        expect(help?.textContent).toBe('Help');
+        expect(help?.getAttribute('target')).toBe('_blank');
         expect(page.querySelectorAll('main')).toHaveLength(1);
         expect(page.querySelector('article h1')?.textContent).toBe('Guide');
         expect(page.body.classList.contains('dc-root_wide-format')).toBe(true);

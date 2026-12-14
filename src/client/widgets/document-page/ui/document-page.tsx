@@ -9,12 +9,15 @@ export interface DocumentPageProps {
     beforeArticle?: ReactNode;
     afterArticle?: ReactNode;
     contentId?: string;
+    /** The embedded renderer supplies its own main landmark. */
+    contentOwnsMain?: boolean;
     className?: string;
     wide?: boolean;
 }
 
 export const DocumentPage: FC<DocumentPageProps> = (props) => {
     const {afterArticle, aside, beforeArticle, children, className, contentId, navigation} = props;
+    const Content = props.contentOwnsMain ? 'div' : 'main';
     const hasNavigation =
         navigation !== undefined && navigation !== null && typeof navigation !== 'boolean';
     const hasAside = aside !== undefined && aside !== null && typeof aside !== 'boolean';
@@ -32,7 +35,7 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
     return (
         <div className={pageClassName}>
             {hasNavigation && <div className={styles.navigation}>{navigation}</div>}
-            <main
+            <Content
                 className={`${styles.content} dc-doc-page__main dc-doc-page__content`}
                 id={contentId}
                 tabIndex={-1}
@@ -40,7 +43,7 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
                 {beforeArticle}
                 {children}
                 {afterArticle}
-            </main>
+            </Content>
             {hasAside && <aside className={`${styles.aside} dc-doc-page__aside`}>{aside}</aside>}
         </div>
     );

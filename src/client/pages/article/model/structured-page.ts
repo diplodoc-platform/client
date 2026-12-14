@@ -25,7 +25,7 @@ interface ConstructorData {
 
 export type StructuredPage =
     | {kind: 'leading'; data: LeadingData}
-    | {kind: 'constructor'; data: ConstructorData};
+    | {kind: 'constructor'; data: ConstructorData; fullScreen?: boolean};
 
 export interface StructuredPageContentProps {
     page: StructuredPage;
@@ -145,23 +145,25 @@ function isConstructorItem(value: unknown): value is ConstructorData['blocks'][n
 }
 
 function readConstructorPage(value: Record<string, unknown>): StructuredPage | undefined {
-    const {blocks, animated, background} = value;
+    const {blocks, animated, background, fullScreen} = value;
     if (!Array.isArray(blocks) || !blocks.length || !blocks.every(isConstructorItem))
         return undefined;
     if (animated !== undefined && typeof animated !== 'boolean') return undefined;
+    if (fullScreen !== undefined && typeof fullScreen !== 'boolean') return undefined;
     if (background !== undefined && !isRecord(background)) return undefined;
 
     const data: ConstructorData = {blocks};
     if (animated !== undefined) data.animated = animated;
     if (background !== undefined) data.background = background;
 
-    return {kind: 'constructor', data};
+    return {kind: 'constructor', data, ...(fullScreen && {fullScreen})};
 }
 
 /** Accept only prepared public data. Hosts own transformation, sanitization and URL resolution. */
 export function prepareStructuredPage(value: unknown): StructuredPage | undefined {
-    if (!isRecord(value) || value.fullScreen || value.navigation || value.menu) return undefined;
+    if (!isRecord(value) || value.navigation || value.menu) return undefined;
     if ('blocks' in value) return readConstructorPage(value);
+    if (value.fullScreen) return undefined;
 
     const {title, description} = value;
     if (typeof title !== 'string') return undefined;

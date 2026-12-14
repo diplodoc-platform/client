@@ -6,10 +6,11 @@ import {ArticleRoute, type ArticleRouteProps} from '@/client/pages/article';
 import {StructuredPageContent} from '@/client/pages/article/ui/structured-page-content';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
-import {type LocalSearchOptions, LocalSearchSuggest} from '@/client/widgets/local-search-suggest';
-import {SiteNavigation} from '@/client/widgets/site-navigation';
+import {LocalSearchSuggest, type SearchOptions} from '@/client/widgets/local-search-suggest';
+import {SiteFooter, SiteNavigation} from '@/client/widgets/site-navigation';
 import {type StandardNavigation, hasHeaderControls} from '@/client/widgets/site-navigation/model';
 import {SearchForm} from '@/client/widgets/search-form';
+import {type StandardFeatures, StandardFeaturesProvider} from '@/client/widgets/standard-features';
 
 import {App} from './app';
 
@@ -42,11 +43,12 @@ export function StandardArticleRoute<Request>(props: Readonly<StandardArticleRou
 export interface StandardPageProps<Request> extends StandardArticleRouteProps<Request> {
     /** A GET endpoint that accepts the search term in the query parameter. */
     searchHref?: string;
-    search?: LocalSearchOptions;
+    search?: SearchOptions;
     /** Initializes content extensions shipped by this host after hydration. */
     contentRuntime?: ComponentType<{theme: string}>;
     /** Public navigation data, separate from the individual article's table of contents. */
     navigation?: StandardNavigation;
+    features?: StandardFeatures;
 }
 
 export function StandardPage<Request>({
@@ -54,6 +56,7 @@ export function StandardPage<Request>({
     searchHref,
     search,
     navigation,
+    features,
     ...route
 }: Readonly<StandardPageProps<Request>>) {
     const theme = useTheme();
@@ -65,19 +68,22 @@ export function StandardPage<Request>({
         searchHref && <SearchForm href={searchHref} />
     );
     const content = (
-        <App className={navigation && 'App'}>
-            {navigation ? (
-                <SiteNavigation
-                    navigation={navigation}
-                    search={searchControl}
-                    showLayout={route.showLayoutSettings ?? true}
-                />
-            ) : (
-                searchControl
-            )}
-            <StandardArticleRoute {...route} />
-            {ContentRuntime && <ContentRuntime theme={theme} />}
-        </App>
+        <StandardFeaturesProvider features={features}>
+            <App className={navigation && 'App'}>
+                {navigation?.header || navigation?.logo ? (
+                    <SiteNavigation
+                        navigation={navigation}
+                        search={searchControl}
+                        showLayout={route.showLayoutSettings ?? true}
+                    />
+                ) : (
+                    searchControl
+                )}
+                <StandardArticleRoute {...route} />
+                {navigation?.footer && <SiteFooter footer={navigation.footer} />}
+                {ContentRuntime && <ContentRuntime theme={theme} />}
+            </App>
+        </StandardFeaturesProvider>
     );
 
     if (headerSettings || !navigation || !hasHeaderControls(navigation)) return content;

@@ -7,6 +7,8 @@ export type ArticleState = 'ready' | 'loading' | 'empty' | 'error';
 interface ArticleBaseProps {
     id?: string;
     className?: string;
+    /** A main landmark cannot be a descendant of an article element. */
+    contentOwnsMain?: boolean;
     'aria-label'?: string;
     'aria-labelledby'?: string;
 }
@@ -27,6 +29,7 @@ export type ArticleProps = ArticleBaseProps &
 
 export const Article: FC<ArticleProps> = (props) => {
     const {className, id, state = 'ready'} = props;
+    const Tag = props.contentOwnsMain ? 'div' : 'article';
     const articleClassName = className ? `${styles.article} ${className}` : styles.article;
     let stateRole: 'status' | 'alert' | undefined;
 
@@ -37,7 +40,8 @@ export const Article: FC<ArticleProps> = (props) => {
     }
 
     return (
-        <article
+        <Tag
+            role={props.contentOwnsMain ? 'group' : undefined}
             className={articleClassName}
             id={id}
             aria-label={props['aria-label']}
@@ -54,6 +58,6 @@ export const Article: FC<ArticleProps> = (props) => {
                     {props.stateContent}
                 </div>
             )}
-        </article>
+        </Tag>
     );
 };

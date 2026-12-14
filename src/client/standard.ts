@@ -22,4 +22,10 @@ export {
     type StandardSearchPageOptions,
 } from './app/lib/bootstrap-standard-search-page';
 export {isStandardNavigation, type StandardNavigation} from './widgets/site-navigation/model';
-export type {LocalSearchOptions} from './entities/local-search/types';
+export type {
+    LocalSearchOptions,
+    ExternalSearchOptions,
+    AlgoliaSearchOptions,
+    SearchOptions,
+} from './entities/local-search/types';
+export type {StandardFeatures} from './widgets/standard-features';

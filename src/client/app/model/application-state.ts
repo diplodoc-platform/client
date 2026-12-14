@@ -1,4 +1,5 @@
 import {createTransferredStateKey} from '@/client/shared/libs/transfer-storage';
+import type {StaticRouterHydrationData} from '@/client/shared/libs/router';
 import type {Manifest} from '@/client/shared/types';
 
 type TransferredAsset<T> = Omit<T, 'nonce'> & {useNonce?: true};
@@ -6,6 +7,8 @@ type TransferredAsset<T> = Omit<T, 'nonce'> & {useNonce?: true};
 type TransferredManifest = {[Key in keyof Manifest]: TransferredAsset<Manifest[Key][number]>[]};
 
 export const APPLICATION_STATE_ID = 'diplodoc-app-state';
+export const routerStateKey =
+    createTransferredStateKey<StaticRouterHydrationData>('application.router');
 export const manifestStateKey =
     createTransferredStateKey<TransferredManifest>('application.manifest');
 

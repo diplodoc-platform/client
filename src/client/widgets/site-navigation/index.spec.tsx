@@ -36,10 +36,51 @@ describe('Site navigation', () => {
         expect(isStandardNavigation({logo: {icon: 'icon.png', text: 'Docs'}})).toBe(true);
     });
 
+    it('supports a home URL without a picture, link titles and pre-filtered conditions', () => {
+        const site = {
+            logo: {url: './'},
+            header: {
+                leftItems: [{...link, urlTitle: 'Open docs', when: 'showDocs'}],
+                rightItems: [{type: 'search'}, {type: 'controls'}],
+            },
+        } as const;
+
+        expect(isStandardNavigation(site)).toBe(true);
+        const {getByRole, queryByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation navigation={site} showLayout search={<input type="search" />} />
+            </UIKitProvider>,
+        );
+        expect(getByRole('link', {name: 'Home'})).toHaveAttribute('href', './');
+        expect(queryByRole('img')).toBeNull();
+        expect(getByRole('link', {name: 'Relative'})).toHaveAttribute('title', 'Open docs');
+        expect(getByRole('searchbox')).toBeVisible();
+    });
+
+    it('supports an included footer alongside the header or on its own', () => {
+        const footer = {
+            withDivider: true,
+            copyright: 'My Company',
+            moreButtonTitle: 'See more',
+            menuItems: [
+                {text: 'Help', url: 'ru/help/'},
+                {text: 'Status', url: 'https://example.org/status', target: '_blank'},
+            ],
+        };
+        expect(isStandardNavigation({...navigation, footer})).toBe(true);
+        expect(isStandardNavigation({footer})).toBe(true);
+        expect(isStandardNavigation({footer: {view: 'clear', copyright: '2025'}})).toBe(true);
+    });
+
     it.each([
         true,
         {},
         {footer: {}},
+        {footer: {menuItems: [{text: 'Help', url: 'data:text/html,test'}]}},
+        {logo: {url: 'data:text/html,test'}},
+        {logo: {}},
+        {header: {leftItems: [{...link, urlTitle: 1}]}},
+        {header: {leftItems: [{type: 'search'}, {type: 'search'}]}},
         {logo: {dark: {icon: 'dark.png'}}},
         {logo: {icon: 'data:text/html,test'}},
         {header: {leftItems: [{type: 'button'}]}},

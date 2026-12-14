@@ -1,11 +1,13 @@
 import {type ReactNode, useEffect, useId, useRef, useState} from 'react';
 
+import {useComponents} from '@/client/shared/hooks/use-components';
 import {useLang, useThemeValue} from '@/client/shared/uikit';
 
 import {HeaderSettings} from './header-settings';
 import {
     type Item,
     type Link,
+    type NavigationFooter,
     type SiteLogo,
     type StandardNavigation,
     hasHeaderControls,
@@ -26,8 +28,8 @@ function Logo({logo}: {readonly logo: SiteLogo}) {
 
     return (
         <a className={styles.logo} href={logo.url ?? '/'}>
-            <img src={image.icon} alt={image.alt ?? (image.text ? '' : home)} />
-            {image.text}
+            {image.icon && <img src={image.icon} alt={image.alt ?? (image.text ? '' : home)} />}
+            {image.text ?? (image.icon ? null : (image.alt ?? home))}
         </a>
     );
 }
@@ -37,6 +39,7 @@ function HeaderLink({item}: {readonly item: Link}) {
         <a
             href={item.url}
             target={item.target}
+            title={item.urlTitle}
             rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
         >
             {item.text}
@@ -44,7 +47,7 @@ function HeaderLink({item}: {readonly item: Link}) {
     );
 }
 
-function MenuItem({item}: {readonly item: Exclude<Item, {type: 'controls'}>}) {
+function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
     if (item.type === 'link') return <HeaderLink item={item} />;
 
     return (
@@ -68,7 +71,7 @@ interface NavigationProps {
 /** One copy of the search input and settings stays available across both viewport sizes. */
 function items(list: readonly Item[]) {
     return list.map((item, index) =>
-        item.type === 'controls' ? null : <MenuItem key={`${item.text}:${index}`} item={item} />,
+        'text' in item ? <MenuItem key={`${item.text}:${index}`} item={item} /> : null,
     );
 }
 
@@ -80,7 +83,7 @@ export function SiteNavigation({navigation, search, showLayout}: Readonly<Naviga
     const navigationRef = useRef<HTMLElement>(null);
     const toggle = useRef<HTMLButtonElement>(null);
     const [expanded, setExpanded] = useState(false);
-    const showMenu = [...leftItems, ...rightItems].some((item) => item.type !== 'controls');
+    const showMenu = [...leftItems, ...rightItems].some((item) => 'text' in item);
 
     useEffect(() => {
         const nav = navigationRef.current;
@@ -143,5 +146,38 @@ export function SiteNavigation({navigation, search, showLayout}: Readonly<Naviga
             </div>
             {hasHeaderControls(navigation) && <HeaderSettings showLayout={showLayout} />}
         </nav>
+    );
+}
+
+export function SiteFooter({footer}: {readonly footer: NavigationFooter}) {
+    const components = useComponents();
+    const {logo, menuItems, ...options} = footer;
+
+    if (components) {
+        return <components.CustomFooter {...options} logo={logo} menuItems={menuItems?.slice()} />;
+    }
+
+    // Keep footer links in static HTML, before the responsive menu measures its items.
+    const clear = footer.view === 'clear';
+    return (
+        <footer className={styles.footer}>
+            {!clear &&
+                menuItems?.map(({url, text, target = '_blank'}, index) =>
+                    url ? (
+                        <a
+                            key={index}
+                            href={url}
+                            target={target}
+                            rel={target === '_blank' ? 'noopener noreferrer' : undefined}
+                        >
+                            {text}
+                        </a>
+                    ) : (
+                        <span key={index}>{text}</span>
+                    ),
+                )}
+            {footer.copyright && <small>{footer.copyright}</small>}
+            {!clear && logo && <Logo logo={typeof logo === 'string' ? {icon: logo} : logo} />}
+        </footer>
     );
 }

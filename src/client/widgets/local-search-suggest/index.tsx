@@ -1,25 +1,56 @@
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
-import type {LocalSearchOptions} from '@/client/entities/local-search/types';
+import type {SearchOptions} from '@/client/entities/local-search/types';
 import {useComponents} from '@/client/shared/hooks/use-components';
+import {useStandardFeatures} from '@/client/shared/standard-features';
 import {SearchForm} from '@/client/widgets/search-form';
 
 import styles from './suggest.module.css';
 
-export type {LocalSearchOptions} from '@/client/entities/local-search/types';
+export type {SearchOptions} from '@/client/entities/local-search/types';
 
-export function LocalSearchSuggest({search}: {readonly search: LocalSearchOptions}) {
+export function LocalSearchSuggest({search}: {readonly search: SearchOptions}) {
     const provider = useMemo(() => new LocalSearchProvider(search), [search]);
-    const components = useComponents();
+    const {features, analytics, components: shared} = useStandardFeatures();
+    const standalone = useComponents(!features);
+    const components = shared ?? standalone;
 
-    return (
-        <div className={styles.search}>
-            {components ? (
-                <components.SearchSuggest provider={provider} hasClear />
-            ) : (
+    const [query, setQuery] = useState<string>();
+    const expert = features?.neuroExpert;
+    const projectId = expert?.type === 'search' ? expert.projectId : undefined;
+
+    if (!components) {
+        return (
+            <div className={styles.search}>
                 <SearchForm href={search.link} />
+            </div>
+        );
+    }
+
+    const control = (
+        <div className={styles.search}>
+            <components.SearchSuggest
+                provider={provider}
+                hasClear
+                startContent={projectId ? <components.AiIcon /> : undefined}
+                focusFirstSearchResult={Boolean(projectId)}
+                onAiAction={projectId ? setQuery : undefined}
+            />
+            {projectId && (
+                <components.NeuroExpertModal
+                    open={query !== undefined}
+                    query={query ?? ''}
+                    projectId={projectId}
+                    onClose={() => setQuery(undefined)}
+                />
             )}
         </div>
+    );
+
+    return analytics ? (
+        <components.AnalyticsProvider value={analytics}>{control}</components.AnalyticsProvider>
+    ) : (
+        control
     );
 }

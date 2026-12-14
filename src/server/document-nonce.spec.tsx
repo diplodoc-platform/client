@@ -19,12 +19,18 @@ function App() {
 }
 
 describe('full document nonce', () => {
-    it.each([undefined, 'test-document-nonce'])(
-        'keeps every inline script and hydration consistent with nonce %s',
-        async (nonce) => {
+    it.each([
+        {nonce: undefined, transferRouterState: false},
+        {nonce: 'test-document-nonce', transferRouterState: false},
+        {nonce: undefined, transferRouterState: true},
+        {nonce: 'test-document-nonce', transferRouterState: true},
+    ])(
+        'keeps the document and hydration consistent with %o',
+        async ({nonce, transferRouterState}) => {
             window.history.replaceState(null, '', '/nonce-document');
             const server = createServerRuntime({
                 request: new Request(window.location.href),
+                transferRouterState,
                 manifest: {
                     preload: [{rel: 'modulepreload', href: '/app-chunk.js'}],
                     styles: [{rel: 'stylesheet', href: '/app.css'}],
@@ -55,7 +61,11 @@ describe('full document nonce', () => {
                 scripts.some((script) =>
                     script.textContent?.includes('__staticRouterHydrationData'),
                 ),
-            ).toBe(true);
+            ).toBe(!transferRouterState);
+            if (transferRouterState) {
+                expect(scripts.every((script) => script.type === 'application/json')).toBe(true);
+                expect(html).toContain('"application.router"');
+            }
             expect(scripts.some((script) => script.type === 'application/json')).toBe(true);
             for (const script of scripts) {
                 expect(script.nonce || undefined).toBe(nonce);
@@ -82,7 +92,9 @@ describe('full document nonce', () => {
             const errors: unknown[] = [];
             const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
             const browser = createBrowserRuntime({
-                hydrationData: {loaderData: {}, actionData: null, errors: null},
+                hydrationData: transferRouterState
+                    ? undefined
+                    : {loaderData: {}, actionData: null, errors: null},
             });
             const application = await bootstrapApplication(App, {}, {runtime: browser});
             let root: ReturnType<typeof hydrateRoot> | undefined;

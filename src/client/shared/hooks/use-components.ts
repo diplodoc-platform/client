@@ -5,11 +5,13 @@ import {useLang} from '@/client/shared/uikit';
 type Components = typeof import('./components-runtime');
 
 /** Components uses global i18n settings. Only configure it in the hydrated browser. */
-export function useComponents() {
+export function useComponents(enabled = true) {
     const {lang} = useLang();
     const [components, setComponents] = useState<Components>();
 
     useEffect(() => {
+        if (!enabled) return undefined;
+
         let active = true;
 
         import('./components-runtime')
@@ -27,7 +29,7 @@ export function useComponents() {
         return () => {
             active = false;
         };
-    }, [lang]);
+    }, [enabled, lang]);
 
     return components;
 }
