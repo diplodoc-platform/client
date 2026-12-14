@@ -72,7 +72,7 @@ export function resolveStaticManifest(
             ...('text' in script
                 ? {
                       dangerouslySetInnerHTML: {
-                          __html: script.text.replace(/<\/script/gi, '<\\/script'),
+                          __html: script.text.replace(/<\/script/gi, String.raw`<\/script`),
                       },
                   }
                 : {src: script.src}),

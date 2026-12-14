@@ -8,12 +8,13 @@ export interface StaticFeatureOptions extends Omit<StandardFeatures, 'pdf' | 'to
         readonly size?: string;
         readonly icon?: string;
     };
-    readonly tocLabel?: {
-        readonly title: string;
-        readonly description?: string;
-        /** Preserve explicit undefined from TocLabel with exactOptionalPropertyTypes. */
-        readonly theme?: string | undefined;
-    };
+    readonly tocLabel?:
+        | StandardFeatures['tocLabel']
+        | {
+              readonly title: string;
+              readonly description?: string;
+              readonly theme?: string;
+          };
 }
 
 const labelThemes = [
