@@ -27,3 +27,48 @@ export interface StaticPage {
     readonly data?: ArticlePageData;
     readonly document: StaticDocumentOptions & {readonly manifest: Manifest};
 }
+
+interface StaticHeading {
+    readonly title: string;
+    readonly href: string;
+    readonly level: number;
+    readonly items?: readonly StaticHeading[];
+}
+
+interface StaticTocItem {
+    readonly id: string;
+    readonly name: string;
+    readonly href?: string;
+    readonly hidden?: boolean;
+    readonly items?: readonly StaticTocItem[];
+}
+
+/** Transformed content and public metadata, before the static reader builds its page model. */
+export interface StaticArticleSource {
+    /** Publication-relative path, without query or fragment. */
+    readonly path: string;
+    readonly title?: string;
+    /** The publisher sanitizes both HTML fields before rendering. */
+    readonly headingHtml?: string;
+    readonly html: string;
+    readonly headings?: readonly StaticHeading[];
+    readonly structuredPage?: ArticlePageData['structuredPage'];
+    readonly markdownHref?: string;
+    readonly toc?: readonly StaticTocItem[];
+    readonly showToc?: boolean;
+    readonly galleryEnabled?: boolean;
+    readonly stage?: string;
+    readonly metadata: Pick<
+        ArticlePageData['article']['metadata'],
+        'title' | 'canonical' | 'alternates' | 'tags'
+    > & {
+        readonly noIndex?: boolean;
+        readonly meta?: readonly {name?: string; property?: string; content: string}[];
+    };
+}
+
+export interface StaticPublication extends Omit<StaticPage, 'data'> {
+    readonly source: StaticArticleSource;
+    readonly singlePage?: boolean;
+    readonly data?: never;
+}
