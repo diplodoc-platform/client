@@ -40,10 +40,9 @@ assert.equal(commonjs.renderStaticPage, renderer.renderStaticPage);
 assert.equal(commonjs.createStaticManifests, renderer.createStaticManifests);
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- Check only the installed bundle.
 const files = await readdir(staticRoot);
-assert.deepEqual(
-    files.sort(),
-    ['manifest.json', bundle.entry, ...bundle.css, ...bundle.async].sort(),
-);
+const published = ['manifest.json', bundle.entry, ...bundle.css, ...bundle.async];
+assert.equal(files.length, published.length);
+assert.deepEqual(new Set(files), new Set(published));
 
 const manifests = renderer.createStaticManifests(bundle, '/static/');
 const staticHtml = await renderer.renderStaticPage({
