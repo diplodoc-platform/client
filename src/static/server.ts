@@ -20,14 +20,20 @@ export {createStaticManifests, type StaticManifest};
 export {isStandardNavigation} from '../client/standard';
 export {prepareStructuredPage} from '../client/ui';
 
+export interface StaticRenderer {
+    readonly articleStylesheets: readonly string[];
+    supportsNavigation(options: {pdfPage?: boolean}): boolean;
+    render(input: StaticRenderInput): Promise<string>;
+}
+
 /** Bind a single browser bundle to a publication. Each render still has its own SSR runtime. */
-export function createStaticRenderer(bundle: StaticManifest, base: string) {
+export function createStaticRenderer(bundle: StaticManifest, base: string): StaticRenderer {
     const manifests = createStaticManifests(bundle, base);
     const articleStylesheets = manifests.article.styles.flatMap(({href}) => (href ? [href] : []));
 
     function render(input: StaticRenderInput): Promise<string> {
         if ('source' in input) {
-            const {resources, ...document} = input.document;
+            const {resources, search, ...document} = input.document;
             const manifest = resolveStaticManifest(
                 manifests,
                 input.source.structuredPage,
@@ -42,6 +48,7 @@ export function createStaticRenderer(bundle: StaticManifest, base: string) {
                     ...document,
                     manifest,
                     ...(resources?.pageConstructorScript && {pageConstructor: true}),
+                    search,
                 },
             });
         }
