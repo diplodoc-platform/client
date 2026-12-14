@@ -6,6 +6,15 @@
     min-height: 100%;
 }
 
+.diplodoc-app__toc-label {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
 [data-structured-page='constructor'] {
     box-sizing: border-box;
 }
