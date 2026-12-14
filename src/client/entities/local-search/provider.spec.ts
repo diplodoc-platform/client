@@ -49,8 +49,9 @@ describe('Local search worker', () => {
         vi.unstubAllGlobals();
     });
 
-    it('shares one lazily initialized worker and uses the publication base for nested pages', async () => {
-        base.href = '/docs/';
+    const bases = ['/docs/', location.origin + '/docs/'];
+    it.each(bases)('shares one lazy worker under %s', async (href) => {
+        base.href = href;
         document.head.prepend(base);
         vi.stubGlobal('__DATA__', {search: {resources}});
         const loaded = vi.fn();
@@ -116,6 +117,19 @@ describe('Local search worker', () => {
         expect(worker).not.toHaveBeenCalled();
     });
 
+    it('refuses to load scripts from an absolute base on a different origin', async () => {
+        base.href = 'https://other.example.test/docs/';
+        document.head.prepend(base);
+        vi.stubGlobal('__DATA__', {search: {resources}});
+        const worker = vi.fn();
+        vi.stubGlobal('Worker', worker);
+
+        await expect(new LocalSearchProvider(options).suggest('test')).rejects.toThrow(
+            'publication origin',
+        );
+        expect(worker).not.toHaveBeenCalled();
+    });
+
     it('rejects pending requests on unmount', async () => {
         vi.stubGlobal('__DATA__', {search: {resources}});
         vi.stubGlobal(
@@ -135,5 +149,68 @@ describe('Local search worker', () => {
         cleanup();
 
         await expect(request).rejects.toThrow('Local search request failed');
+    });
+});
+
+describe('Algolia extension protocol', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('sends public configuration in the init message to the supplied worker', async () => {
+        const loaded = vi.fn();
+        const messages: unknown[] = [];
+        const page = {
+            type: 'page',
+            title: '<span class="Suggest__Item__Marker">Guide</span>',
+            link: '/docs/guide.html',
+            description: 'Guide',
+        };
+
+        vi.stubGlobal(
+            'Worker',
+            class {
+                terminate = vi.fn();
+
+                constructor(url: string) {
+                    loaded(url);
+                }
+
+                postMessage(request: {type: string}, [port]: MessagePort[]) {
+                    messages.push(request);
+                    const result = request.type === 'search' ? {items: [page], total: 1} : [page];
+                    port.postMessage({result});
+                    port.close();
+                }
+            },
+        );
+
+        const settings = {
+            appId: 'DEMO',
+            indexName: 'docs-en',
+            searchApiKey: 'search-only',
+            querySettings: {filters: 'visible'},
+        };
+        const provider = new LocalSearchProvider({
+            ...settings,
+            provider: 'algolia',
+            worker: '_search/algolia.js',
+            link: '_search/en/index.html',
+        });
+        const cleanup = provider.init();
+
+        try {
+            const suggestions = await provider.suggest('Guide');
+            const results = await provider.search('Guide', 2, 5, ['public']);
+
+            expect(suggestions[0].title).toBe('<mark>Guide</mark>');
+            expect(results.items).toEqual(suggestions);
+            expect(loaded).toHaveBeenCalledExactlyOnceWith(location.origin + '/_search/algolia.js');
+            expect(messages).toEqual([
+                {type: 'init', ...settings, mark: 'Suggest__Item__Marker', base: location.origin},
+                {type: 'suggest', query: 'Guide', count: 10},
+                {type: 'search', query: 'Guide', page: 2, count: 5, tags: ['public']},
+            ]);
+        } finally {
+            cleanup();
+        }
     });
 });

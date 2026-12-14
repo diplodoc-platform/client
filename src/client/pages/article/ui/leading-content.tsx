@@ -19,6 +19,7 @@ export default function LeadingContent({data, pathname}: Props) {
             toc={{}}
             router={{pathname}}
             hideToc
+            useMainTag={false}
             isMobile={isMobile}
         />
     );

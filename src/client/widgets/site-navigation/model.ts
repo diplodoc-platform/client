@@ -1,5 +1,7 @@
+import {isWebUrl} from '@/client/shared/web-url';
+
 interface Logo {
-    icon: string;
+    icon?: string;
     text?: string;
     alt?: string;
 }
@@ -11,15 +13,30 @@ export interface Link {
     text: string;
     url: string;
     target?: string;
+    urlTitle?: string;
+    /** Conditions, if any, have already been handled by the host. */
+    when?: string | boolean;
 }
 
 export type Item =
     | Link
     | {type: 'dropdown'; text: string; items: readonly Link[]}
-    | {type: 'controls'};
+    | {type: 'controls'}
+    | {type: 'search'};
+
+export interface NavigationFooter {
+    withDivider?: boolean;
+    view?: 'normal' | 'clear';
+    copyright?: string;
+    moreButtonTitle?: string;
+    logo?: string | SiteLogo;
+    logoWrapperClassName?: string;
+    menuItems?: readonly {text: string; url?: string; target?: string}[];
+}
 
 export interface StandardNavigation {
     logo?: SiteLogo;
+    footer?: NavigationFooter;
     header?: {
         leftItems?: readonly Item[];
         rightItems?: readonly Item[];
@@ -35,28 +52,23 @@ function hasOnly(value: unknown, ...keys: string[]): value is Record<string, unk
     );
 }
 
-function isUrl(value: unknown) {
-    if (typeof value !== 'string' || !value.trim()) return false;
-    try {
-        const {protocol} = new URL(value, 'https://docs.invalid/');
-        return protocol === 'https:' || protocol === 'http:';
-    } catch {
-        return false;
-    }
+function optionalString(value: unknown) {
+    return value === undefined || typeof value === 'string';
 }
 
 function isImage(logo: Record<string, unknown>) {
     return (
-        isUrl(logo.icon) &&
-        (logo.text === undefined || typeof logo.text === 'string') &&
-        (logo.alt === undefined || typeof logo.alt === 'string')
+        (logo.icon !== undefined || Boolean(logo.text) || logo.url !== undefined) &&
+        (logo.icon === undefined || isWebUrl(logo.icon)) &&
+        optionalString(logo.text) &&
+        optionalString(logo.alt)
     );
 }
 
 function isLogo(value: unknown) {
     const simple = (logo: unknown) => hasOnly(logo, 'icon', 'text', 'alt') && isImage(logo);
     if (!hasOnly(value, 'icon', 'text', 'alt', 'url', 'light', 'dark')) return false;
-    if (value.url !== undefined && !isUrl(value.url)) return false;
+    if (value.url !== undefined && !isWebUrl(value.url)) return false;
 
     if ('light' in value || 'dark' in value) {
         return hasOnly(value, 'url', 'light', 'dark') && simple(value.light) && simple(value.dark);
@@ -67,17 +79,19 @@ function isLogo(value: unknown) {
 
 function isLink(value: unknown) {
     return (
-        hasOnly(value, 'type', 'text', 'url', 'target') &&
+        hasOnly(value, 'type', 'text', 'url', 'target', 'urlTitle', 'when') &&
         value.type === 'link' &&
         typeof value.text === 'string' &&
-        isUrl(value.url) &&
-        (value.target === undefined || typeof value.target === 'string')
+        isWebUrl(value.url) &&
+        optionalString(value.target) &&
+        optionalString(value.urlTitle) &&
+        (optionalString(value.when) || typeof value.when === 'boolean')
     );
 }
 
 function isItem(value: unknown) {
     if (isLink(value)) return true;
-    if (hasOnly(value, 'type') && value.type === 'controls') return true;
+    if (hasOnly(value, 'type')) return value.type === 'controls' || value.type === 'search';
 
     return (
         hasOnly(value, 'type', 'text', 'items') &&
@@ -89,22 +103,73 @@ function isItem(value: unknown) {
     );
 }
 
-/** Let hosts retain their existing renderer for navigation features the SDK cannot display. */
+function isFooterItem(value: unknown) {
+    return (
+        hasOnly(value, 'text', 'url', 'target') &&
+        typeof value.text === 'string' &&
+        (value.url === undefined || isWebUrl(value.url)) &&
+        optionalString(value.target)
+    );
+}
+
+function isFooter(value: unknown) {
+    if (
+        !hasOnly(
+            value,
+            'view',
+            'withDivider',
+            'menuItems',
+            'logo',
+            'logoWrapperClassName',
+            'copyright',
+            'moreButtonTitle',
+        )
+    )
+        return false;
+
+    const {
+        view,
+        withDivider,
+        menuItems = [],
+        logo,
+        logoWrapperClassName,
+        copyright,
+        moreButtonTitle,
+    } = value;
+
+    return (
+        Array.isArray(menuItems) &&
+        menuItems.every(isFooterItem) &&
+        Boolean(menuItems.length || copyright || logo) &&
+        (view === undefined || view === 'normal' || view === 'clear') &&
+        (withDivider === undefined || typeof withDivider === 'boolean') &&
+        (logo === undefined || isWebUrl(logo) || isLogo(logo)) &&
+        optionalString(logoWrapperClassName) &&
+        optionalString(copyright) &&
+        optionalString(moreButtonTitle)
+    );
+}
+
+/** Validate public navigation before passing it to the standard page. */
 export function isStandardNavigation(value: unknown): value is StandardNavigation {
-    if (!hasOnly(value, 'logo', 'header')) return false;
+    if (!hasOnly(value, 'logo', 'header', 'footer')) return false;
     if (value.logo !== undefined && !isLogo(value.logo)) return false;
 
+    if (value.footer !== undefined && !isFooter(value.footer)) return false;
+
     const header = value.header;
-    if (header === undefined) return Boolean(value.logo);
+    if (header === undefined) return Boolean(value.logo || value.footer);
     if (!hasOnly(header, 'leftItems', 'rightItems')) return false;
 
     const {leftItems = [], rightItems = []} = header;
     if (!Array.isArray(leftItems) || !Array.isArray(rightItems)) return false;
 
     const items: unknown[] = [...leftItems, ...rightItems];
-    if (!value.logo && !items.length) return false;
+    if (!value.logo && !value.footer && !items.length) return false;
 
-    return items.every(isItem) && items.filter((item) => hasOnly(item, 'type')).length <= 1;
+    const slots = items.filter((item) => hasOnly(item, 'type')).map((item) => item.type);
+
+    return items.every(isItem) && new Set(slots).size === slots.length;
 }
 
 export function hasHeaderControls(navigation: StandardNavigation) {

@@ -18,7 +18,11 @@ import {
     defaultShouldDehydrateQuery,
     dehydrate,
 } from '@/client/shared/libs/query';
-import {manifestStateKey, transferManifest} from '@/client/app/model/application-state';
+import {
+    manifestStateKey,
+    routerStateKey,
+    transferManifest,
+} from '@/client/app/model/application-state';
 import {queryStateKey} from '@/client/app/model/query-state';
 import {resolvePageService} from '@/client/app/lib/page-routing';
 
@@ -37,6 +41,8 @@ export interface CreateServerRuntimeOptions {
     manifest: Manifest;
     request: Request;
     queryClient?: QueryClient;
+    /** Carry successful route data in the application JSON for hosts with a strict script CSP. */
+    transferRouterState?: boolean;
 }
 
 export function createServerRuntime(options: CreateServerRuntimeOptions): ServerRuntime {
@@ -93,10 +99,21 @@ export function createServerRuntime(options: CreateServerRuntimeOptions): Server
                 }
             }
 
+            // React Router owns error serialization. Only transfer ordinary page data.
+            const transferRouterState = options.transferRouterState && !context.errors;
+            if (transferRouterState) {
+                transferStorage.set(routerStateKey, {
+                    loaderData: context.loaderData,
+                    actionData: context.actionData,
+                    errors: null,
+                });
+            }
+
             const router = createStaticRouter(dataRoutes, context);
             const element = (
                 <RouterProvider
                     context={context}
+                    hydrate={!transferRouterState}
                     router={router}
                     nonce={applicationOptions.nonce}
                 />

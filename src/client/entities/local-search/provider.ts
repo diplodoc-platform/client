@@ -1,7 +1,57 @@
 import type {ISearchProvider, SearchSuggestPageItem} from '@diplodoc/components';
 
 import {searchLink} from './params';
-import type {LocalSearchOptions, SearchRequest, SearchResources, SearchResults} from './types';
+import type {
+    AlgoliaSearchOptions,
+    SearchOptions,
+    SearchRequest,
+    SearchResources,
+    SearchResults,
+} from './types';
+
+interface HttpItem {
+    title: string;
+    url: string;
+    description: string;
+}
+
+type ProviderResults = Omit<SearchResults, 'items'> & {items: SearchSuggestPageItem[] | HttpItem[]};
+
+// Components renders these fields as HTML for highlighting. Only accept bare
+// emphasis tags from a remote provider, never attributes or arbitrary markup.
+function highlight(text: string) {
+    return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('&lt;span class="Suggest__Item__Marker"&gt;', '<mark>')
+        .replaceAll('&lt;/span&gt;', '</mark>')
+        .replace(/&lt;(\/?(?:b|em|mark|strong))&gt;/gu, '<$1>');
+}
+
+function externalPage(item: HttpItem | SearchSuggestPageItem) {
+    const link = 'url' in item ? item.url : item.link;
+    const url = new URL(link, document.baseURI);
+    if (!['http:', 'https:'].includes(url.protocol)) {
+        throw new Error('Unsupported external search result URL');
+    }
+
+    return {
+        type: 'page' as SearchSuggestPageItem['type'],
+        title: highlight(item.title),
+        description: highlight(item.description ?? ''),
+        link,
+    };
+}
+
+type AlgoliaInit = Pick<
+    AlgoliaSearchOptions,
+    'appId' | 'indexName' | 'searchApiKey' | 'querySettings'
+> & {
+    type: 'init';
+    base: string;
+    mark: string;
+};
 
 interface SearchWindow extends Window {
     __DATA__?: {search?: {resources?: SearchResources}};
@@ -16,7 +66,25 @@ function localResource(path: string) {
     return url.href;
 }
 
-function readConfig({api, tolerance, confidence}: LocalSearchOptions): SearchRequest {
+function readConfig(search: SearchOptions): SearchRequest | AlgoliaInit {
+    const base = new URL('.', document.baseURI).href.slice(0, -1);
+    const mark = 'Suggest__Item__Marker';
+    if (search.provider === 'algolia') {
+        // The extension accepts its options directly on the init message.
+        const {appId, indexName, searchApiKey, querySettings} = search;
+        return {type: 'init', base, mark, appId, indexName, searchApiKey, querySettings};
+    }
+
+    if (search.provider === 'external') {
+        const {provider, api, endpoint, lang, options} = search;
+        return {
+            type: 'init',
+            api: localResource(api),
+            config: {provider, base, endpoint, lang, options},
+        };
+    }
+
+    const {api, tolerance, confidence} = search;
     // The index is produced after the articles. A small script in the host manifest
     // supplies the final content-addressed paths when the browser loads a page.
     const resources = (window as SearchWindow).__DATA__?.search?.resources;
@@ -28,8 +96,8 @@ function readConfig({api, tolerance, confidence}: LocalSearchOptions): SearchReq
         type: 'init',
         api: localResource(api),
         config: {
-            base: new URL('.', document.baseURI).href.slice(0, -1),
-            mark: 'Suggest__Item__Marker',
+            base,
+            mark,
             resources,
             ...(tolerance !== undefined && {tolerance}),
             ...(confidence && {confidence}),
@@ -42,9 +110,9 @@ export class LocalSearchProvider implements ISearchProvider {
     private ready?: Promise<void>;
     private readonly pending = new Set<() => void>();
 
-    private readonly options: LocalSearchOptions;
+    private readonly options: SearchOptions;
 
-    constructor(options: LocalSearchOptions) {
+    constructor(options: SearchOptions) {
         this.options = options;
     }
 
@@ -59,12 +127,25 @@ export class LocalSearchProvider implements ISearchProvider {
 
     async suggest(query: string) {
         await this.start();
-        return this.request<SearchSuggestPageItem[]>({type: 'suggest', query, count: 10});
+        const items = await this.request<SearchSuggestPageItem[]>({
+            type: 'suggest',
+            query,
+            count: 10,
+        });
+        return this.remote ? items.map(externalPage) : items;
     }
 
     async search(query: string, page = 1, count = 10, tags: string[] = []) {
         await this.start();
-        return this.request<SearchResults>({type: 'search', query, count, page, tags});
+        const request = {type: 'search' as const, query, count, page, tags};
+        if (!this.remote) return this.request<SearchResults>(request);
+
+        const result = await this.request<ProviderResults>(request);
+        return {...result, items: result.items.map(externalPage)};
+    }
+
+    private get remote() {
+        return this.options.provider === 'external' || this.options.provider === 'algolia';
     }
 
     private start() {
@@ -85,7 +166,7 @@ export class LocalSearchProvider implements ISearchProvider {
         this.pending.forEach((abort) => abort());
     }
 
-    private request<Result>(message: SearchRequest) {
+    private request<Result>(message: SearchRequest | AlgoliaInit) {
         const worker = this.worker;
         if (!worker) throw new Error('Local search worker is unavailable');
 
