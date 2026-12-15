@@ -50,6 +50,8 @@ export interface StandardPageProps<Request> extends StandardArticleRouteProps<Re
     searchQueryName?: string;
     /** Compact prompt for a host search form. The accessible name is unchanged. */
     searchPlaceholder?: string;
+    /** Enhance the searchHref form in place, keeping native GET available during SSR. */
+    renderSearchControl?: (control: ReactNode) => ReactNode;
     /** Use the compact site menu for a document without a visible section list. */
     combineMobileMenus?: boolean;
     search?: SearchOptions;
@@ -134,9 +136,13 @@ function renderSearch(
     href?: string,
     queryName?: string,
     placeholder?: string,
+    enhance?: (control: ReactNode) => ReactNode,
 ) {
     if (search) return <LocalSearchSuggest search={search} />;
-    return href && <SearchForm href={href} queryName={queryName} placeholder={placeholder} />;
+    if (!href) return null;
+
+    const form = <SearchForm href={href} queryName={queryName} placeholder={placeholder} />;
+    return enhance ? enhance(form) : form;
 }
 
 function hasHeader(navigation?: StandardNavigation, controls?: ReactNode, language?: ReactNode) {
@@ -163,6 +169,7 @@ export function StandardPage<Request>({
     searchHref,
     searchQueryName,
     searchPlaceholder,
+    renderSearchControl,
     renderReadingSettings,
     combineMobileMenus,
     search,
@@ -187,7 +194,13 @@ export function StandardPage<Request>({
         !controls && [headerControls, languageControl, renderReadingSettings].some(Boolean);
     const [settings, change] = headerSettings ?? localSettings;
     const showLayout = route.showLayoutSettings ?? true;
-    const searchControl = renderSearch(search, searchHref, searchQueryName, searchPlaceholder);
+    const searchControl = renderSearch(
+        search,
+        searchHref,
+        searchQueryName,
+        searchPlaceholder,
+        renderSearchControl,
+    );
     const {header, toolbar, showReaderButton} = readerActions(
         headerControls,
         renderReaderActions,

@@ -134,6 +134,7 @@ describe('Standard documentation page', () => {
                     ...route,
                     searchHref: '/search',
                     searchPlaceholder: 'Search',
+                    renderSearchControl: (control) => <div data-search-slot>{control}</div>,
                     // Single-language hosts can omit both language and version controls.
                     navigation: {logo: {icon: 'logo.svg', text: 'Guide'}},
                     renderReadingSettings: (settings) => <div data-settings-slot>{settings}</div>,
@@ -144,7 +145,8 @@ describe('Standard documentation page', () => {
             ),
         );
 
-        const input = page.querySelector('input[type="search"]');
+        expect(page.querySelectorAll('form[role="search"]')).toHaveLength(1);
+        const input = page.querySelector('[data-search-slot] input[type="search"]');
         expect(input?.getAttribute('placeholder')).toBe('Search');
         expect(input?.getAttribute('aria-label')).toBe('Search documentation');
         expect(
