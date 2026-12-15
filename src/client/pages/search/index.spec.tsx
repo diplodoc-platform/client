@@ -7,32 +7,31 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
 import type {SearchResults} from '@/client/entities/local-search/types';
+import {UIKitProvider} from '@/client/shared/uikit';
 
 import {LocalSearchPage} from './index';
 
-vi.mock('@/client/shared/hooks/use-components', () => ({
-    useComponents: () => ({
-        SearchPage: ({
-            items,
-            filters,
-            onPageChange,
-            onSubmit,
-        }: ComponentProps<typeof SearchPage>) => (
-            <>
-                {items.map(({url, title}) => (
-                    <a key={url} href={url}>
-                        {title}
-                    </a>
-                ))}
-                {filters}
-                <button onClick={() => onPageChange(2)}>Next</button>
-                <button onClick={() => onSubmit('new query')}>Submit</button>
-            </>
-        ),
-        TagsFilter: ({tags, onChange}: ComponentProps<typeof TagsFilter>) => (
-            <button onClick={() => onChange(tags)}>{tags.join(',')}</button>
-        ),
-    }),
+vi.mock('@/client/shared/hooks/components-runtime', () => {
+    throw new Error('Article controls unavailable');
+});
+
+vi.mock('@/client/shared/hooks/search-runtime', () => ({
+    configure: vi.fn(),
+    SearchPage: ({items, filters, onPageChange, onSubmit}: ComponentProps<typeof SearchPage>) => (
+        <>
+            {items.map(({url, title}) => (
+                <a key={url} href={url}>
+                    {title}
+                </a>
+            ))}
+            {filters}
+            <button onClick={() => onPageChange(2)}>Next</button>
+            <button onClick={() => onSubmit('new query')}>Submit</button>
+        </>
+    ),
+    TagsFilter: ({tags, onChange}: ComponentProps<typeof TagsFilter>) => (
+        <button onClick={() => onChange(tags)}>{tags.join(',')}</button>
+    ),
 }));
 
 function result(title: string): SearchResults {
@@ -69,10 +68,15 @@ describe('Search results', () => {
         );
 
         try {
-            const {unmount} = render(<RouterProvider router={router} />);
+            const {unmount} = render(
+                <UIKitProvider lang="en">
+                    <RouterProvider router={router} />
+                </UIKitProvider>,
+            );
+            const filter = await screen.findByText('docs');
             expect(search).toHaveBeenCalledWith('test', 1, 10, []);
 
-            fireEvent.click(screen.getByText('docs'));
+            fireEvent.click(filter);
             expect(await screen.findByText('Latest')).toHaveAttribute('href', '/docs/result.html');
             await act(async () => complete(result('Obsolete')));
             expect(screen.queryByText('Obsolete')).toBeNull();

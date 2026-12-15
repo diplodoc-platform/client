@@ -18,8 +18,6 @@ export {
     Widgets,
     YandexMetrikaAdapter,
     SearchSuggest,
-    SearchPage,
-    TagsFilter,
     StageLabel,
     SettingsControl,
     Theme,
