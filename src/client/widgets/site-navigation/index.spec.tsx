@@ -80,6 +80,51 @@ describe('Site navigation', () => {
         expect(getByRole('searchbox')).toBeVisible();
     });
 
+    it('renders navigation buttons and decorative icons as native links', () => {
+        const site = {
+            header: {
+                rightItems: [
+                    {...link, icon: 'images/site.svg'},
+                    {type: 'controls'},
+                    {...link, type: 'button', text: 'Browse', theme: 'normal'},
+                    {
+                        ...link,
+                        type: 'button',
+                        text: 'Sign in',
+                        theme: 'monochrome',
+                        target: '_blank',
+                    },
+                ],
+            },
+        } as const;
+
+        expect(isStandardNavigation(site)).toBe(true);
+        const {getByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation
+                    navigation={site}
+                    languageControl={<button>Language</button>}
+                    showLayout
+                />
+            </UIKitProvider>,
+        );
+
+        const relative = getByRole('link', {name: 'Relative'});
+        const image = relative.querySelector('img');
+        expect(image).toHaveAttribute('src', 'images/site.svg');
+        expect(image).toHaveAttribute('alt', '');
+        expect(getByRole('link', {name: 'Browse'})).toHaveClass('g-button_view_normal');
+
+        const signIn = getByRole('link', {name: 'Sign in'});
+        expect(signIn).toHaveClass('g-button_view_contrast');
+
+        const language = getByRole('button', {name: 'Language'});
+        expect(language.compareDocumentPosition(signIn)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(language.compareDocumentPosition(relative)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+        expect(signIn).toHaveAttribute('href', 'about');
+        expect(signIn).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
     it('supports an included footer alongside the header or on its own', () => {
         const footer = {
             withDivider: true,
@@ -110,6 +155,10 @@ describe('Site navigation', () => {
         {logo: {dark: {icon: 'dark.png'}}},
         {logo: {icon: 'data:text/html,test'}},
         {header: {leftItems: [{type: 'button'}]}},
+        {header: {leftItems: [{...link, type: 'button', theme: 'unknown'}]}},
+        {header: {leftItems: [{...link, type: 'button', url: 'file:///outside'}]}},
+        {header: {rightItems: [{...link, icon: 'data:text/html,invalid'}]}},
+        {header: {leftItems: [{...link, theme: 'normal'}]}},
         {header: {leftItems: [{type: 'controls'}, {type: 'controls'}]}},
         {
             header: {
