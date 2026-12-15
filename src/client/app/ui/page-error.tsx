@@ -1,4 +1,11 @@
-import {useEffect, useState} from 'react';
+import {
+    type ComponentType,
+    type ReactNode,
+    createContext,
+    useContext,
+    useEffect,
+    useState,
+} from 'react';
 
 import type {PageErrorDetails} from '@/client/entities/page';
 import {useLang} from '@/client/shared/uikit';
@@ -49,28 +56,43 @@ export function usePageErrorTitle(status: number) {
     return `${status} · ${titles.get(status) ?? text.unavailable}`;
 }
 
-export function PageError({
-    status,
-    message,
-    details,
-}: {
+/** A host can customize the route error inside its document and retain the standard fallback. */
+export interface PageErrorViewProps {
     status: number;
     message?: string;
     details?: PageErrorDetails;
-}) {
+    fallback: ReactNode;
+}
+
+const PageErrorContext = createContext<ComponentType<PageErrorViewProps> | null>(null);
+export const PageErrorProvider = PageErrorContext.Provider;
+
+function sanitizeDetails(details: PageErrorDetails, status: number): PageErrorDetails {
+    const navigation =
+        details.navigation && isWebLink(details.navigation.href) ? details.navigation : undefined;
+    const access =
+        status === 403 && details.access && isWebLink(details.access.href)
+            ? details.access
+            : undefined;
+    const alternatives = details.alternatives?.filter(({href}) => isWebLink(href));
+
+    return {text: details.text, navigation, alternatives, access};
+}
+
+export function PageError({status, message, details}: Omit<PageErrorViewProps, 'fallback'>) {
+    const View = useContext(PageErrorContext);
     const {lang} = useLang();
     const text = lang === 'ru' ? messages.ru : messages.en;
     const title = usePageErrorTitle(status);
-    const navigation = details?.navigation;
-    const access = status === 403 ? details?.access : undefined;
-    const alternatives = details?.alternatives?.filter(({href}) => isWebLink(href));
+    const safeDetails = details && sanitizeDetails(details, status);
+    const {navigation, access, alternatives} = safeDetails ?? {};
     const [ready, setReady] = useState(false);
 
     useEffect(() => setReady(true), []);
 
-    return (
+    const fallback = (
         <main className={styles.page} data-page-error data-status={status} data-ready={ready}>
-            {navigation && isWebLink(navigation.href) && (
+            {navigation && (
                 <nav aria-label={text.documentation} data-error-documentation-header>
                     <a href={navigation.href}>{navigation.label}</a>
                 </nav>
@@ -79,7 +101,7 @@ export function PageError({
                 <h1>{title}</h1>
                 <p>{details?.text || message || text.instructions}</p>
             </div>
-            {access && isWebLink(access.href) && (
+            {access && (
                 <a href={access.href} data-error-access-request>
                     {access.label || text.requestAccess}
                 </a>
@@ -97,4 +119,8 @@ export function PageError({
             )}
         </main>
     );
+
+    if (!View) return fallback;
+
+    return <View status={status} message={message} details={safeDetails} fallback={fallback} />;
 }

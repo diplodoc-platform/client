@@ -1,17 +1,29 @@
+import type {ISearchProvider} from '@diplodoc/components';
+
 import {useMemo, useState} from 'react';
 
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
-import type {SearchOptions} from '@/client/entities/local-search/types';
+import type {SearchOptions as PublicationSearch} from '@/client/entities/local-search/types';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {useStandardFeatures} from '@/client/shared/standard-features';
 import {SearchForm} from '@/client/widgets/search-form';
 
 import styles from './suggest.module.css';
 
-export type {SearchOptions} from '@/client/entities/local-search/types';
+/** Host providers stay in the application closure, never in the transferred page model. */
+export type SearchOptions =
+    | PublicationSearch
+    | {
+          provider: 'custom';
+          link: string;
+          adapter: ISearchProvider;
+      };
 
 export function LocalSearchSuggest({search}: {readonly search: SearchOptions}) {
-    const provider = useMemo(() => new LocalSearchProvider(search), [search]);
+    const provider = useMemo(
+        () => (search.provider === 'custom' ? search.adapter : new LocalSearchProvider(search)),
+        [search],
+    );
     const {features, analytics, components: shared} = useStandardFeatures();
     const standalone = useComponents(!features);
     const components = shared ?? standalone;

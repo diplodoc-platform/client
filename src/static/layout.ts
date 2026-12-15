@@ -26,6 +26,13 @@ export function prepareStaticPage(page: StaticPublication): StaticPage {
         document: {
             ...document,
             extraMeta,
+            langs: interactive
+                ? document.langs?.map((item) =>
+                      typeof item === 'string'
+                          ? item
+                          : {lang: item.lang, href: item.href, tld: item.tld},
+                  )
+                : undefined,
             navigation: interactive ? siteNavigation : undefined,
             features: interactive
                 ? prepareStaticFeatures(document.features, showToc, singlePage)

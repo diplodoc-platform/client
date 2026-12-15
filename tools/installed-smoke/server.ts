@@ -12,7 +12,13 @@ const page: ArticlePageData = {
         headings: [{id: 'archive', text: 'Installed archive', href: '#archive', level: 1}],
         metadata: {title: 'Installed package metadata'},
     },
-    navigation: {items: [{id: 'current', href: '/', text: 'Installed archive'}]},
+    navigation: {
+        activeItemId: 'current',
+        items: [
+            {id: 'current', href: '/', text: 'Installed archive'},
+            {id: 'next', href: '/next', text: 'Next article'},
+        ],
+    },
 };
 
 export function render(manifest: Manifest): Promise<Response> {

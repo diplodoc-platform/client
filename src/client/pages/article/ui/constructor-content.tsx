@@ -12,6 +12,7 @@ import {useStandardFeatures} from '@/client/shared/standard-features';
 import {useLang, useMobile, useThemeValue} from '@/client/shared/uikit';
 
 import type {StructuredPage} from '../model/structured-page';
+import {constructorCards} from './constructor-cards';
 
 interface Props {
     data: Extract<StructuredPage, {kind: 'constructor'}>['data'];
@@ -49,7 +50,7 @@ export default function ConstructorContent({data, pathname, isServer}: Props) {
             ssrConfig={{isServer}}
             projectSettings={{disableCompress: true}}
         >
-            <PageConstructor content={data} />
+            <PageConstructor content={data} custom={constructorCards} />
         </PageConstructorProvider>
     );
 }

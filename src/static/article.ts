@@ -57,7 +57,7 @@ function articleNavigation({toc, path}: StaticArticleSource): ArticlePageData['n
     function visibleItems(items: StaticArticleSource['toc']): TocItem[] {
         return (items ?? [])
             .filter((item) => !item.hidden)
-            .map(({id, name, href, items: children}) => {
+            .map(({id, name, href, expanded, items: children}) => {
                 const external = href && /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu.test(href);
                 if (href && !external && !href.includes('#') && href.split('?', 1)[0] === path) {
                     activeItemId = id;
@@ -68,6 +68,7 @@ function articleNavigation({toc, path}: StaticArticleSource): ArticlePageData['n
                     text: plainText(name),
                     ...(href !== undefined && {href}),
                     ...(external && {external: true}),
+                    ...(expanded && {expanded: true}),
                     ...(children && {items: visibleItems(children)}),
                 };
             });

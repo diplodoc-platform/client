@@ -1,4 +1,5 @@
 import {useContext, useId} from 'react';
+import Gear from '@gravity-ui/icons/Gear';
 
 import type {ReadingSettingsValue} from '@/client/shared/reading-layout';
 import {type ReadingTheme, ReadingThemeContext} from '@/client/shared/reading-theme';
@@ -10,6 +11,7 @@ interface ReadingSettingsProps {
     value: ReadingSettingsValue;
     onChange: (value: ReadingSettingsValue) => void;
     hasHeadings: boolean;
+    compact?: boolean;
     showLayoutSettings: boolean;
 }
 
@@ -54,6 +56,7 @@ export function ReadingSettings({
     value,
     onChange,
     hasHeadings,
+    compact,
     showLayoutSettings,
 }: ReadingSettingsProps) {
     const groupId = useId();
@@ -62,62 +65,67 @@ export function ReadingSettings({
     const text = lang === 'ru' ? labels.ru : labels.en;
 
     return (
-        <details className={styles.settings}>
-            <summary>{text.settings}</summary>
-            {readingTheme && readingTheme.options.length > 1 && (
+        <details className={styles.settings} data-compact={compact}>
+            <summary aria-label={text.settings} title={text.settings}>
+                {compact && <Gear aria-hidden />}
+                {text.settings}
+            </summary>
+            <div className={styles.panel}>
+                {readingTheme && readingTheme.options.length > 1 && (
+                    <fieldset>
+                        <legend>{text.theme}</legend>
+                        {readingTheme.options.map((theme) => (
+                            <label key={theme}>
+                                <input
+                                    type="radio"
+                                    name={`${groupId}-theme`}
+                                    value={theme}
+                                    checked={readingTheme.value === theme}
+                                    onChange={() => readingTheme.onChange(theme)}
+                                />
+                                {text.themes.get(theme)}
+                            </label>
+                        ))}
+                    </fieldset>
+                )}
                 <fieldset>
-                    <legend>{text.theme}</legend>
-                    {readingTheme.options.map((theme) => (
-                        <label key={theme}>
+                    <legend>{text.textSize}</legend>
+                    {text.sizes.map(([size, label]) => (
+                        <label key={size}>
                             <input
                                 type="radio"
-                                name={`${groupId}-theme`}
-                                value={theme}
-                                checked={readingTheme.value === theme}
-                                onChange={() => readingTheme.onChange(theme)}
+                                name={groupId}
+                                value={size}
+                                checked={value.textSize === size}
+                                onChange={() => onChange({...value, textSize: size})}
                             />
-                            {text.themes.get(theme)}
+                            {label}
                         </label>
                     ))}
                 </fieldset>
-            )}
-            <fieldset>
-                <legend>{text.textSize}</legend>
-                {text.sizes.map(([size, label]) => (
-                    <label key={size}>
+                {showLayoutSettings && (
+                    <label>
                         <input
-                            type="radio"
-                            name={groupId}
-                            value={size}
-                            checked={value.textSize === size}
-                            onChange={() => onChange({...value, textSize: size})}
+                            type="checkbox"
+                            checked={value.wide}
+                            onChange={(event) => onChange({...value, wide: event.target.checked})}
                         />
-                        {label}
+                        {text.wide}
                     </label>
-                ))}
-            </fieldset>
-            {showLayoutSettings && (
-                <label>
-                    <input
-                        type="checkbox"
-                        checked={value.wide}
-                        onChange={(event) => onChange({...value, wide: event.target.checked})}
-                    />
-                    {text.wide}
-                </label>
-            )}
-            {showLayoutSettings && hasHeadings && (
-                <label>
-                    <input
-                        type="checkbox"
-                        checked={value.showMiniToc}
-                        onChange={(event) =>
-                            onChange({...value, showMiniToc: event.target.checked})
-                        }
-                    />
-                    {text.miniToc}
-                </label>
-            )}
+                )}
+                {showLayoutSettings && hasHeadings && (
+                    <label>
+                        <input
+                            type="checkbox"
+                            checked={value.showMiniToc}
+                            onChange={(event) =>
+                                onChange({...value, showMiniToc: event.target.checked})
+                            }
+                        />
+                        {text.miniToc}
+                    </label>
+                )}
+            </div>
         </details>
     );
 }

@@ -1,26 +1,35 @@
 import '@diplodoc/tabs-extension/runtime/styles.css';
 
-import {useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {type ReactNode, useContext, useEffect, useMemo, useRef, useState} from 'react';
+
+import {createPortal} from 'react-dom';
 
 import {useApplicationDocument} from '@/client/shared/libs/application-document';
-import {ThemeContext} from '@/client/shared/uikit';
+import {ThemeContext, useLang} from '@/client/shared/uikit';
 import {loadTabsRuntime, useDiplodocTabs} from '@/client/shared/libs/tabs';
 
 import {type ArticleLinkHandler, articleContentAttributes} from '../lib/article-content-attributes';
+import type {MermaidLightTheme} from '../lib/render-mermaid';
 import {revealHashTarget} from '../lib/reveal-hash-target';
-import type {ArticleGallery, ArticleGalleryLoader} from '../model/gallery';
+import type {ArticleGalleryLoader} from '../model/gallery';
 
-import styles from './article.module.css';
+import {useArticleGallery} from './use-article-gallery';
 
 export interface ArticleContentProps {
     /** Prepared and sanitized HTML, owned by the data source. */
     html: string;
     /** Sanitized inline HTML extracted from the source heading. */
     headingHtml?: string;
+    headingAction?: ReactNode;
+    /** Replaces the default update date below a separate heading. Omit for flat prepared HTML. */
+    articleByline?: ReactNode;
+    updatedAt?: string;
     articleId: string;
     galleryEnabled?: boolean;
     textSize?: 's' | 'm' | 'l';
     loadGallery?: ArticleGalleryLoader;
+    /** Mermaid palette for light documents. Defaults to neutral. */
+    mermaidLightTheme?: MermaidLightTheme;
     navigationKey?: string;
     hash?: string;
     onLinkClick?: ArticleLinkHandler;
@@ -28,8 +37,19 @@ export interface ArticleContentProps {
     onContentMount?: (container: HTMLElement) => void;
 }
 
-function preparedArticleHtml(body: string, heading?: string) {
-    return heading ? `<h1 class="dc-doc-page__title">${heading}</h1>\n${body}` : body;
+function updatedDate(value: string | undefined, lang: string) {
+    if (!value) return '';
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+
+    // Format only the parsed timestamp. Never interpolate a raw metadata value in HTML.
+    const formatted = new Intl.DateTimeFormat(lang === 'ru' ? 'ru' : 'en', {
+        timeZone: 'Europe/Moscow',
+        dateStyle: 'long',
+    }).format(date);
+    const label = lang === 'ru' ? 'Статья обновлена' : 'Updated';
+
+    return `<time class="dc-doc-page__updated" datetime="${date.toISOString()}">${label} ${formatted}</time>\n`;
 }
 
 export function ArticleContent(props: ArticleContentProps) {
@@ -40,6 +60,7 @@ export function ArticleContent(props: ArticleContentProps) {
         galleryEnabled = true,
         textSize = 'm',
         loadGallery,
+        mermaidLightTheme,
         navigationKey = articleId,
         hash = '',
         onLinkClick,
@@ -48,21 +69,41 @@ export function ArticleContent(props: ArticleContentProps) {
     const {nonce} = useApplicationDocument();
     const theme = useContext(ThemeContext)?.themeValue;
     const dark = theme === 'dark' || theme === 'dark-hc';
-    const container = useRef<HTMLDivElement>(null);
     // Keep React from replacing runtime-mutated HTML during readiness/hash state updates.
-    const html = preparedArticleHtml(body, headingHtml);
+    const {lang} = useLang();
+    const title = headingHtml ? `<h1 class="dc-doc-page__title">${headingHtml}</h1>\n` : '';
+    const customByline = Boolean(headingHtml) && props.articleByline !== undefined;
+    const html = customByline ? body : title + updatedDate(props.updatedAt, lang) + body;
+    const container = useRef<HTMLDivElement>(null);
+    const [heading, setHeading] = useState<HTMLElement | null>(null);
+    const hasAction = Boolean(headingHtml && props.headingAction);
+
+    // Keep the prepared markup stable when the mobile toolbar changes. React
+    // owns only the control, not the heading's sanitized inline content.
+    useEffect(() => {
+        setHeading(
+            hasAction
+                ? (container.current?.querySelector<HTMLElement>(
+                      ':scope > h1.dc-doc-page__title',
+                  ) ?? null)
+                : null,
+        );
+    }, [hasAction, html, headingHtml]);
+
+    const {gallery, galleryClassName} = useArticleGallery(
+        container,
+        articleId,
+        html,
+        galleryEnabled ? loadGallery : undefined,
+    );
     const preparedMarkup = useMemo(() => ({__html: html}), [html]);
+    const headingMarkup = useMemo(() => ({__html: headingHtml ?? ''}), [headingHtml]);
     const [activation, setActivation] = useState<{
         html: string;
         navigationKey: string;
         hash: string;
     }>();
     const [runtimeError, setRuntimeError] = useState<unknown>();
-    const [gallery, setGallery] = useState<{
-        loader: ArticleGalleryLoader;
-        Component: ArticleGallery;
-    }>();
-    const Gallery = gallery?.loader === loadGallery ? gallery?.Component : undefined;
     const {
         configure,
         getTabsFromLocalStorage,
@@ -121,35 +162,6 @@ export function ArticleContent(props: ArticleContentProps) {
     ]);
 
     useEffect(() => {
-        if (
-            !loadGallery ||
-            !galleryEnabled ||
-            Gallery ||
-            !container.current?.querySelector('img, svg')
-        ) {
-            return;
-        }
-
-        let active = true;
-        loadGallery().then(
-            (GalleryComponent) => {
-                if (active) {
-                    setGallery({loader: loadGallery, Component: GalleryComponent});
-                }
-            },
-            (error: unknown) => {
-                if (active) {
-                    console.warn('Article gallery could not load', error);
-                }
-            },
-        );
-
-        return () => {
-            active = false;
-        };
-    }, [loadGallery, galleryEnabled, Gallery, html]);
-
-    useEffect(() => {
         const nodes = Array.from(
             container.current?.querySelectorAll<HTMLElement>('.yfm-latex') ?? [],
         );
@@ -177,7 +189,9 @@ export function ArticleContent(props: ArticleContentProps) {
 
         const controller = new AbortController();
         import('../lib/render-mermaid')
-            .then(({renderMermaid}) => renderMermaid(nodes, dark, nonce, controller.signal))
+            .then(({renderMermaid}) =>
+                renderMermaid(nodes, dark, nonce, controller.signal, mermaidLightTheme),
+            )
             .catch((error: unknown) => {
                 if (!controller.signal.aborted) {
                     console.warn('Article Mermaid could not render', error);
@@ -185,7 +199,7 @@ export function ArticleContent(props: ArticleContentProps) {
             });
 
         return () => controller.abort();
-    }, [html, navigationKey, dark, nonce]);
+    }, [html, navigationKey, dark, nonce, mermaidLightTheme]);
 
     useEffect(() => {
         if (container.current) onContentMount?.(container.current);
@@ -200,6 +214,24 @@ export function ArticleContent(props: ArticleContentProps) {
         activation.navigationKey === navigationKey &&
         activation.hash === hash;
 
+    // Keep host components outside the prepared HTML. Updating the byline must
+    // preserve runtime changes to the body (e.g. revealed details and tabs).
+    const content = customByline
+        ? {
+              children: (
+                  <>
+                      <h1
+                          key={headingHtml}
+                          className="dc-doc-page__title"
+                          dangerouslySetInnerHTML={headingMarkup}
+                      />
+                      {props.articleByline}
+                      <div dangerouslySetInnerHTML={preparedMarkup} />
+                  </>
+              ),
+          }
+        : {dangerouslySetInnerHTML: preparedMarkup};
+
     return (
         <>
             <div
@@ -207,17 +239,15 @@ export function ArticleContent(props: ArticleContentProps) {
                 className={[
                     'yfm dc-doc-page__body',
                     `dc-doc-page__body_text-size_${textSize}`,
-                    loadGallery && galleryEnabled && Gallery && styles.gallery,
+                    galleryClassName,
                 ]
                     .filter(Boolean)
                     .join(' ')}
                 {...articleContentAttributes({articleId, ready, onLinkClick})}
-                // The source owns transformation and sanitization; this is the prepared-HTML boundary.
-                dangerouslySetInnerHTML={preparedMarkup}
+                {...content}
             />
-            {loadGallery && galleryEnabled && Gallery && (
-                <Gallery key={articleId} contentSelector="[data-article-content]" />
-            )}
+            {hasAction && heading && createPortal(props.headingAction, heading)}
+            {gallery}
         </>
     );
 }

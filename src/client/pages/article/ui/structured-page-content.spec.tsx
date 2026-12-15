@@ -1,7 +1,7 @@
 import {act} from 'react';
 import {hydrateRoot} from 'react-dom/client';
 
-import {fireEvent} from '@testing-library/react';
+import {fireEvent, render} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
 import {renderToStream} from '../../../../server/vendors/ssr/render-to-stream';
@@ -25,6 +25,7 @@ vi.mock('./constructor-content', () => ({
         <main>
             <h2>Section</h2>
             <p>Card content</p>
+            <img src="diagram.png" alt="Diagram" />
         </main>
     ),
 }));
@@ -38,6 +39,33 @@ const article = {
 };
 
 describe('structured article content', () => {
+    it('attaches the article gallery to constructor media only when allowed', async () => {
+        const Gallery = ({contentSelector}: {contentSelector: string}) => (
+            <span data-testid="gallery">{contentSelector}</span>
+        );
+        const loadGallery = vi.fn(async () => Gallery);
+        const page = (galleryEnabled: boolean) => (
+            <ArticlePage
+                article={{...article, galleryEnabled}}
+                navigation={{items: []}}
+                structuredPage={{kind: 'constructor', data: {blocks: [{type: 'header-block'}]}}}
+                structuredPageContent={StructuredPageContent}
+                loadGallery={loadGallery}
+            />
+        );
+
+        const view = render(page(false));
+        await view.findByAltText('Diagram');
+        expect(loadGallery).not.toHaveBeenCalled();
+
+        view.rerender(page(true));
+        expect(await view.findByTestId('gallery')).toHaveTextContent('[data-article-content]');
+        expect(loadGallery).toHaveBeenCalledOnce();
+
+        view.rerender(page(false));
+        expect(view.queryByTestId('gallery')).not.toBeInTheDocument();
+    });
+
     it.each([
         {page: {kind: 'leading', data: {title: 'Start', links: []}}, text: 'Start'},
         {
