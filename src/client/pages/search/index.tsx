@@ -3,7 +3,7 @@ import {useCallback, useEffect, useMemo, useState} from 'react';
 import {readSearchParams, searchLink} from '@/client/entities/local-search/params';
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
 import type {SearchOptions, SearchResults} from '@/client/entities/local-search/types';
-import {useComponents} from '@/client/shared/hooks/use-components';
+import {useSearchComponents} from '@/client/shared/hooks/use-components';
 import {useLocation, useNavigate} from '@/client/shared/libs/router';
 import {useLang} from '@/client/shared/uikit';
 import {SearchForm} from '@/client/widgets/search-form';
@@ -15,7 +15,7 @@ const itemsPerPage = 10;
 export function LocalSearchPage({search}: {readonly search: SearchOptions}) {
     const [failed, setFailed] = useState(false);
     const onFailure = useCallback(() => setFailed(true), []);
-    const components = useComponents(true, onFailure);
+    const components = useSearchComponents(onFailure);
     const {lang} = useLang();
     const {query} = readSearchParams(useLocation().search);
 
@@ -42,7 +42,7 @@ export function LocalSearchPage({search}: {readonly search: SearchOptions}) {
 
 interface ResultsProps {
     search: SearchOptions;
-    components: NonNullable<ReturnType<typeof useComponents>>;
+    components: NonNullable<ReturnType<typeof useSearchComponents>>;
 }
 
 function Results({search, components: {SearchPage, TagsFilter}}: Readonly<ResultsProps>) {

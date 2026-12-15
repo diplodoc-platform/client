@@ -6,7 +6,7 @@ import {UIKitProvider} from '@/client/shared/uikit';
 
 import {LocalSearchPage} from './index';
 
-vi.mock('@/client/shared/hooks/components-runtime', () => {
+vi.mock('@/client/shared/hooks/search-runtime', () => {
     throw new Error('Controls unavailable');
 });
 
