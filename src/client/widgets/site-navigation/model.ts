@@ -10,6 +10,7 @@ export type SiteLogo = (Logo | {light: Logo; dark: Logo}) & {url?: string; urlTi
 
 export interface Link {
     type: 'link';
+    icon?: string;
     text: string;
     url: string;
     target?: string;
@@ -18,8 +19,16 @@ export interface Link {
     when?: string | boolean;
 }
 
+const buttonThemes = ['normal', 'monochrome', 'action', 'outlined', 'flat', 'contrast'] as const;
+
+type NavigationButton = Omit<Link, 'type'> & {
+    type: 'button';
+    theme?: (typeof buttonThemes)[number];
+};
+
 export type Item =
     | Link
+    | NavigationButton
     | {type: 'dropdown'; text: string; items: readonly Link[]}
     | {type: 'controls'}
     | {type: 'search'};
@@ -82,12 +91,21 @@ function isLogo(value: unknown) {
     return isImage(value);
 }
 
-function isLink(value: unknown) {
+function isAction(value: unknown) {
+    if (!hasOnly(value, 'type', 'text', 'url', 'target', 'urlTitle', 'when', 'icon', 'theme')) {
+        return false;
+    }
+
+    const validType =
+        (value.type === 'link' && value.theme === undefined) ||
+        (value.type === 'button' &&
+            (value.theme === undefined || buttonThemes.some((theme) => theme === value.theme)));
+
     return (
-        hasOnly(value, 'type', 'text', 'url', 'target', 'urlTitle', 'when') &&
-        value.type === 'link' &&
+        validType &&
         typeof value.text === 'string' &&
         isWebUrl(value.url) &&
+        (value.icon === undefined || isWebUrl(value.icon)) &&
         optionalString(value.target) &&
         optionalString(value.urlTitle) &&
         (optionalString(value.when) || typeof value.when === 'boolean')
@@ -95,7 +113,7 @@ function isLink(value: unknown) {
 }
 
 function isItem(value: unknown) {
-    if (isLink(value)) return true;
+    if (isAction(value)) return true;
     if (hasOnly(value, 'type')) return value.type === 'controls' || value.type === 'search';
 
     return (
@@ -104,7 +122,7 @@ function isItem(value: unknown) {
         typeof value.text === 'string' &&
         Array.isArray(value.items) &&
         value.items.length > 0 &&
-        value.items.every(isLink)
+        value.items.every((item) => isAction(item) && item.type === 'link')
     );
 }
 
