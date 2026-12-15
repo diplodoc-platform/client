@@ -1,11 +1,18 @@
 import {renderToString} from 'react-dom/server';
 
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
 import {ArticleMetadata} from '@/client/entities/article';
+import * as components from '@/client/shared/hooks/components-runtime';
+import {StandardFeaturesContext} from '@/client/shared/standard-features';
 
 import type {ArticlePageData} from '../model/types';
 import {ArticlePage} from './article-page';
+
+vi.mock('@/client/shared/hooks/components-runtime', () => ({
+    FeedbackView: {Wide: 'wide'},
+    Feedback: () => <button>Standard feedback</button>,
+}));
 
 const page: ArticlePageData = {
     article: {
@@ -68,6 +75,44 @@ describe('ArticlePage', () => {
             document.querySelector('nav[aria-label="Article navigation"] a')?.getAttribute('href'),
         ).toBe('#first');
         expect(document.querySelector('nav[aria-label="Breadcrumbs"]')).toBeNull();
+    });
+
+    it('lets the host replace or hide the standard control in the same article slot', () => {
+        const features = {feedback: {url: '/feedback', page: '/guide'}};
+        const renderButtons = (feedback?: React.ReactNode) => {
+            const html = renderToString(
+                <StandardFeaturesContext.Provider value={{features, components}}>
+                    <ArticlePage {...page} feedback={feedback} />
+                </StandardFeaturesContext.Provider>,
+            );
+            const document = new DOMParser().parseFromString(html, 'text/html');
+            return Array.from(
+                document.querySelectorAll('article button'),
+                (node) => node.textContent,
+            );
+        };
+
+        expect(renderButtons()).toEqual(['Standard feedback']);
+        expect(renderButtons(<button>Host feedback</button>)).toEqual(['Host feedback']);
+        expect(renderButtons(null)).toEqual([]);
+    });
+
+    it('uses the localized TOC label for the disclosure and omits it without links', () => {
+        const renderPage = (items: ArticlePageData['navigation']['items']) => {
+            const html = renderToString(
+                <ArticlePage {...page} navigation={{items}} tocLabel="Документация" />,
+            );
+            return new DOMParser().parseFromString(html, 'text/html');
+        };
+
+        const document = renderPage(page.navigation.items);
+        const toggle = document.querySelector('summary[aria-controls]');
+        const panel = document.getElementById(toggle?.getAttribute('aria-controls') ?? '');
+
+        expect(toggle?.textContent).toBe('Документация');
+        expect(document.querySelectorAll('nav[aria-label="Документация"]')).toHaveLength(1);
+        expect(panel?.querySelector('a')?.getAttribute('href')).toBe('/first');
+        expect(renderPage([]).querySelector('summary[aria-controls]')).toBeNull();
     });
 
     it('server-renders ancestor links and marks the current article in the breadcrumbs', () => {

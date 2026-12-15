@@ -10,7 +10,24 @@ async function renderCjs() {
         request: new Request('http://localhost/'),
         manifest,
     });
-    const App = () => react.createElement(ui.App, null, react.createElement('h1', null, 'CJS SSR'));
+
+    // Exercise the default icon imports in the installed CommonJS renderer.
+    const App = () =>
+        react.createElement(
+            ui.App,
+            null,
+            react.createElement(ui.DocumentPage, {
+                navigation: 'Getting started',
+                mobileNavigation: {
+                    label: 'Sections',
+                    pageKey: 'intro',
+                    section: 'Introduction',
+                    outlineLabel: 'Outline',
+                },
+                children: react.createElement('h1', null, 'CJS SSR'),
+            }),
+        );
+
     const response = await server.renderToStreamApplication(
         (context) => client.bootstrapApplication(App, {}, context),
         {
@@ -21,8 +38,12 @@ async function renderCjs() {
         },
     );
 
+    const html = await response.text();
     assert.equal(response.status, 200);
-    assert.match(await response.text(), /<h1>CJS SSR<\/h1>/u);
+    assert.match(html, /<h1>CJS SSR<\/h1>/u);
+    assert.match(html, /<summary[^>]*aria-label="Sections"[^>]*><svg\b/u);
+    assert.match(html, /<summary[^>]*aria-label="Outline"[^>]*><svg\b/u);
+    assert.match(html, /<button[^>]*aria-label="Share"[^>]*><svg\b/u);
 }
 
 export = renderCjs();

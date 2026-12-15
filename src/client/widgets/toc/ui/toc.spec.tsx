@@ -26,6 +26,20 @@ const items: readonly TocItem[] = [
 ];
 
 describe('Toc', () => {
+    it('honors expanded groups on the server and lets readers collapse them', () => {
+        const toc = [{id: 'guide', text: 'Guide', expanded: true, items}];
+        const element = <Toc ariaLabel="Contents" items={toc} />;
+        expect(renderToString(element)).toContain('aria-expanded="true"');
+
+        const {rerender} = render(element);
+        const button = screen.getByRole('button', {name: 'Guide'});
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+
+        fireEvent.click(button);
+        rerender(<Toc ariaLabel="Contents" items={[...toc]} />);
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+    });
+
     it('renders prepared links, nested groups and labels without a router', () => {
         render(<Toc ariaLabel="Разделы" items={items} activeItemId="advanced" />);
 
@@ -143,6 +157,35 @@ describe('Toc', () => {
             'aria-expanded',
             'true',
         );
+    });
+
+    it('keeps linked branch navigation separate from its disclosure', () => {
+        const onItemClick = vi.fn((_item, event) => event.preventDefault());
+        render(
+            <Toc
+                ariaLabel="Разделы"
+                items={items}
+                activeItemId="advanced"
+                onItemClick={onItemClick}
+            />,
+        );
+
+        const link = screen.getByRole('link', {name: 'Настройка'});
+        const button = screen.getByRole('button', {name: 'Настройка'});
+        expect(link).toHaveAttribute('aria-controls', button.getAttribute('aria-controls'));
+        fireEvent.click(button);
+        expect(link).toHaveAttribute('aria-expanded', 'false');
+        expect(onItemClick).not.toHaveBeenCalled();
+
+        fireEvent.click(link);
+        expect(onItemClick).toHaveBeenCalledOnce();
+    });
+
+    it('includes links from closed groups in server HTML for readers without scripting', () => {
+        const html = renderToString(<Toc ariaLabel="Разделы" items={items} />);
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const link = doc.querySelector('a[href="/ru/setup/advanced#details"]');
+        expect(link?.closest('ul')?.hidden).toBe(true);
     });
 
     it('passes the prepared item and cancellable event to the host', () => {

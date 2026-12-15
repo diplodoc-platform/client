@@ -5,6 +5,8 @@ import {renderToString} from 'react-dom/server';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
+import {DocumentMenuContext} from '@/client/shared/document-menu';
+
 import {DocumentPageFixture} from '../__fixtures__/document-page';
 import {DocumentPage} from '../index';
 
@@ -58,6 +60,105 @@ describe('DocumentPage', () => {
         );
 
         expect(screen.getByRole('main').parentElement?.children).toHaveLength(1);
+    });
+
+    it('keeps an early native toggle through hydration and resets only the disclosure on navigation', async () => {
+        const page = (pageKey: string) => (
+            <DocumentPage
+                mobileNavigation={{label: 'Разделы', pageKey}}
+                navigation={
+                    <nav>
+                        <a href="/guide">Руководство</a>
+                    </nav>
+                }
+            >
+                <h1>{pageKey}</h1>
+            </DocumentPage>
+        );
+
+        const container = document.createElement('div');
+        container.innerHTML = renderToString(page('first'));
+        document.body.append(container);
+        const summary = within(container).getByText('Разделы');
+        const panel = document.getElementById(summary.getAttribute('aria-controls') ?? '');
+        const link = within(container).getByRole('link');
+        const disclosure = summary.closest('details');
+
+        const recoverableError = vi.fn();
+        const warnings = vi.spyOn(console, 'error');
+        let root: Root | undefined;
+
+        try {
+            expect(panel).toContainElement(link);
+            expect(disclosure).not.toHaveAttribute('open');
+            fireEvent.click(summary);
+            expect(disclosure).toHaveAttribute('open');
+
+            await act(async () => {
+                root = hydrateRoot(container, page('first'), {
+                    onRecoverableError: recoverableError,
+                });
+            });
+
+            expect(within(container).getByText('Разделы')).toBe(summary);
+            expect(disclosure).toHaveAttribute('open');
+            expect(warnings).not.toHaveBeenCalled();
+            expect(recoverableError).not.toHaveBeenCalled();
+
+            await act(async () => root?.render(page('second')));
+
+            expect(within(container).getByText('Разделы').closest('details')).not.toHaveAttribute(
+                'open',
+            );
+            expect(within(container).getByRole('link')).toBe(link);
+        } finally {
+            warnings.mockRestore();
+            await act(async () => root?.unmount());
+            container.remove();
+        }
+    });
+
+    it('moves a single navigation tree to the site menu only when there is no section toolbar', () => {
+        const container = document.createElement('div');
+        document.body.append(container);
+        const close = vi.fn();
+        const renderPage = (section?: string) => (
+            <DocumentMenuContext.Provider value={{container, close}}>
+                <DocumentPage
+                    mobileNavigation={{
+                        label: 'Sections',
+                        pageKey: 'guide',
+                        section,
+                        outlineLabel: 'Outline',
+                    }}
+                    navigation={<a href="#intro">Intro</a>}
+                    aside={section && <a href="#details">Details</a>}
+                >
+                    Body
+                </DocumentPage>
+            </DocumentMenuContext.Provider>
+        );
+        const view = render(renderPage());
+        try {
+            const link = screen.getByRole('link', {name: 'Intro'});
+            expect(container).toContainElement(link);
+            fireEvent.keyDown(link, {key: 'Escape'});
+            fireEvent.click(link);
+            expect(close).toHaveBeenCalledTimes(2);
+
+            view.rerender(renderPage('Chapter'));
+            expect(container).toBeEmptyDOMElement();
+            const toggle = screen.getByText('Chapter').closest('summary');
+            if (!toggle) throw new Error('Missing section disclosure');
+            fireEvent.click(toggle);
+            expect(toggle.closest('details')).toHaveAttribute('open');
+            fireEvent.keyDown(toggle, {key: 'Escape'});
+            expect(toggle.closest('details')).not.toHaveAttribute('open');
+            expect(toggle).toHaveFocus();
+        } finally {
+            view.unmount();
+            container.remove();
+        }
     });
 
     it('hydrates the server fixture without replacing its nodes and activates host events', async () => {

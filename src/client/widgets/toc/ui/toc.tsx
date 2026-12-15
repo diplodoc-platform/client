@@ -1,5 +1,9 @@
 import {type MouseEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState} from 'react';
 
+import {ArrowToggle} from '@gravity-ui/uikit';
+
+import {useIsSSR} from '@/client/shared/hooks';
+
 import styles from './toc.module.css';
 
 export interface TocItem {
@@ -7,6 +11,8 @@ export interface TocItem {
     text: string;
     href?: string;
     external?: boolean;
+    /** Initial disclosure from the document, before the reader changes it. */
+    expanded?: boolean;
     items?: readonly TocItem[];
 }
 
@@ -20,6 +26,17 @@ export interface TocProps {
     onItemClick?: (item: TocItem, event: MouseEvent<HTMLAnchorElement>) => void;
     emptyContent?: ReactNode;
     className?: string;
+}
+
+function initialGroups(items: readonly TocItem[]): string[] {
+    const groups: string[] = [];
+    for (const item of items) {
+        if (!item.items?.length) continue;
+        if (item.expanded) groups.push(item.id);
+        groups.push(...initialGroups(item.items));
+    }
+
+    return groups;
 }
 
 function findActiveAncestors(items: readonly TocItem[], activeItemId?: string): string[] {
@@ -46,6 +63,28 @@ function findItemPath(items: readonly TocItem[], activeItemId: string): string[]
     return undefined;
 }
 
+// Reveal the active row in the nearest scrolling panel. scrollIntoView would
+// also move the document and override a fragment or the browser's Back position.
+function revealActiveItem(row: HTMLDivElement | null) {
+    if (!row || row.closest('[hidden]')) return;
+
+    for (
+        let panel = row.parentElement;
+        panel && panel !== document.body;
+        panel = panel.parentElement
+    ) {
+        if (panel.scrollHeight <= panel.clientHeight) continue;
+        if (!['auto', 'scroll'].includes(getComputedStyle(panel).overflowY)) continue;
+
+        const bounds = panel.getBoundingClientRect();
+        const {top, bottom} = row.getBoundingClientRect();
+        if (top < bounds.top || bottom > bounds.bottom) {
+            panel.scrollTop += (top + bottom - bounds.top - bounds.bottom) / 2;
+        }
+        break;
+    }
+}
+
 export function Toc(props: TocProps) {
     const {
         items,
@@ -58,13 +97,16 @@ export function Toc(props: TocProps) {
         emptyContent,
         className,
     } = props;
+    // Preserve a complete no-script document, but only mount expanded branches
+    // once the reader owns the disclosure controls.
+    const isServer = useIsSSR();
     const instanceId = useId();
     const activeAncestors = useMemo(
         () => findActiveAncestors(items, activeItemId),
         [items, activeItemId],
     );
     const [localExpandedIds, setLocalExpandedIds] = useState<readonly string[]>(() => [
-        ...new Set([...defaultExpandedItemIds, ...activeAncestors]),
+        ...new Set([...initialGroups(items), ...defaultExpandedItemIds, ...activeAncestors]),
     ]);
     const previousActivePath = useRef({id: activeItemId, ancestors: activeAncestors});
     const expandedIds = expandedItemIds ?? localExpandedIds;
@@ -108,7 +150,17 @@ export function Toc(props: TocProps) {
         onExpandedChange?.(next);
     }
 
-    function renderItems(currentItems: readonly TocItem[], parentPath: string): ReactNode {
+    function renderBranch(item: TocItem, path: string, expanded: boolean, visible: boolean) {
+        if (!item.items || (!expanded && !isServer)) return null;
+
+        return renderItems(item.items, path, visible && expanded);
+    }
+
+    function renderItems(
+        currentItems: readonly TocItem[],
+        parentPath: string,
+        visible = true,
+    ): ReactNode {
         return currentItems.map((item, index) => {
             const path = `${parentPath}-${index}`;
             const childrenId = `${instanceId}${path}`;
@@ -116,6 +168,9 @@ export function Toc(props: TocProps) {
             const hasHref = item.href !== undefined;
             const expanded = expandedIds.includes(item.id);
             const active = item.id === activeItemId;
+            const disclosure = hasChildren
+                ? {'aria-expanded': expanded, 'aria-controls': childrenId}
+                : undefined;
 
             return (
                 <li
@@ -129,24 +184,29 @@ export function Toc(props: TocProps) {
                         .filter(Boolean)
                         .join(' ')}
                 >
-                    <div className={styles.row}>
+                    <div
+                        ref={visible && active ? revealActiveItem : undefined}
+                        className={styles.row}
+                    >
                         {hasChildren && (
                             <button
                                 type="button"
-                                className={styles.toggle}
+                                className={hasHref ? styles.arrow : styles.toggle}
                                 aria-label={hasHref ? item.text : undefined}
-                                aria-expanded={expanded}
-                                aria-controls={childrenId}
+                                {...disclosure}
                                 onClick={() => toggleItem(item.id)}
                             >
-                                <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                                <span aria-hidden="true" className={styles.icon}>
+                                    <ArrowToggle direction={expanded ? 'bottom' : 'right'} />
+                                </span>
                                 {!hasHref && <span>{item.text}</span>}
                             </button>
                         )}
                         {hasHref ? (
                             <a
                                 href={item.href}
-                                className={styles.link}
+                                className={`${styles.link} dc-toc-item__link`}
+                                {...disclosure}
                                 aria-current={active ? 'page' : undefined}
                                 onClick={(event) => onItemClick?.(item, event)}
                             >
@@ -158,7 +218,7 @@ export function Toc(props: TocProps) {
                     </div>
                     {hasChildren && (
                         <ul id={childrenId} className={styles.list} hidden={!expanded}>
-                            {expanded && renderItems(item.items ?? [], path)}
+                            {renderBranch(item, path, expanded, visible)}
                         </ul>
                     )}
                 </li>

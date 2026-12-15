@@ -1,5 +1,6 @@
 import type {Manifest} from '../client';
 import type {
+    Language,
     SearchOptions,
     StandardDocumentOptions,
     StandardFeatures,
@@ -13,6 +14,8 @@ import type {StaticResources} from './manifest';
 export interface StaticDocumentOptions extends Readonly<
     Omit<StandardDocumentOptions, 'htmlAttributes' | 'resources'>
 > {
+    /** Published languages. Translations are resolved from each article's alternates. */
+    readonly langs?: readonly Language[];
     readonly features?: StandardFeatures;
     /** Absolute EventSource URL. The page parameter identifies this document. */
     readonly watchUrl?: string;
@@ -43,6 +46,7 @@ interface StaticTocItem {
     readonly name: string;
     readonly href?: string;
     readonly hidden?: boolean;
+    readonly expanded?: boolean;
     readonly items?: readonly StaticTocItem[];
 }
 

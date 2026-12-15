@@ -59,6 +59,36 @@ async function renderPage(bootstrap: ApplicationBootstrap) {
 }
 
 describe('Standard documentation page', () => {
+    it.each(['header', 'aside'] as const)(
+        'keeps the version selector in the header with actions in the %s',
+        async (position) => {
+            const page = await renderPage((context) =>
+                bootstrapStandardPage(
+                    {
+                        ...route,
+                        document: {lang: 'en', baseHref: '/guide/'},
+                        theme: {initial: 'light', available: ['light']},
+                        headerControls: <span>Version</span>,
+                        readerActionsPosition: position,
+                        renderReaderActions: ({fullScreen}) => (
+                            <button data-host-action>{fullScreen ? 'Exit' : 'Read'}</button>
+                        ),
+                    },
+                    context,
+                ),
+            );
+            const header = page.querySelector('[data-site-navigation]');
+            expect(header?.textContent).toContain('Version');
+            expect(header?.querySelector('[data-host-action]')?.textContent).toBe(
+                position === 'header' ? 'Read' : undefined,
+            );
+            expect(page.querySelector('.dc-reader-tools')?.textContent).toBe(
+                position === 'aside' ? 'Read' : undefined,
+            );
+            expect(page.querySelector('article h1')?.textContent).toBe('Guide');
+        },
+    );
+
     it.each([
         {lang: 'ru', label: 'Поиск по документации', button: 'Найти'},
         {lang: 'en', label: 'Search documentation', button: 'Search'},
@@ -97,6 +127,31 @@ describe('Standard documentation page', () => {
         },
     );
 
+    it('keeps the search label and reading controls when the host customizes their placement', async () => {
+        const page = await renderPage((context) =>
+            bootstrapStandardPage(
+                {
+                    ...route,
+                    searchHref: '/search',
+                    searchPlaceholder: 'Search',
+                    // Single-language hosts can omit both language and version controls.
+                    navigation: {logo: {icon: 'logo.svg', text: 'Guide'}},
+                    renderReadingSettings: (settings) => <div data-settings-slot>{settings}</div>,
+                    document: {lang: 'en', baseHref: '/guide/'},
+                    theme: {initial: 'light', available: ['light']},
+                },
+                context,
+            ),
+        );
+
+        const input = page.querySelector('input[type="search"]');
+        expect(input?.getAttribute('placeholder')).toBe('Search');
+        expect(input?.getAttribute('aria-label')).toBe('Search documentation');
+        expect(
+            page.querySelector('[data-settings-slot] summary[aria-label="Reading settings"]'),
+        ).not.toBeNull();
+    });
+
     it('renders the site header and the same article in one document before hydration', async () => {
         const page = await renderPage((context) =>
             bootstrapStandardPage(
@@ -132,6 +187,87 @@ describe('Standard documentation page', () => {
         expect(page.body.classList.contains('dc-root_wide-format')).toBe(true);
     });
 
+    it.each([
+        {
+            layout: 'with navigation',
+            navigation: {header: {rightItems: [{type: 'controls' as const}]}},
+        },
+        {layout: 'without navigation', navigation: undefined},
+    ])(
+        'renders host controls and article feedback once $layout during SSR',
+        async ({navigation}) => {
+            const page = await renderPage((context) =>
+                bootstrapStandardPage(
+                    {
+                        ...route,
+                        navigation,
+                        document: {lang: 'en', baseHref: '/guide/'},
+                        theme: {initial: 'light', available: ['light']},
+                        headerControls: (
+                            <>
+                                <select aria-label="Version">
+                                    <option>Stable</option>
+                                </select>
+                                <form role="search" action="/host-search">
+                                    <input type="search" />
+                                </form>
+                            </>
+                        ),
+                        feedback: <button>Host feedback</button>,
+                    },
+                    context,
+                ),
+            );
+
+            const header = page.querySelector('nav[aria-label="Main menu"]');
+            expect(header?.querySelector('select')?.textContent).toBe('Stable');
+            expect(header?.querySelector('form')?.getAttribute('action')).toBe('/host-search');
+            expect(page.querySelectorAll('form[role="search"]')).toHaveLength(1);
+            expect(page.querySelectorAll('article button')).toHaveLength(1);
+            expect(page.querySelector('article button')?.textContent).toBe('Host feedback');
+
+            const state = page.querySelector('script#diplodoc-app-state')?.textContent;
+            expect(state).toBeTruthy();
+            expect(state).not.toMatch(/host-search|Host feedback|headerControls/);
+        },
+    );
+
+    it('keeps a native search form before the host provider starts in the browser', async () => {
+        const adapter = {
+            init: vi.fn(),
+            suggest: vi.fn(),
+            search: vi.fn(),
+            link: vi.fn(),
+        };
+
+        const page = await renderPage((context) =>
+            bootstrapStandardPage(
+                {
+                    ...route,
+                    search: {
+                        provider: 'custom',
+                        link: '/site/search?version=test&query=old',
+                        adapter,
+                    },
+                    document: {lang: 'en', baseHref: '/guide/'},
+                    theme: {initial: 'light', available: ['light']},
+                },
+                context,
+            ),
+        );
+
+        expect(page.querySelector('form[role="search"]')?.getAttribute('action')).toBe(
+            '/site/search?version=test&query=old',
+        );
+        expect(page.querySelector('input[name="version"]')?.getAttribute('value')).toBe('test');
+        expect(page.querySelectorAll('input[name="query"]')).toHaveLength(1);
+        expect(adapter.init).not.toHaveBeenCalled();
+        expect(adapter.suggest).not.toHaveBeenCalled();
+        expect(page.querySelector('#diplodoc-app-state')?.textContent).not.toContain(
+            '/site/search',
+        );
+    });
+
     it('omits the search form when the host does not supply a search target', async () => {
         const page = await renderPage((context) =>
             bootstrapStandardPage(
@@ -146,6 +282,7 @@ describe('Standard documentation page', () => {
 
         expect(page.querySelector('article h1')?.textContent).toBe('Guide');
         expect(page.querySelector('form[role="search"]')).toBeNull();
+        expect(page.querySelector('nav[aria-label="Main menu"]')).toBeNull();
     });
 
     it('sets the host policies and base URL before emitting each runtime asset once', async () => {

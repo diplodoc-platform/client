@@ -1,5 +1,11 @@
-import {type ReactNode, useEffect, useId, useRef, useState} from 'react';
+import {type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState} from 'react';
 
+import Bars from '@gravity-ui/icons/Bars';
+import ChevronDown from '@gravity-ui/icons/ChevronDown';
+import Magnifier from '@gravity-ui/icons/Magnifier';
+import Xmark from '@gravity-ui/icons/Xmark';
+
+import type {DocumentMenu} from '@/client/shared/document-menu';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {useLang, useThemeValue} from '@/client/shared/uikit';
 
@@ -26,10 +32,12 @@ function Logo({logo}: {readonly logo: SiteLogo}) {
     const {lang} = useLang();
     const home = lang === 'ru' ? 'Главная' : 'Home';
 
+    const label = image.text ?? (image.icon ? null : (image.alt ?? home));
+
     return (
-        <a className={styles.logo} href={logo.url ?? '/'}>
+        <a data-site-logo="" className={styles.logo} href={logo.url ?? '/'} title={logo.urlTitle}>
             {image.icon && <img src={image.icon} alt={image.alt ?? (image.text ? '' : home)} />}
-            {image.text ?? (image.icon ? null : (image.alt ?? home))}
+            {label && <span>{label}</span>}
         </a>
     );
 }
@@ -52,7 +60,10 @@ function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
 
     return (
         <details className={styles.dropdown}>
-            <summary>{item.text}</summary>
+            <summary>
+                {item.text}
+                <ChevronDown aria-hidden />
+            </summary>
             <div className={styles.popup}>
                 {item.items.map((link, index) => (
                     <HeaderLink key={`${link.url}:${index}`} item={link} />
@@ -65,25 +76,90 @@ function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
 interface NavigationProps {
     navigation: StandardNavigation;
     search?: ReactNode;
+    headerControls?: ReactNode;
+    projectActions?: ReactNode;
+    languageControl?: ReactNode;
+    registerMenu?: (menu: DocumentMenu | null) => void;
     showLayout: boolean;
 }
 
-/** One copy of the search input and settings stays available across both viewport sizes. */
 function items(list: readonly Item[]) {
     return list.map((item, index) =>
         'text' in item ? <MenuItem key={`${item.text}:${index}`} item={item} /> : null,
     );
 }
 
-export function SiteNavigation({navigation, search, showLayout}: Readonly<NavigationProps>) {
+function menuOptions(navigation: StandardNavigation, hasExtraItems: boolean) {
+    const {leftItems = [], rightItems = []} = navigation.header ?? {};
+    const controls = hasHeaderControls(navigation);
+    const showMenu =
+        hasExtraItems || controls || [...leftItems, ...rightItems].some((item) => 'text' in item);
+    const settingsIndex = rightItems.findIndex((item) => item.type === 'controls');
+    const trailingSearch =
+        settingsIndex >= 0 &&
+        rightItems.findIndex((item) => item.type === 'search') > settingsIndex;
+
+    return {controls, showMenu, trailingSearch};
+}
+
+// Keep the same search input and settings mounted across both viewport sizes.
+export function SiteNavigation({
+    navigation,
+    search,
+    headerControls,
+    projectActions,
+    languageControl,
+    registerMenu,
+    showLayout,
+}: Readonly<NavigationProps>) {
     const {logo, header} = navigation;
     const {leftItems = [], rightItems = []} = header ?? {};
     const {lang} = useLang();
     const menuId = useId();
+    const searchId = useId();
     const navigationRef = useRef<HTMLElement>(null);
+    const menu = useRef<HTMLDivElement>(null);
     const toggle = useRef<HTMLButtonElement>(null);
-    const [expanded, setExpanded] = useState(false);
-    const showMenu = [...leftItems, ...rightItems].some((item) => 'text' in item);
+    const input = useRef<HTMLDivElement>(null);
+    const searchToggle = useRef<HTMLButtonElement>(null);
+    const [panel, setPanel] = useState<'menu' | 'search'>();
+    const {controls, showMenu, trailingSearch} = menuOptions(
+        navigation,
+        Boolean(registerMenu || languageControl),
+    );
+    const searchLabel = lang === 'ru' ? 'Поиск' : 'Search';
+
+    const documents = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const container = documents.current;
+        if (!container || !registerMenu || !window.matchMedia) return undefined;
+        const media = window.matchMedia('(max-width: 900px)');
+
+        function close() {
+            setPanel(undefined);
+            toggle.current?.focus();
+        }
+
+        const update = () => registerMenu(media.matches ? {container, close} : null);
+        update();
+        media.addEventListener('change', update);
+        return () => {
+            registerMenu(null);
+            media.removeEventListener('change', update);
+        };
+    }, [registerMenu]);
+
+    function focusSearch() {
+        input.current?.querySelector<HTMLInputElement>('input:not([type="hidden"])')?.focus();
+    }
+
+    useEffect(() => {
+        if (panel === 'search') focusSearch();
+        if (panel === 'menu') {
+            menu.current?.querySelector<HTMLElement>('a, summary, button')?.focus();
+        }
+    }, [panel]);
 
     useEffect(() => {
         const nav = navigationRef.current;
@@ -91,60 +167,127 @@ export function SiteNavigation({navigation, search, showLayout}: Readonly<Naviga
 
         function dismiss(event: Event) {
             if (!(event.target instanceof Node)) return;
-            for (const details of nav?.querySelectorAll('details[open]') ?? []) {
+            for (const details of menu.current?.querySelectorAll('details[open]') ?? []) {
                 if (!details.contains(event.target)) details.removeAttribute('open');
             }
-            if (!nav?.contains(event.target)) setExpanded(false);
-        }
-
-        function escape(event: KeyboardEvent) {
-            if (event.key !== 'Escape') return;
-
-            const details = nav?.querySelector<HTMLDetailsElement>('details[open]');
-            if (details) {
-                details.open = false;
-                details.querySelector('summary')?.focus();
-            } else if (expanded) {
-                setExpanded(false);
-                toggle.current?.focus();
-            }
+            // UI Kit popups (settings and suggestions) are rendered through a portal.
+            if (event.target instanceof Element && event.target.closest('.g-popup')) return;
+            if (!nav?.contains(event.target)) setPanel(undefined);
         }
 
         document.addEventListener('pointerdown', dismiss);
         document.addEventListener('focusin', dismiss);
-        nav.addEventListener('keydown', escape);
         return () => {
             document.removeEventListener('pointerdown', dismiss);
             document.removeEventListener('focusin', dismiss);
-            nav.removeEventListener('keydown', escape);
         };
-    }, [expanded]);
+    }, []);
+
+    function closeSearch() {
+        setPanel(undefined);
+        searchToggle.current?.focus();
+    }
+
+    function escape(event: KeyboardEvent<HTMLElement>) {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        // Gravity keeps focus on its trigger while the settings or language popover is open.
+        if (!event.currentTarget.contains(event.target as Node)) return;
+        if (panel === 'menu' && document.querySelector('.g-popover.g-popup_open')) return;
+
+        const details = menu.current?.querySelector<HTMLDetailsElement>('details[open]');
+        if (details) {
+            details.open = false;
+            details.querySelector('summary')?.focus();
+        } else if (panel === 'menu') {
+            setPanel(undefined);
+            toggle.current?.focus();
+        } else if (panel === 'search') {
+            closeSearch();
+        }
+    }
 
     return (
         <nav
             className={styles.navigation}
+            data-site-navigation=""
             ref={navigationRef}
             aria-label={lang === 'ru' ? 'Главное меню' : 'Main menu'}
+            data-trailing-search={trailingSearch}
+            onKeyDown={escape}
         >
             {logo && <Logo logo={logo} />}
-            {showMenu && (
-                <button
-                    ref={toggle}
-                    className={styles.toggle}
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={menuId}
-                    onClick={() => setExpanded(!expanded)}
-                >
-                    {lang === 'ru' ? 'Меню' : 'Menu'}
-                </button>
-            )}
-            <div className={styles.menu} id={menuId}>
-                {items(leftItems)}
-                <div className={styles.search}>{search}</div>
-                {items(rightItems)}
+            {projectActions}
+            <div className={styles.menu} id={menuId} ref={menu} data-open={panel === 'menu'}>
+                {registerMenu && <div ref={documents} className={styles.documents} />}
+                <div className={styles.left}>{items(leftItems)}</div>
+                <div className={styles.right}>{items(rightItems)}</div>
+                {(controls || languageControl) && (
+                    <div className={styles.settings}>
+                        {controls && <HeaderSettings showLayout={showLayout} />}
+                        {languageControl}
+                    </div>
+                )}
             </div>
-            {hasHeaderControls(navigation) && <HeaderSettings showLayout={showLayout} />}
+            <div data-site-actions="" className={styles.actions}>
+                {headerControls && (
+                    <div data-site-host-controls="" className={styles.host}>
+                        {headerControls}
+                    </div>
+                )}
+                {search && (
+                    <>
+                        <button
+                            ref={searchToggle}
+                            data-site-search-toggle=""
+                            className={styles.openSearch}
+                            type="button"
+                            aria-label={searchLabel}
+                            aria-expanded={panel === 'search'}
+                            aria-controls={searchId}
+                            onClick={() => setPanel('search')}
+                        >
+                            <Magnifier aria-hidden />
+                        </button>
+                        <div className={styles.search} id={searchId} data-open={panel === 'search'}>
+                            <div ref={input} className={styles.field}>
+                                {search}
+                            </div>
+                            {trailingSearch && (
+                                <button
+                                    type="button"
+                                    className={styles.focusSearch}
+                                    aria-label={searchLabel}
+                                    onClick={focusSearch}
+                                >
+                                    <Magnifier aria-hidden />
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className={styles.closeSearch}
+                                aria-label={lang === 'ru' ? 'Закрыть поиск' : 'Close search'}
+                                onClick={closeSearch}
+                            >
+                                <Xmark aria-hidden />
+                            </button>
+                        </div>
+                    </>
+                )}
+                {showMenu && (
+                    <button
+                        ref={toggle}
+                        data-site-menu-toggle=""
+                        className={styles.toggle}
+                        type="button"
+                        aria-label={lang === 'ru' ? 'Меню' : 'Menu'}
+                        aria-expanded={panel === 'menu'}
+                        aria-controls={menuId}
+                        onClick={() => setPanel(panel === 'menu' ? undefined : 'menu')}
+                    >
+                        {panel === 'menu' ? <Xmark aria-hidden /> : <Bars aria-hidden />}
+                    </button>
+                )}
+            </div>
         </nav>
     );
 }

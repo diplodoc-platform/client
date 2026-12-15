@@ -1,3 +1,6 @@
+import ArrowLeft from '@gravity-ui/icons/ArrowLeft';
+import ArrowRight from '@gravity-ui/icons/ArrowRight';
+
 import type {ArticleLinkHandler} from '@/client/entities/article';
 import {useLang} from '@/client/shared/uikit';
 import type {TocItem} from '@/client/widgets/toc';
@@ -62,8 +65,16 @@ export function AdjacentArticles({items, activeItemId, onNavigate}: AdjacentArti
                 target={external ? '_blank' : undefined}
                 onClick={(event) => onNavigate?.(item.href, event, event.currentTarget)}
             >
-                <span className={styles.direction}>{label}</span>
-                <span>{item.text}</span>
+                <span className={styles.direction}>{label}</span>{' '}
+                <span className={styles.title}>
+                    {direction === 'prev' && (
+                        <ArrowLeft width={24} height={24} aria-hidden="true" />
+                    )}
+                    <span>{item.text}</span>
+                    {direction === 'next' && (
+                        <ArrowRight width={24} height={24} aria-hidden="true" />
+                    )}
+                </span>
             </a>
         );
     }

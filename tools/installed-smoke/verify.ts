@@ -234,6 +234,9 @@ try {
         await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
         assert.equal(await page.locator('article h1').textContent(), 'Installed archive');
         assert.equal(await page.title(), 'Installed package metadata');
+        assert.equal(await page.locator('summary[aria-label="Documentation"] svg').count(), 1);
+        assert.equal(await page.locator('button[aria-label="Share"] svg').count(), 1);
+        assert.equal(await page.locator('a[rel="next"][href="/next"] svg').count(), 1);
         const minHeight = await page
             .locator('.diplodoc-app__content')
             .evaluate((element) => getComputedStyle(element).minHeight);

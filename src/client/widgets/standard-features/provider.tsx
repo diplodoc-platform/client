@@ -14,9 +14,10 @@ function NeuroExpertReady() {
 
 export function StandardFeaturesProvider({
     features,
+    mobileMenu,
     children,
-}: PropsWithChildren<{features?: StandardFeatures}>) {
-    const components = useComponents(Boolean(features));
+}: PropsWithChildren<{features?: StandardFeatures; mobileMenu?: boolean}>) {
+    const components = useComponents(Boolean(features || mobileMenu));
     const {gtm, metrika} = features?.analytics ?? {};
     const analytics = useMemo(() => {
         if (!components || !metrika?.length) return undefined;
