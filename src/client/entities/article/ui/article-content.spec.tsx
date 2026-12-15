@@ -43,6 +43,33 @@ describe('ArticleContent prepared DOM lifecycle', () => {
         expect(container.querySelector('h1 + p')?.textContent).toBe('Text');
     });
 
+    it('keeps the mobile action on the current heading without replacing the body', () => {
+        const first = {articleId: 'guide', headingHtml: 'Guide', html: '<p>Text</p>'};
+        const action = <button type="button">Share</button>;
+        const view = render(<ArticleContent {...first} />);
+        const body = view.container.querySelector('p');
+
+        view.rerender(<ArticleContent {...first} headingAction={action} />);
+        expect(view.container.querySelector('h1 button')?.textContent).toBe('Share');
+        expect(view.container.querySelector('p')).toBe(body);
+
+        view.rerender(<ArticleContent {...first} headingHtml="Next" headingAction={action} />);
+        expect(view.container.querySelector('h1')?.textContent).toBe('NextShare');
+        view.rerender(<ArticleContent {...first} />);
+        expect(view.container.querySelector('button')).toBeNull();
+    });
+
+    it('formats the modification date from an ISO timestamp and ignores malformed data', () => {
+        const base = {articleId: 'updated', headingHtml: 'Title', html: '<p>Body</p>'};
+        const view = render(<ArticleContent {...base} updatedAt="2024-01-01T22:00:00Z" />);
+        const time = view.container.querySelector('h1 + time');
+        expect(time?.getAttribute('datetime')).toBe('2024-01-01T22:00:00.000Z');
+        expect(time?.textContent).toMatch(/January 2, 2024|2 января 2024/u);
+
+        view.rerender(<ArticleContent {...base} updatedAt="<b>Invalid</b>" />);
+        expect(view.container.querySelector('time, b')).toBeNull();
+    });
+
     it('preserves article nodes and revealed details when activation changes React readiness state', async () => {
         const html =
             '<h1>Article</h1><details><summary>Details</summary><h2 id="target">Target</h2></details>';
@@ -151,8 +178,12 @@ describe('ArticleContent prepared DOM lifecycle', () => {
         );
         expect(view.queryByTestId('gallery')).not.toBeInTheDocument();
 
+        const body = view.container.querySelector('[data-article-content]');
+        expect(body).toHaveAttribute('data-article-gallery-pending');
+
         await act(async () => resolveGallery());
         await expect(view.findByTestId('gallery')).resolves.toBeInTheDocument();
+        expect(body).not.toHaveAttribute('data-article-gallery-pending');
 
         view.rerender(
             <ArticleContent

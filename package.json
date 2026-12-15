@@ -132,6 +132,7 @@
     "@diplodoc/latex-extension": "3.0.0",
     "@diplodoc/mermaid-extension": "^3.0.1",
     "@diplodoc/tabs-extension": "^4.0.0",
+    "@gravity-ui/icons": "^2.22.0",
     "@tanstack/react-query": "5.105.1",
     "clsx": "2.1.1",
     "react-error-boundary": "^6.1.5",

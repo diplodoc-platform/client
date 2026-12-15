@@ -10,6 +10,7 @@ const link = {type: 'link', url: 'about', text: 'Relative'} as const;
 const navigation = {
     logo: {
         url: '/',
+        urlTitle: 'Back to home',
         light: {icon: 'light.jpg', text: 'Docs'},
         dark: {icon: 'dark.jpg', text: 'Docs'},
     },
@@ -23,6 +24,27 @@ const navigation = {
 } as const satisfies StandardNavigation;
 
 describe('Site navigation', () => {
+    it('keeps one search input and the host controls when the mobile panel opens', () => {
+        const {getAllByRole, getByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation
+                    showLayout
+                    navigation={navigation}
+                    headerControls={<button type="button">Version</button>}
+                    search={<input type="search" />}
+                />
+            </UIKitProvider>,
+        );
+
+        const input = getByRole('searchbox');
+        const trigger = getByRole('button', {name: 'Search'});
+        fireEvent.click(trigger);
+
+        expect(trigger).toHaveAttribute('aria-expanded', 'true');
+        expect(getAllByRole('searchbox')).toEqual([input]);
+        expect(getByRole('button', {name: 'Version'})).toBeInTheDocument();
+    });
+
     it('accepts a themed logo, dropdown and a single settings control', () => {
         expect(
             isStandardNavigation({
@@ -38,7 +60,7 @@ describe('Site navigation', () => {
 
     it('supports a home URL without a picture, link titles and pre-filtered conditions', () => {
         const site = {
-            logo: {url: './'},
+            logo: {url: './', urlTitle: 'Open home'},
             header: {
                 leftItems: [{...link, urlTitle: 'Open docs', when: 'showDocs'}],
                 rightItems: [{type: 'search'}, {type: 'controls'}],
@@ -52,6 +74,7 @@ describe('Site navigation', () => {
             </UIKitProvider>,
         );
         expect(getByRole('link', {name: 'Home'})).toHaveAttribute('href', './');
+        expect(getByRole('link', {name: 'Home'})).toHaveAttribute('title', 'Open home');
         expect(queryByRole('img')).toBeNull();
         expect(getByRole('link', {name: 'Relative'})).toHaveAttribute('title', 'Open docs');
         expect(getByRole('searchbox')).toBeVisible();
@@ -79,6 +102,9 @@ describe('Site navigation', () => {
         {footer: {menuItems: [{text: 'Help', url: 'data:text/html,test'}]}},
         {logo: {url: 'data:text/html,test'}},
         {logo: {}},
+        {logo: {url: '/', urlTitle: 1}},
+        {logo: {...navigation.logo, urlTitle: false}},
+        {logo: {...navigation.logo, light: {text: 'Docs', urlTitle: 'Nested'}}},
         {header: {leftItems: [{...link, urlTitle: 1}]}},
         {header: {leftItems: [{type: 'search'}, {type: 'search'}]}},
         {logo: {dark: {icon: 'dark.png'}}},
@@ -109,6 +135,7 @@ describe('Site navigation', () => {
         const {getByRole, rerender} = render(view('light'));
         const logo = getByRole('link', {name: 'Docs'});
         expect(logo).toHaveAttribute('href', '/');
+        expect(logo).toHaveAttribute('title', 'Back to home');
         expect(logo.querySelector('img')).toHaveAttribute('src', 'light.jpg');
         expect(getByRole('link', {name: 'Relative'})).toHaveAttribute('href', 'about');
         expect(getByRole('link', {name: 'Absolute'})).toHaveAttribute('href', '/about');
@@ -117,6 +144,94 @@ describe('Site navigation', () => {
         rerender(view('dark'));
         expect(logo.querySelector('img')).toHaveAttribute('src', 'dark.jpg');
         expect(getByRole('searchbox')).toBe(search);
+    });
+
+    it('keeps host controls outside the collapsed menu and leaves their events to the host', () => {
+        const {getByRole, getByText} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation
+                    navigation={navigation}
+                    showLayout
+                    headerControls={
+                        <details>
+                            <summary>Version</summary>
+                            <a href="/stable/">Stable</a>
+                        </details>
+                    }
+                />
+            </UIKitProvider>,
+        );
+        const menu = getByRole('button', {name: 'Menu'});
+        const panel = document.getElementById(menu.getAttribute('aria-controls') ?? '');
+        const summary = getByText('Version');
+
+        expect(menu).toHaveAttribute('aria-expanded', 'false');
+        expect(panel).not.toContainElement(summary);
+        fireEvent.click(summary);
+        fireEvent.pointerDown(document.body);
+        expect(summary.closest('details')).toHaveAttribute('open');
+    });
+
+    it('uses the same search field on mobile and returns focus on Escape or close', () => {
+        const {getByRole, getAllByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation
+                    navigation={navigation}
+                    showLayout
+                    search={
+                        <form>
+                            <input type="hidden" name="version" value="stable" />
+                            <input type="search" defaultValue="guide" />
+                        </form>
+                    }
+                />
+            </UIKitProvider>,
+        );
+        const open = getByRole('button', {name: 'Search'});
+        const field = getByRole('searchbox');
+        const menu = getByRole('button', {name: 'Menu'});
+
+        fireEvent.click(menu);
+        expect(getByRole('link', {name: 'Relative'})).toHaveFocus();
+        fireEvent.click(open);
+        expect(menu).toHaveAttribute('aria-expanded', 'false');
+        expect(open).toHaveAttribute('aria-expanded', 'true');
+        expect(field).toHaveFocus();
+
+        fireEvent.keyDown(field, {key: 'Escape'});
+        expect(open).toHaveFocus();
+        expect(open).toHaveAttribute('aria-expanded', 'false');
+
+        fireEvent.click(open);
+        expect(getAllByRole('searchbox')).toEqual([field]);
+        expect(field).toHaveValue('guide');
+        fireEvent.click(getByRole('button', {name: 'Close search'}));
+        expect(open).toHaveFocus();
+        expect(open).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('keeps the version visible while grouping reading and language controls in the menu', () => {
+        const {getByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation
+                    navigation={{header: {rightItems: [{type: 'controls'}, {type: 'search'}]}}}
+                    showLayout
+                    headerControls={<button>Version</button>}
+                    languageControl={<button>Language</button>}
+                    search={<input type="search" />}
+                />
+            </UIKitProvider>,
+        );
+        const menu = getByRole('button', {name: 'Menu'});
+        const panel = document.getElementById(menu.getAttribute('aria-controls') ?? '');
+
+        expect(panel).not.toContainElement(getByRole('button', {name: 'Version'}));
+        expect(panel).toContainElement(getByRole('button', {name: 'Language'}));
+        expect(getByRole('navigation')).toHaveAttribute('data-trailing-search', 'true');
+        fireEvent.click(menu);
+        expect(getByRole('button', {name: 'Language'})).toHaveFocus();
+        fireEvent.pointerDown(document.body);
+        expect(menu).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('closes the dropdown before the mobile menu and restores keyboard focus', () => {

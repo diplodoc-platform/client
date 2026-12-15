@@ -18,6 +18,8 @@ export interface PreparedArticle {
     readonly title: string;
     /** Sanitized inline title, only when the source separates it from the article body. */
     readonly headingHtml?: string;
+    /** ISO date of the last public modification when supplied by the publisher. */
+    readonly updatedAt?: string;
     /** URL of the published Markdown companion, when provided by the host. */
     readonly markdownHref?: string;
     /** HTML transformed and sanitized by the data-source owner. */

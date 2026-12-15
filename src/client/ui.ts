@@ -14,6 +14,7 @@ export {
     type RootProviderProps,
 } from './app';
 export {provideApplicationDocument, provideRootProvider} from './app/lib/application';
+export {PageErrorProvider, type PageErrorViewProps} from './app/ui/page-error';
 export type {ReadingTheme, ReadingThemeControl} from './shared/reading-theme';
 export {useIsSSR} from './shared/hooks';
 export {Article, type ArticleProps, type ArticleState} from './entities/article';

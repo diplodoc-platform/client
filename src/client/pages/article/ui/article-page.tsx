@@ -1,4 +1,4 @@
-import {type ComponentType, useContext} from 'react';
+import {type ComponentType, type ReactNode, useContext} from 'react';
 import {Breadcrumbs, Link} from '@gravity-ui/uikit';
 
 import {
@@ -9,7 +9,9 @@ import {
     type ArticleLinkHandler,
     ArticleTags,
 } from '@/client/entities/article';
+import {DocumentMenuContext} from '@/client/shared/document-menu';
 import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
+import {useStandardFeatures} from '@/client/shared/standard-features';
 import {useLang} from '@/client/shared/uikit';
 import {DocumentPage} from '@/client/widgets/document-page';
 import {MiniToc} from '@/client/widgets/mini-toc';
@@ -28,9 +30,19 @@ import {ReadingSettings} from './reading-settings';
 export interface ArticlePageProps extends ArticlePageData {
     structuredPageContent?: ComponentType<StructuredPageContentProps>;
     stageLabel?: ComponentType<{stage: string}>;
+    /** Content above the document breadcrumbs and title. */
+    beforeArticle?: ReactNode;
+    /** Return a host search URL for a public tag. A missing URL leaves the label as text. */
+    getTagLink?: (tag: string) => string | undefined;
+    articleByline?: ArticleContentProps['articleByline'];
+    /** Replaces the standard article feedback. Pass null to hide it. */
+    feedback?: ReactNode;
+    /** Optional action attached to the prepared title alongside mobile sharing. */
+    headingAction?: ReactNode;
     pathname?: string;
     hash?: string;
     loadGallery?: ArticleGalleryLoader;
+    mermaidLightTheme?: ArticleContentProps['mermaidLightTheme'];
     navigationKey?: string;
     activeHeadingId?: string;
     tocLabel?: string;
@@ -45,6 +57,7 @@ function renderStructuredContent({
     structuredPage,
     structuredPageContent: StructuredPageContent,
     pathname = article.id,
+    loadGallery,
     onNavigate,
 }: ArticlePageProps) {
     if (!structuredPage) return null;
@@ -59,8 +72,44 @@ function renderStructuredContent({
             page={structuredPage}
             articleId={article.id}
             pathname={pathname}
+            loadGallery={article.galleryEnabled === false ? undefined : loadGallery}
             onLinkClick={onNavigate}
         />
+    );
+}
+
+function mobileNavigation(
+    {navigation, navigationKey, article, activeHeadingId}: ArticlePageProps,
+    label: string,
+    outlineLabel: string,
+    showOutline: boolean,
+) {
+    if (!navigation.items.length) return undefined;
+
+    const section =
+        showOutline && article.headings.length > 1
+            ? (article.headings.find(({id}) => id === activeHeadingId) ?? article.headings[0])?.text
+            : undefined;
+
+    return {label, pageKey: navigationKey ?? article.id, section, outlineLabel};
+}
+
+function useHeadingAction(
+    article: ArticlePageProps['article'],
+    mobile: ReturnType<typeof mobileNavigation>,
+    action?: ReactNode,
+) {
+    const menu = useContext(DocumentMenuContext);
+    const enabled = Boolean(menu && !mobile?.section && article.headingHtml);
+    const {components: controls} = useStandardFeatures();
+
+    if (!enabled || !controls) return action;
+
+    return (
+        <>
+            {action}
+            <controls.ShareButton className="dc-doc-page__share-button" title={article.title} />
+        </>
     );
 }
 
@@ -68,6 +117,7 @@ export function ArticlePage(props: ArticlePageProps) {
     const {
         article,
         navigation,
+        feedback = <StandardFeedback />,
         structuredPage,
         stageLabel: StageLabel,
         hash,
@@ -85,6 +135,8 @@ export function ArticlePage(props: ArticlePageProps) {
     const localSettings = useReadingLayout(false);
     const [settings, setSettings] = headerSettings ?? localSettings;
 
+    const mobile = mobileNavigation(props, tocLabel, miniTocLabel, settings.showMiniToc);
+    const headingAction = useHeadingAction(article, mobile, props.headingAction);
     const structuredContent = renderStructuredContent(props);
     const contentOwnsMain = structuredPage?.kind === 'constructor';
 
@@ -98,10 +150,15 @@ export function ArticlePage(props: ArticlePageProps) {
             contentId="article-content"
             contentOwnsMain={contentOwnsMain}
             wide={settings.wide}
+            mobileNavigation={mobile}
             beforeArticle={
                 <>
-                    {navigation.breadcrumbs && (
-                        <nav aria-label={lang === 'ru' ? 'Хлебные крошки' : 'Breadcrumbs'}>
+                    {props.beforeArticle}
+                    {navigation.breadcrumbs && navigation.breadcrumbs.length > 0 && (
+                        <nav
+                            className="dc-doc-page__breadcrumbs"
+                            aria-label={lang === 'ru' ? 'Хлебные крошки' : 'Breadcrumbs'}
+                        >
                             <Breadcrumbs>
                                 {navigation.breadcrumbs.map(({name, url}, index) => (
                                     <Breadcrumbs.Item
@@ -149,7 +206,9 @@ export function ArticlePage(props: ArticlePageProps) {
                             }
                         }}
                     />
-                    <StandardPdfControl position="toc" />
+                    <div className="dc-doc-page__toc-footer">
+                        <StandardPdfControl position="toc" />
+                    </div>
                 </>
             }
             afterArticle={
@@ -176,16 +235,24 @@ export function ArticlePage(props: ArticlePageProps) {
             <Article
                 contentOwnsMain={contentOwnsMain}
                 aria-label={article.title}
-                className={`text-size_${settings.textSize}`}
+                className={`dc-doc-page__content text-size_${settings.textSize}`}
             >
-                {article.stage && StageLabel && <StageLabel stage={article.stage} />}
+                {article.stage && StageLabel && (
+                    <span className="dc-doc-page__stage">
+                        <StageLabel stage={article.stage} />
+                    </span>
+                )}
                 {structuredContent ?? (
                     <ArticleContent
                         html={article.html}
                         headingHtml={article.headingHtml}
+                        headingAction={headingAction}
+                        articleByline={props.articleByline}
+                        updatedAt={article.updatedAt}
                         textSize={settings.textSize}
                         galleryEnabled={article.galleryEnabled}
                         loadGallery={loadGallery}
+                        mermaidLightTheme={props.mermaidLightTheme}
                         articleId={article.id}
                         hash={hash}
                         navigationKey={navigationKey}
@@ -193,8 +260,8 @@ export function ArticlePage(props: ArticlePageProps) {
                         onContentMount={props.onContentMount}
                     />
                 )}
-                <ArticleTags tags={article.metadata.tags} />
-                <StandardFeedback />
+                <ArticleTags tags={article.metadata.tags} getTagLink={props.getTagLink} />
+                {feedback}
             </Article>
         </DocumentPage>
     );

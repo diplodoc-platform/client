@@ -6,7 +6,7 @@ interface Logo {
     alt?: string;
 }
 
-export type SiteLogo = (Logo | {light: Logo; dark: Logo}) & {url?: string};
+export type SiteLogo = (Logo | {light: Logo; dark: Logo}) & {url?: string; urlTitle?: string};
 
 export interface Link {
     type: 'link';
@@ -67,11 +67,16 @@ function isImage(logo: Record<string, unknown>) {
 
 function isLogo(value: unknown) {
     const simple = (logo: unknown) => hasOnly(logo, 'icon', 'text', 'alt') && isImage(logo);
-    if (!hasOnly(value, 'icon', 'text', 'alt', 'url', 'light', 'dark')) return false;
+    if (!hasOnly(value, 'icon', 'text', 'alt', 'url', 'urlTitle', 'light', 'dark')) return false;
+    if (!optionalString(value.urlTitle)) return false;
     if (value.url !== undefined && !isWebUrl(value.url)) return false;
 
     if ('light' in value || 'dark' in value) {
-        return hasOnly(value, 'url', 'light', 'dark') && simple(value.light) && simple(value.dark);
+        return (
+            hasOnly(value, 'url', 'urlTitle', 'light', 'dark') &&
+            simple(value.light) &&
+            simple(value.dark)
+        );
     }
 
     return isImage(value);

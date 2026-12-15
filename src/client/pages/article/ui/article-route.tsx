@@ -1,8 +1,9 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback} from 'react';
 
-import {readHashId} from '@/client/entities/article';
 import {type PageRouting, usePage} from '@/client/entities/page';
 import {useLocation, useNavigate} from '@/client/shared/libs/router';
+
+import {useActiveHeading} from '@/client/widgets/mini-toc';
 
 import type {ArticlePageData} from '../model/types';
 import {ArticlePage, type ArticlePageProps} from './article-page';
@@ -18,7 +19,13 @@ export interface ArticleRouteProps<Request> {
     showLayoutSettings?: boolean;
     structuredPageContent?: ArticlePageProps['structuredPageContent'];
     loadGallery?: ArticlePageProps['loadGallery'];
+    mermaidLightTheme?: ArticlePageProps['mermaidLightTheme'];
     stageLabel?: ArticlePageProps['stageLabel'];
+    beforeArticle?: ArticlePageProps['beforeArticle'];
+    getTagLink?: ArticlePageProps['getTagLink'];
+    headingAction?: ArticlePageProps['headingAction'];
+    articleByline?: ArticlePageProps['articleByline'];
+    feedback?: ArticlePageProps['feedback'];
     /** Lets the host apply its browser-only interactions to the committed article. */
     onContentMount?: (container: HTMLElement, page: ArticlePageData, search: string) => void;
 }
@@ -35,37 +42,7 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
         },
         [onContentMount, page, location.search],
     );
-    const [activeHeadingId, setActiveHeadingId] = useState<string>();
-
-    useEffect(() => {
-        const headings = page.article.headings.flatMap(({id}) => {
-            const heading = document.getElementById(id);
-            return heading ? [heading] : [];
-        });
-
-        if (!headings.length) {
-            setActiveHeadingId(readHashId(location.hash));
-            return undefined;
-        }
-
-        function updateHeading() {
-            const first = headings[0];
-            let current = first;
-            for (const heading of headings) {
-                if (heading.getBoundingClientRect().top > 1) break;
-                current = heading;
-            }
-            setActiveHeadingId(current?.id);
-        }
-
-        updateHeading();
-        window.addEventListener('scroll', updateHeading, {passive: true});
-        window.addEventListener('resize', updateHeading);
-        return () => {
-            window.removeEventListener('scroll', updateHeading);
-            window.removeEventListener('resize', updateHeading);
-        };
-    }, [location.hash, page.article]);
+    const activeHeadingId = useActiveHeading(page.article.headings, location.hash);
 
     const onNavigate: NonNullable<ArticlePageProps['onNavigate']> = (_href, event, anchor) => {
         if (
@@ -120,7 +97,13 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
             miniTocLabel={miniTocLabel}
             showLayoutSettings={props.showLayoutSettings}
             loadGallery={props.loadGallery}
+            mermaidLightTheme={props.mermaidLightTheme}
             stageLabel={props.stageLabel}
+            beforeArticle={props.beforeArticle}
+            getTagLink={props.getTagLink}
+            headingAction={props.headingAction}
+            articleByline={props.articleByline}
+            feedback={props.feedback}
             onContentMount={onContentMount && mountContent}
         />
     );

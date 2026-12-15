@@ -7,3 +7,13 @@ body {
     min-height: 100%;
     margin: 0;
 }
+
+html[data-client-renderer='new-cli'] .dc-doc-layout .dc-toc {
+    padding-block-start: 30px;
+}
+
+@media screen and (min-width: 1024px) {
+    html[data-client-renderer='new-cli'] .dc-doc-layout {
+        --document-toolbar-height: 52px;
+    }
+}

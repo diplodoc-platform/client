@@ -1,6 +1,7 @@
-import {type ComponentType, lazy} from 'react';
+import {type ComponentType, lazy, useRef} from 'react';
 
 import {articleContentAttributes} from '@/client/entities/article/lib/article-content-attributes';
+import {useArticleGallery} from '@/client/entities/article/ui/use-article-gallery';
 import {useIsSSR} from '@/client/shared/hooks';
 
 import type {StructuredPageContentProps} from '../model/structured-page';
@@ -44,25 +45,38 @@ export function StructuredPageContent({
     articleId,
     pathname,
     onLinkClick,
+    loadGallery,
 }: StructuredPageContentProps) {
+    const container = useRef<HTMLDivElement>(null);
+    const {gallery, galleryClassName} = useArticleGallery(
+        container,
+        articleId,
+        page,
+        page.kind === 'constructor' ? loadGallery : undefined,
+    );
     const isServer = useIsSSR();
     const LeadingContent = leading.Component;
     const ConstructorContent = constructorPage.Component;
 
     return (
-        <div
-            {...articleContentAttributes({
-                articleId,
-                ready: !isServer,
-                onLinkClick,
-                kind: page.kind,
-            })}
-        >
-            {page.kind === 'leading' ? (
-                <LeadingContent data={page.data} pathname={pathname} />
-            ) : (
-                <ConstructorContent data={page.data} pathname={pathname} isServer={isServer} />
-            )}
-        </div>
+        <>
+            <div
+                ref={container}
+                className={galleryClassName}
+                {...articleContentAttributes({
+                    articleId,
+                    ready: !isServer,
+                    onLinkClick,
+                    kind: page.kind,
+                })}
+            >
+                {page.kind === 'leading' ? (
+                    <LeadingContent data={page.data} pathname={pathname} />
+                ) : (
+                    <ConstructorContent data={page.data} pathname={pathname} isServer={isServer} />
+                )}
+            </div>
+            {gallery}
+        </>
     );
 }

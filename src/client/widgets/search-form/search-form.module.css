@@ -5,7 +5,7 @@
     inline-size: 100%;
     max-inline-size: 1440px;
     margin-inline: auto;
-    padding: 16px 24px 0;
+    padding: var(--header-search-padding, 16px 24px 0);
 }
 
 .input {

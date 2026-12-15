@@ -1,6 +1,6 @@
 import type {BlockType, SubBlockType} from '@gravity-ui/page-constructor';
 
-import type {ArticleLinkHandler} from '@/client/entities/article';
+import type {ArticleGalleryLoader, ArticleLinkHandler} from '@/client/entities/article';
 
 interface LeadingLink {
     title: string;
@@ -32,6 +32,7 @@ export interface StructuredPageContentProps {
     articleId: string;
     pathname: string;
     onLinkClick?: ArticleLinkHandler;
+    loadGallery?: ArticleGalleryLoader;
 }
 
 // Keep the data adapter usable by Node and by hosts without optional rendering peers.

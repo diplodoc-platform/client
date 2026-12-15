@@ -4,17 +4,33 @@ import {useLang} from '@/client/shared/uikit';
 
 import styles from './search-form.module.css';
 
-export function SearchForm({href}: {readonly href: string}) {
+export function SearchForm({
+    href,
+    queryName = 'query',
+    placeholder,
+}: {
+    readonly href: string;
+    readonly queryName?: string;
+    readonly placeholder?: string;
+}) {
     const {lang} = useLang();
+    // A native GET replaces the action query. Retain the host's public search scope.
+    const [path] = href.split('#', 1);
+    const params = new URLSearchParams(path.split('?').slice(1).join('?'));
+    params.delete(queryName);
+
     const label = lang === 'ru' ? 'Поиск по документации' : 'Search documentation';
 
     return (
         <form action={href} method="get" className={styles.form} role="search" aria-label={label}>
+            {Array.from(params, ([name, value], index) => (
+                <input key={index} type="hidden" name={name} value={value} />
+            ))}
             <TextInput
                 className={styles.input}
-                name="query"
+                name={queryName}
                 type="search"
-                placeholder={label}
+                placeholder={placeholder ?? label}
                 controlProps={{'aria-label': label, required: true}}
             />
             <Button type="submit" view="normal">

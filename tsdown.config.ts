@@ -1,3 +1,5 @@
+import {basename} from 'node:path';
+
 import {defineConfig} from 'tsdown';
 
 export default defineConfig({
@@ -23,11 +25,29 @@ export default defineConfig({
         tsconfig: 'tsconfig.lib.json',
     },
     deps: {
+        // The icons package wraps CJS defaults. Compile only imported ESM icons for both formats.
+        alwaysBundle: [/^@gravity-ui\/icons\//u],
+        onlyBundle: ['@gravity-ui/icons'],
         // Static-only dependencies are already bundled in dist/server/renderer.cjs.
         neverBundle: ['@diplodoc/page-constructor-extension/react', 'parse5', /^node:/, /\.css$/],
         dts: {
             neverBundle: [],
         },
+    },
+    // Shared checkouts must not expose their absolute dependency paths in source maps.
+    inputOptions: {resolve: {symlinks: false}},
+    outputOptions(options) {
+        const pattern = options.entryFileNames;
+        if (typeof pattern !== 'string') return options;
+
+        // Unbundle preserves node_modules directories, which npm pack omits.
+        return {
+            ...options,
+            entryFileNames: ({name}) =>
+                name.includes('@gravity-ui/icons/')
+                    ? pattern.replace('[name]', `_icons/${basename(name)}`)
+                    : pattern,
+        };
     },
     copy: {
         from: 'src/**/*.css',

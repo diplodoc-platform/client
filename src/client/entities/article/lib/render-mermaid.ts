@@ -2,6 +2,8 @@ import '@diplodoc/mermaid-extension/styles/zoom.css';
 
 import type {useMermaid} from '@diplodoc/mermaid-extension/react';
 
+export type MermaidLightTheme = 'neutral' | 'default';
+
 type MermaidArguments = Parameters<ReturnType<typeof useMermaid>>;
 
 interface MermaidRuntime {
@@ -37,6 +39,7 @@ export async function renderMermaid(
     dark: boolean,
     nonce: string | undefined,
     signal: AbortSignal,
+    lightTheme: MermaidLightTheme = 'neutral',
 ) {
     if (signal.aborted) return;
 
@@ -49,7 +52,7 @@ export async function renderMermaid(
             try {
                 if (!signal.aborted) {
                     runtime.initialize({
-                        ...(dark && {theme: 'dark'}),
+                        theme: dark ? 'dark' : lightTheme,
                         zoom: {bindKeys: true, showMenu: true, inlineStyle: false},
                     });
                     await runtime.run({nodes, nonce, signal});

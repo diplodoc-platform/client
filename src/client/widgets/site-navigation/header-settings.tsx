@@ -14,26 +14,30 @@ export function HeaderSettings({showLayout}: {readonly showLayout: boolean}) {
     if (!components || !layout) return null;
 
     const [{textSize, wide, showMiniToc}, change] = layout;
-    const {SettingsControl, TextSizes, Theme} = components;
+    const {SettingsControl, ControlsLayout, ControlSizes, TextSizes, Theme} = components;
     const canSwitch = theme?.options.includes('light') && theme.options.includes('dark');
     const selectedSize = Object.values(TextSizes).find((value) => value === textSize);
 
     return (
-        <SettingsControl
-            textSize={selectedSize}
-            onChangeTextSize={(size) => change((current) => ({...current, textSize: size}))}
-            theme={resolved === 'dark' || resolved === 'dark-hc' ? Theme.Dark : Theme.Light}
-            onChangeTheme={canSwitch ? theme?.onChange : undefined}
-            wideFormat={wide}
-            onChangeWideFormat={
-                showLayout ? (value) => change((current) => ({...current, wide: value})) : undefined
-            }
-            showMiniToc={showMiniToc}
-            onChangeShowMiniToc={
-                showLayout
-                    ? (value) => change((current) => ({...current, showMiniToc: value}))
-                    : undefined
-            }
-        />
+        <ControlsLayout controlSize={ControlSizes.L}>
+            <SettingsControl
+                textSize={selectedSize}
+                onChangeTextSize={(size) => change((current) => ({...current, textSize: size}))}
+                theme={resolved === 'dark' || resolved === 'dark-hc' ? Theme.Dark : Theme.Light}
+                onChangeTheme={canSwitch ? theme?.onChange : undefined}
+                wideFormat={wide}
+                onChangeWideFormat={
+                    showLayout
+                        ? (value) => change((current) => ({...current, wide: value}))
+                        : undefined
+                }
+                showMiniToc={showMiniToc}
+                onChangeShowMiniToc={
+                    showLayout
+                        ? (value) => change((current) => ({...current, showMiniToc: value}))
+                        : undefined
+                }
+            />
+        </ControlsLayout>
     );
 }

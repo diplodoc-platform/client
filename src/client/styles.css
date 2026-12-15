@@ -1,3 +1,5 @@
+@import './pages/article/ui/constructor-content.css';
+
 .diplodoc-app {
     min-height: 100%;
 }
@@ -42,5 +44,37 @@
     html[data-pdf-page='true'] .pdf-page-wrapper + .pdf-page-wrapper,
     html[data-pdf-page='true'] .pdf-ending-pages {
         break-before: page;
+    }
+}
+
+/* Reading mode belongs to the document, without requesting browser fullscreen. */
+.dc-reader-tools {
+    display: none;
+}
+
+@media screen and (min-width: 1024px) {
+    .dc-reader-tools:has(+ .dc-doc-layout) {
+        display: block;
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        block-size: 0;
+        inline-size: 100%;
+        max-inline-size: var(--document-tools-max-width, var(--document-max-width, 1440px));
+        margin-inline: auto;
+    }
+
+    .dc-reader-tools > * {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-end: 28px;
+    }
+
+    .dc-reader-tools:has(+ .dc-doc-layout .dc-mini-toc:not(.dc-mini-toc_single)) > * {
+        inset-inline-end: calc(var(--document-aside-width, 224px) - 21px);
+    }
+
+    .diplodoc-app__content:has(> [data-reading-mode='true']) > [data-site-navigation] {
+        display: none;
     }
 }

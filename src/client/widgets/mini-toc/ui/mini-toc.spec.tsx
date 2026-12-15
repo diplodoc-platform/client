@@ -26,9 +26,25 @@ describe('MiniToc', () => {
         expect(links.map((link) => link.getAttribute('href'))).toEqual(
             items.map((item) => item.href),
         );
+        expect(links[1]?.closest('ul')).toHaveClass('dc-mini-toc__bottom');
         expect(links[1]).toHaveAttribute('aria-current', 'location');
         expect(links[0]).not.toHaveAttribute('aria-current');
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    it('scrolls a newly active section into the list without moving the page', () => {
+        const view = render(
+            <MiniToc ariaLabel="На этой странице" items={items} activeItemId="overview" />,
+        );
+        const list = screen.getByRole('list');
+        const link = screen.getByRole('link', {name: 'Ссылки'});
+        Object.defineProperty(list, 'clientHeight', {value: 60});
+        list.getBoundingClientRect = () => new DOMRect(0, 100, 200, 60);
+        link.getBoundingClientRect = () => new DOMRect(0, 190, 200, 30);
+
+        view.rerender(<MiniToc ariaLabel="На этой странице" items={items} activeItemId="links" />);
+        expect(list.scrollTop).toBe(75);
+        expect(window.scrollY).toBe(0);
     });
 
     it('passes links and the original event to host navigation', () => {

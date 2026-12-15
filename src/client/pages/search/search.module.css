@@ -2,7 +2,18 @@
     max-inline-size: 800px;
     box-sizing: border-box;
     margin-inline: auto;
-    padding: 32px 16px;
+    padding: 60px 20px;
+}
+
+/* The search field leads the visual layout. Keep a heading for screen readers. */
+.search > h1 {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
 }
 
 .search :global(.Suggest__Item__Marker) {

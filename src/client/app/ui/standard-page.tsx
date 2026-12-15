@@ -1,8 +1,10 @@
-import {type ComponentType, useContext} from 'react';
+import {type ComponentType, type ReactNode, useContext, useState} from 'react';
 import {useTheme} from '@gravity-ui/uikit';
 
 import {loadArticleGallery} from '@/client/entities/article/lib/gallery-runtime';
 import {ArticleRoute, type ArticleRouteProps} from '@/client/pages/article';
+import {ReadingSettings} from '@/client/pages/article/ui/reading-settings';
+import {type DocumentMenu, DocumentMenuContext} from '@/client/shared/document-menu';
 import {StructuredPageContent} from '@/client/pages/article/ui/structured-page-content';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
@@ -44,50 +46,198 @@ export function StandardArticleRoute<Request>(props: Readonly<StandardArticleRou
 export interface StandardPageProps<Request> extends StandardArticleRouteProps<Request> {
     /** A GET endpoint that accepts the search term in the query parameter. */
     searchHref?: string;
+    /** The GET parameter understood by the host search endpoint. Defaults to query. */
+    searchQueryName?: string;
+    /** Compact prompt for a host search form. The accessible name is unchanged. */
+    searchPlaceholder?: string;
+    /** Use the compact site menu for a document without a visible section list. */
+    combineMobileMenus?: boolean;
     search?: SearchOptions;
     /** Initializes content extensions shipped by this host after hydration. */
     contentRuntime?: ComponentType<{theme: string}>;
     /** Public navigation data, separate from the individual article's table of contents. */
     navigation?: StandardNavigation;
+    /** Host controls beside the reader settings, outside the collapsible site menu. */
+    headerControls?: ReactNode;
+    /** Actions for the current documentation project, next to its logo. */
+    projectActions?: ReactNode;
+    /** Initial reading width when the host does not supply a settings provider. */
+    initialWide?: boolean;
+    /** Place the host's document actions beside the article or inside the header. */
+    readerActionsPosition?: 'header' | 'aside';
+    /** Place inline reading settings in a host menu instead of the header. */
+    renderReadingSettings?: (settings: ReactNode) => ReactNode;
+    /** Supply controls which share the document's reading mode. */
+    renderReaderActions?: (mode: ReadingModeProps) => ReactNode;
+    /** Language selection follows the reading controls into the compact menu. */
+    languageControl?: ReactNode;
     features?: StandardFeatures;
+}
+
+interface ReadingModeProps {
+    fullScreen: boolean;
+    onChangeFullScreen: (value: boolean) => void;
+}
+
+function ReadingMode({fullScreen, onChangeFullScreen}: ReadingModeProps) {
+    const components = useComponents();
+    if (!components) return null;
+
+    const {FullScreenControl, ControlsLayout, ControlSizes} = components;
+
+    return (
+        <div className="dc-reader-tools" data-reading-mode={fullScreen}>
+            <div className="dc-controls">
+                <ControlsLayout controlSize={ControlSizes.M} isVerticalView>
+                    <FullScreenControl value={fullScreen} onChange={onChangeFullScreen} />
+                </ControlsLayout>
+            </div>
+        </div>
+    );
+}
+
+function readerActions(
+    controls: ReactNode,
+    render: StandardPageProps<unknown>['renderReaderActions'],
+    position: StandardPageProps<unknown>['readerActionsPosition'],
+    mode: ReadingModeProps,
+    showLayout: boolean,
+) {
+    const actions = showLayout && render?.(mode);
+    if (!actions) return {header: controls, showReaderButton: true};
+
+    if (position === 'aside') {
+        return {
+            header: controls,
+            toolbar: (
+                <div className="dc-reader-tools" data-reading-mode={mode.fullScreen}>
+                    {actions}
+                </div>
+            ),
+        };
+    }
+
+    // Reading mode hides the header. Keep an exit button in the document.
+    return {
+        header: (
+            <>
+                {controls}
+                {actions}
+            </>
+        ),
+        showReaderButton: mode.fullScreen,
+    };
+}
+
+function renderSearch(
+    search?: SearchOptions,
+    href?: string,
+    queryName?: string,
+    placeholder?: string,
+) {
+    if (search) return <LocalSearchSuggest search={search} />;
+    return href && <SearchForm href={href} queryName={queryName} placeholder={placeholder} />;
+}
+
+function hasHeader(navigation?: StandardNavigation, controls?: ReactNode, language?: ReactNode) {
+    return Boolean(navigation?.header || navigation?.logo || controls || language);
+}
+
+function renderHeaderControls(
+    header: ReactNode,
+    settings: ReactNode,
+    renderSettings?: (settings: ReactNode) => ReactNode,
+) {
+    if (!settings) return header;
+
+    return (
+        <>
+            {header}
+            {renderSettings ? renderSettings(settings) : settings}
+        </>
+    );
 }
 
 export function StandardPage<Request>({
     contentRuntime: ContentRuntime,
     searchHref,
+    searchQueryName,
+    searchPlaceholder,
+    renderReadingSettings,
+    combineMobileMenus,
     search,
     navigation,
+    headerControls,
+    projectActions,
+    readerActionsPosition,
+    initialWide,
+    renderReaderActions,
+    languageControl,
     features,
     ...route
 }: Readonly<StandardPageProps<Request>>) {
     const theme = useTheme();
     const headerSettings = useContext(HeaderSettingsContext);
-    const localSettings = useReadingLayout(true);
-    const searchControl = search ? (
-        <LocalSearchSuggest search={search} />
-    ) : (
-        searchHref && <SearchForm href={searchHref} />
+    const localSettings = useReadingLayout(Boolean(initialWide));
+    const [menu, setMenu] = useState<DocumentMenu | null>(null);
+    const [fullScreen, onChangeFullScreen] = useState(false);
+    const mode = {fullScreen, onChangeFullScreen};
+    const controls = navigation && hasHeaderControls(navigation);
+    const inlineSettings =
+        !controls && [headerControls, languageControl, renderReadingSettings].some(Boolean);
+    const [settings, change] = headerSettings ?? localSettings;
+    const showLayout = route.showLayoutSettings ?? true;
+    const searchControl = renderSearch(search, searchHref, searchQueryName, searchPlaceholder);
+    const {header, toolbar, showReaderButton} = readerActions(
+        headerControls,
+        renderReaderActions,
+        readerActionsPosition,
+        mode,
+        showLayout,
     );
+    const showHeader = inlineSettings || hasHeader(navigation, header, languageControl);
+    const readingSettings = (
+        <ReadingSettings
+            compact
+            value={settings}
+            onChange={change}
+            hasHeadings
+            showLayoutSettings={showLayout}
+        />
+    );
+
     const content = (
-        <StandardFeaturesProvider features={features}>
+        <StandardFeaturesProvider features={features} mobileMenu={Boolean(menu)}>
             <App className={navigation && 'App'}>
-                {navigation?.header || navigation?.logo ? (
+                {showHeader ? (
                     <SiteNavigation
-                        navigation={navigation}
+                        navigation={navigation ?? {}}
+                        projectActions={projectActions}
+                        registerMenu={combineMobileMenus ? setMenu : undefined}
+                        headerControls={renderHeaderControls(
+                            header,
+                            inlineSettings && readingSettings,
+                            renderReadingSettings,
+                        )}
+                        languageControl={languageControl}
                         search={searchControl}
-                        showLayout={route.showLayoutSettings ?? true}
+                        showLayout={showLayout}
                     />
                 ) : (
                     searchControl
                 )}
-                <StandardArticleRoute {...route} />
+                {toolbar}
+                {showHeader && showLayout && showReaderButton && <ReadingMode {...mode} />}
+                <DocumentMenuContext.Provider value={menu}>
+                    <StandardArticleRoute {...route} />
+                </DocumentMenuContext.Provider>
                 {navigation?.footer && <SiteFooter footer={navigation.footer} />}
                 {ContentRuntime && <ContentRuntime theme={theme} />}
             </App>
         </StandardFeaturesProvider>
     );
 
-    if (headerSettings || !navigation || !hasHeaderControls(navigation)) return content;
+    if (headerSettings || (!controls && !inlineSettings)) return content;
 
     return (
         <HeaderSettingsContext.Provider value={localSettings}>

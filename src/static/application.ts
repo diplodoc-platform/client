@@ -1,3 +1,5 @@
+import {createElement} from 'react';
+import {StaticLanguageControl} from './language-control';
 import type {ArticlePageData} from '../client/ui';
 import type {StaticDocumentOptions} from './types';
 
@@ -28,6 +30,7 @@ export const bootstrap: ApplicationBootstrap = (context) => {
     const {
         search,
         searchPage,
+        langs,
         navigation,
         pageConstructor,
         features,
@@ -60,6 +63,14 @@ export const bootstrap: ApplicationBootstrap = (context) => {
             features,
             navigation,
             search,
+            languageControl:
+                !pdfPage && langs && langs.length > 1
+                    ? createElement(StaticLanguageControl, {
+                          langs,
+                          lang: options.lang,
+                          routing: staticRouting,
+                      })
+                    : undefined,
             searchHref: search?.link,
             theme: staticReadingTheme,
             document,
