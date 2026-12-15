@@ -4,6 +4,7 @@ import Bars from '@gravity-ui/icons/Bars';
 import ChevronDown from '@gravity-ui/icons/ChevronDown';
 import Magnifier from '@gravity-ui/icons/Magnifier';
 import Xmark from '@gravity-ui/icons/Xmark';
+import {Button} from '@gravity-ui/uikit';
 
 import type {DocumentMenu} from '@/client/shared/document-menu';
 import {useComponents} from '@/client/shared/hooks/use-components';
@@ -12,7 +13,6 @@ import {useLang, useThemeValue} from '@/client/shared/uikit';
 import {HeaderSettings} from './header-settings';
 import {
     type Item,
-    type Link,
     type NavigationFooter,
     type SiteLogo,
     type StandardNavigation,
@@ -42,21 +42,38 @@ function Logo({logo}: {readonly logo: SiteLogo}) {
     );
 }
 
-function HeaderLink({item}: {readonly item: Link}) {
+function HeaderLink({item}: {readonly item: Extract<Item, {url: string}>}) {
+    const props = {
+        href: item.url,
+        target: item.target,
+        title: item.urlTitle,
+        rel: item.target === '_blank' ? 'noopener noreferrer' : undefined,
+    };
+    const icon = item.icon && <img className={styles.icon} src={item.icon} alt="" />;
+
+    if (item.type === 'button') {
+        return (
+            <Button
+                {...props}
+                size="l"
+                view={item.theme === 'monochrome' ? 'contrast' : item.theme}
+            >
+                {icon}
+                {item.text}
+            </Button>
+        );
+    }
+
     return (
-        <a
-            href={item.url}
-            target={item.target}
-            title={item.urlTitle}
-            rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
-        >
+        <a {...props}>
+            {icon}
             {item.text}
         </a>
     );
 }
 
 function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
-    if (item.type === 'link') return <HeaderLink item={item} />;
+    if (item.type !== 'dropdown') return <HeaderLink item={item} />;
 
     return (
         <details className={styles.dropdown}>
@@ -99,7 +116,10 @@ function menuOptions(navigation: StandardNavigation, hasExtraItems: boolean) {
         settingsIndex >= 0 &&
         rightItems.findIndex((item) => item.type === 'search') > settingsIndex;
 
-    return {controls, showMenu, trailingSearch};
+    const beforeControls = settingsIndex < 0 ? rightItems : rightItems.slice(0, settingsIndex);
+    const afterControls = settingsIndex < 0 ? [] : rightItems.slice(settingsIndex + 1);
+
+    return {controls, showMenu, trailingSearch, beforeControls, afterControls};
 }
 
 // Keep the same search input and settings mounted across both viewport sizes.
@@ -113,7 +133,7 @@ export function SiteNavigation({
     showLayout,
 }: Readonly<NavigationProps>) {
     const {logo, header} = navigation;
-    const {leftItems = [], rightItems = []} = header ?? {};
+    const {leftItems = []} = header ?? {};
     const {lang} = useLang();
     const menuId = useId();
     const searchId = useId();
@@ -123,7 +143,7 @@ export function SiteNavigation({
     const input = useRef<HTMLDivElement>(null);
     const searchToggle = useRef<HTMLButtonElement>(null);
     const [panel, setPanel] = useState<'menu' | 'search'>();
-    const {controls, showMenu, trailingSearch} = menuOptions(
+    const {controls, showMenu, trailingSearch, beforeControls, afterControls} = menuOptions(
         navigation,
         Boolean(registerMenu || languageControl),
     );
@@ -220,12 +240,15 @@ export function SiteNavigation({
             <div className={styles.menu} id={menuId} ref={menu} data-open={panel === 'menu'}>
                 {registerMenu && <div ref={documents} className={styles.documents} />}
                 <div className={styles.left}>{items(leftItems)}</div>
-                <div className={styles.right}>{items(rightItems)}</div>
+                <div className={styles.right}>{items(beforeControls)}</div>
                 {(controls || languageControl) && (
                     <div className={styles.settings}>
                         {controls && <HeaderSettings showLayout={showLayout} />}
                         {languageControl}
                     </div>
+                )}
+                {afterControls.some((item) => 'text' in item) && (
+                    <div className={styles.right}>{items(afterControls)}</div>
                 )}
             </div>
             <div data-site-actions="" className={styles.actions}>

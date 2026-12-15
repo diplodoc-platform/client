@@ -28,16 +28,24 @@
     padding-inline: 24px;
 }
 
-.navigation a,
+.navigation a:not(:global(.g-button)),
 .navigation summary {
     color: var(--g-color-text-primary);
     text-decoration: none;
     cursor: pointer;
 }
 
-.navigation a:hover,
+.navigation a:not(:global(.g-button)):hover,
 .navigation summary:hover {
     color: var(--g-color-text-link);
+}
+
+.icon {
+    inline-size: 16px;
+    block-size: 16px;
+    object-fit: contain;
+    margin-inline-end: 6px;
+    vertical-align: middle;
 }
 
 .logo {
@@ -103,6 +111,10 @@
 
 .right {
     order: 2;
+}
+
+.settings + .right {
+    order: 5;
 }
 
 .actions {
@@ -220,6 +232,18 @@
 .focusSearch svg {
     width: 20px;
     height: 20px;
+}
+
+/* Leave space for header actions before switching to the mobile menu. */
+@media (min-width: 901px) and (max-width: 1199px) {
+    .navigation:has(.right > :global(.g-button)) {
+        padding-inline: 16px;
+    }
+
+    .navigation:has(.right > :global(.g-button)) :is(.left, .right) {
+        gap: 12px;
+        margin-inline-start: 12px;
+    }
 }
 
 @media (max-width: 900px) {
