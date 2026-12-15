@@ -1,3 +1,5 @@
+import type {Ref} from 'react';
+
 import {Button, TextInput} from '@gravity-ui/uikit';
 
 import {useLang} from '@/client/shared/uikit';
@@ -5,11 +7,15 @@ import {useLang} from '@/client/shared/uikit';
 import styles from './search-form.module.css';
 
 export function SearchForm({
+    inputRef,
     href,
+    defaultQuery,
     queryName = 'query',
     placeholder,
 }: {
+    readonly inputRef?: Ref<HTMLInputElement>;
     readonly href: string;
+    readonly defaultQuery?: string;
     readonly queryName?: string;
     readonly placeholder?: string;
 }) {
@@ -27,7 +33,9 @@ export function SearchForm({
                 <input key={index} type="hidden" name={name} value={value} />
             ))}
             <TextInput
+                controlRef={inputRef}
                 className={styles.input}
+                defaultValue={defaultQuery}
                 name={queryName}
                 type="search"
                 placeholder={placeholder ?? label}

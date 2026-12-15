@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 
 import {readSearchParams, searchLink} from '@/client/entities/local-search/params';
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
@@ -13,8 +13,11 @@ import styles from './search.module.css';
 const itemsPerPage = 10;
 
 export function LocalSearchPage({search}: {readonly search: SearchOptions}) {
-    const components = useComponents();
+    const [failed, setFailed] = useState(false);
+    const onFailure = useCallback(() => setFailed(true), []);
+    const components = useComponents(true, onFailure);
     const {lang} = useLang();
+    const {query} = readSearchParams(useLocation().search);
 
     return (
         <main className={styles.search} data-search-ready={components ? 'true' : undefined}>
@@ -22,7 +25,16 @@ export function LocalSearchPage({search}: {readonly search: SearchOptions}) {
             {components ? (
                 <Results search={search} components={components} />
             ) : (
-                <SearchForm href={search.link} />
+                <>
+                    <SearchForm href={search.link} defaultQuery={query} />
+                    {failed && (
+                        <p role="alert">
+                            {lang === 'ru'
+                                ? 'Не удалось загрузить поиск. Проверьте соединение и повторите запрос позже.'
+                                : 'Search failed to load. Check your connection and try again later.'}
+                        </p>
+                    )}
+                </>
             )}
         </main>
     );
