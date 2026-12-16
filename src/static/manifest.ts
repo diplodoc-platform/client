@@ -52,6 +52,7 @@ export function resolveStaticManifest(
 ): Manifest {
     const manifest = manifests[structuredPage?.kind ?? 'article'];
     const {styles = [], searchScript, pageConstructorScript, scripts = []} = resources;
+    const pageStyles = [...manifest.styles];
     const head = [...manifest.headScripts];
     const beforeClient: Manifest['bodyScripts'] = [];
     const afterClient: Manifest['bodyScripts'] = [];
@@ -59,7 +60,18 @@ export function resolveStaticManifest(
     if (searchScript) {
         head.unshift({src: searchScript});
     }
+
     if (pageConstructorScript) {
+        // Embedded blocks use the same CSS as a full Constructor page.
+        const loaded = new Set(pageStyles.map(({href}) => href));
+
+        for (const style of manifests.constructor.styles) {
+            if (!loaded.has(style.href)) {
+                loaded.add(style.href);
+                pageStyles.push(style);
+            }
+        }
+
         afterClient.push({src: pageConstructorScript, defer: true});
     }
 
@@ -79,9 +91,13 @@ export function resolveStaticManifest(
         });
     }
 
+    for (const href of styles) {
+        pageStyles.push({rel: 'stylesheet', href});
+    }
+
     return {
         ...manifest,
-        styles: [...manifest.styles, ...styles.map((href) => ({rel: 'stylesheet', href}))],
+        styles: pageStyles,
         headScripts: head,
         bodyScripts: [...beforeClient, ...manifest.bodyScripts, ...afterClient],
     };

@@ -31,6 +31,11 @@
     }
 }
 
+/* Keep positioned block backgrounds below the document navigation. */
+.dc-doc-page__main .yfm-page-constructor {
+    isolation: isolate;
+}
+
 /* Inline blocks already have the article gutters. Use Gravity's nested grid
    spacing and keep the last block's bottom padding above the next paragraph. */
 .dc-doc-page__main .yfm-page-constructor .pc-layout__content > .pc-Grid > .container-fluid {
