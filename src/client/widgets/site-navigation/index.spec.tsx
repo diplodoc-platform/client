@@ -140,7 +140,95 @@ describe('Site navigation', () => {
         expect(isStandardNavigation({footer: {view: 'clear', copyright: '2025'}})).toBe(true);
     });
 
+    it('renders grouped publication links, version labels and a light-only logo in dark mode', () => {
+        const site = {
+            logo: {light: {icon: 'docs.svg', type: 'link', url: '/docs', urlTitle: 'Home'}},
+            header: {
+                leftItems: [
+                    {type: 'link', href: 'start', text: 'Start'},
+                    {
+                        type: 'dropdown',
+                        text: 'More',
+                        when: 'version',
+                        items: [
+                            {
+                                type: 'column',
+                                items: [
+                                    {
+                                        type: 'section',
+                                        title: 'Services',
+                                        items: [{...link, target: '_blank'}],
+                                    },
+                                    {type: 'section', items: [{text: 'FAQ', href: 'faq'}]},
+                                ],
+                            },
+                        ],
+                    },
+                    {type: 'dropdown', text: 'Other', items: [{text: 'Help', url: 'help'}]},
+                ],
+                rightItems: [
+                    {type: 'label', theme: 'utility', text: 'v3', when: true},
+                    {type: 'button', text: 'Sign in', size: 'l', theme: 'action', url: '/login'},
+                ],
+            },
+        } as const satisfies StandardNavigation;
+
+        expect(isStandardNavigation(site)).toBe(true);
+        const {getByRole, getByText} = render(
+            <UIKitProvider lang="en" theme="dark">
+                <SiteNavigation navigation={site} showLayout />
+            </UIKitProvider>,
+        );
+
+        expect(getByRole('link', {name: 'Home'})).toHaveAttribute('href', '/docs');
+        expect(getByRole('img')).toHaveAttribute('src', 'docs.svg');
+        expect(getByRole('link', {name: 'Start'})).toHaveAttribute('href', 'start');
+        expect(getByText('v3')).toBeInTheDocument();
+        expect(getByRole('link', {name: 'Sign in'})).toHaveAttribute('href', '/login');
+
+        fireEvent.click(getByText('More'));
+        expect(getByText('Services')).toBeVisible();
+        expect(getByRole('link', {name: 'Relative'})).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(getByRole('link', {name: 'FAQ'})).toHaveAttribute('href', 'faq');
+        fireEvent.click(getByText('Other'));
+        expect(getByRole('link', {name: 'Help'})).toHaveAttribute('href', 'help');
+    });
+
     it.each([
+        {logo: {light: {icon: 'ok', url: 'file:///outside'}}},
+        {logo: {light: {icon: 'ok'}, dark: {icon: 'data:text/html,test'}}},
+        {header: {leftItems: [{...link, href: 'other'}]}},
+        {header: {rightItems: [{type: 'label', theme: 'unknown', text: 'v3'}]}},
+        {header: {leftItems: [{...link, type: 'button', size: 'unknown'}]}},
+        {
+            header: {
+                leftItems: [
+                    {
+                        type: 'dropdown',
+                        text: 'More',
+                        items: [{text: 'Bad', href: 'file:///outside'}],
+                    },
+                ],
+            },
+        },
+        {
+            header: {
+                leftItems: [
+                    {
+                        type: 'dropdown',
+                        text: 'More',
+                        items: [
+                            {
+                                type: 'column',
+                                items: [
+                                    {type: 'section', items: [{...link, url: 'data:text/html,x'}]},
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
         true,
         {},
         {footer: {}},
