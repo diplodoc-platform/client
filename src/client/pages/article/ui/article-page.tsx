@@ -1,4 +1,4 @@
-import {type ComponentType, type ReactNode, useContext} from 'react';
+import {type ComponentType, type ReactNode, createContext, useContext} from 'react';
 import {Breadcrumbs, Link} from '@gravity-ui/uikit';
 
 import {
@@ -20,7 +20,7 @@ import {
     StandardPdfControl,
     StandardTocHeader,
 } from '@/client/widgets/standard-features';
-import {Toc} from '@/client/widgets/toc';
+import {Toc, type TocItem} from '@/client/widgets/toc';
 
 import type {StructuredPageContentProps} from '../model/structured-page';
 import type {ArticlePageData} from '../model/types';
@@ -113,6 +113,30 @@ function useHeadingAction(
     );
 }
 
+export const ArticleTocContext = createContext<readonly TocItem[] | undefined>(undefined);
+
+function useArticleToc({navigation, beforeArticle}: ArticlePageProps, lang: string) {
+    const {items, overviewHref} = navigation;
+    const completeToc = useContext(ArticleTocContext);
+
+    if (overviewHref && !completeToc) {
+        return {
+            items,
+            overviewHref,
+            beforeArticle: (
+                <>
+                    {beforeArticle}
+                    <Link href={overviewHref}>
+                        {lang === 'ru' ? 'Полное оглавление' : 'Full table of contents'}
+                    </Link>
+                </>
+            ),
+        };
+    }
+
+    return {items: overviewHref && completeToc ? completeToc : items, beforeArticle};
+}
+
 export function ArticlePage(props: ArticlePageProps) {
     const {
         article,
@@ -131,6 +155,7 @@ export function ArticlePage(props: ArticlePageProps) {
     } = props;
 
     const {lang} = useLang();
+    const {items, overviewHref, beforeArticle} = useArticleToc(props, lang);
     const headerSettings = useContext(HeaderSettingsContext);
     const localSettings = useReadingLayout(false);
     const [settings, setSettings] = headerSettings ?? localSettings;
@@ -153,7 +178,7 @@ export function ArticlePage(props: ArticlePageProps) {
             mobileNavigation={mobile}
             beforeArticle={
                 <>
-                    {props.beforeArticle}
+                    {beforeArticle}
                     {navigation.breadcrumbs && navigation.breadcrumbs.length > 0 && (
                         <nav
                             className="dc-doc-page__breadcrumbs"
@@ -197,7 +222,8 @@ export function ArticlePage(props: ArticlePageProps) {
                 <>
                     <StandardTocHeader />
                     <Toc
-                        items={navigation.items}
+                        key={overviewHref}
+                        items={items}
                         activeItemId={navigation.activeItemId}
                         ariaLabel={tocLabel}
                         onItemClick={(item, event) => {

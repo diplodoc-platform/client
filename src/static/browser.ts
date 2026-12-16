@@ -1,3 +1,7 @@
+import {type ReactNode, createElement} from 'react';
+import {ArticleTocContext} from '../client/pages/article';
+import {useIsSSR} from '../client/shared/hooks';
+import type {TocItem} from '../client/ui';
 import {createBrowserRuntime} from '../client';
 import {hydrateRoot} from 'react-dom/client';
 import '@diplodoc/transform/runtime/base';
@@ -10,6 +14,12 @@ import './styles.css';
 import {bootstrap, staticDocumentKey, staticRouting} from './application';
 import {browserArticleCache} from './static-content';
 import {watchEntry} from './watch';
+
+function StaticToc({children, items}: {children?: ReactNode; items: readonly TocItem[]}) {
+    // Hydrate the same preview that was sent by the server before switching trees.
+    const value = useIsSSR() ? undefined : items;
+    return createElement(ArticleTocContext.Provider, {value}, children);
+}
 
 async function hydrate() {
     try {
@@ -34,7 +44,11 @@ async function hydrate() {
                   ],
         });
 
-        hydrateRoot(document, element);
+        const script = document.querySelector<HTMLScriptElement & {diplodocToc?: TocItem[]}>(
+            'body > script#diplodoc-toc[src]',
+        );
+        const items = script?.diplodocToc;
+        hydrateRoot(document, items ? createElement(StaticToc, {items}, element) : element);
     } catch (error) {
         window.reportError(error);
     }

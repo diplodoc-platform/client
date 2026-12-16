@@ -17,3 +17,20 @@ html[data-client-renderer='new-cli'] .dc-doc-layout .dc-toc {
         --document-toolbar-height: 52px;
     }
 }
+
+.dc-static-contents {
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    padding: 1.5rem;
+    font: 1rem/1.6 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.dc-static-contents ul {
+    padding-inline-start: 1.25rem;
+}
+
+.dc-static-contents a {
+    color: #0060bf;
+    text-underline-offset: 0.18em;
+}
