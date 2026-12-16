@@ -1,35 +1,61 @@
 import {isWebUrl} from '@/client/shared/web-url';
 
-interface Logo {
+interface LogoLink {
+    type?: 'link';
+    url?: string;
+    urlTitle?: string;
+}
+
+interface Logo extends LogoLink {
     icon?: string;
     text?: string;
     alt?: string;
 }
 
-export type SiteLogo = (Logo | {light: Logo; dark: Logo}) & {url?: string; urlTitle?: string};
+export type SiteLogo = Logo | (LogoLink & {light: Logo; dark?: Logo});
 
-export interface Link {
-    type: 'link';
-    icon?: string;
-    text: string;
-    url: string;
-    target?: string;
-    urlTitle?: string;
+type Destination = {url: string; href?: never} | {href: string; url?: never};
+
+type Action = Destination &
+    ConditionalItem & {
+        icon?: string;
+        text: string;
+        target?: string;
+        urlTitle?: string;
+    };
+
+const buttonThemes = ['normal', 'monochrome', 'action', 'outlined', 'flat', 'contrast'] as const;
+
+export type Link = Action & {type: 'link'};
+export type MenuLink = Action & {type?: 'link'};
+
+type NavigationButton = Action & {
+    type: 'button';
+    size?: 'l';
+    theme?: (typeof buttonThemes)[number];
+};
+
+interface Section {
+    type: 'section';
+    title?: string;
+    items: readonly MenuLink[];
+}
+
+interface Column {
+    type: 'column';
+    items: readonly Section[];
+}
+
+interface ConditionalItem {
     /** Conditions, if any, have already been handled by the host. */
     when?: string | boolean;
 }
 
-const buttonThemes = ['normal', 'monochrome', 'action', 'outlined', 'flat', 'contrast'] as const;
-
-type NavigationButton = Omit<Link, 'type'> & {
-    type: 'button';
-    theme?: (typeof buttonThemes)[number];
-};
-
 export type Item =
     | Link
     | NavigationButton
-    | {type: 'dropdown'; text: string; items: readonly Link[]}
+    | (ConditionalItem & {type: 'label'; text: string; theme?: 'utility'})
+    | (ConditionalItem & {type: 'dropdown'; text: string; items: readonly (MenuLink | Column)[]})
     | {type: 'controls'}
     | {type: 'search'};
 
@@ -65,50 +91,102 @@ function optionalString(value: unknown) {
     return value === undefined || typeof value === 'string';
 }
 
-function isImage(logo: Record<string, unknown>) {
+function isLogoLink(value: Record<string, unknown>) {
     return (
-        (logo.icon !== undefined || Boolean(logo.text) || logo.url !== undefined) &&
-        (logo.icon === undefined || isWebUrl(logo.icon)) &&
-        optionalString(logo.text) &&
-        optionalString(logo.alt)
+        (value.type === undefined || value.type === 'link') &&
+        (value.url === undefined || isWebUrl(value.url)) &&
+        optionalString(value.urlTitle)
+    );
+}
+
+function isImage(value: unknown) {
+    return (
+        hasOnly(value, 'icon', 'text', 'alt', 'url', 'urlTitle', 'type') &&
+        isLogoLink(value) &&
+        (value.icon !== undefined || Boolean(value.text) || value.url !== undefined) &&
+        (value.icon === undefined || isWebUrl(value.icon)) &&
+        optionalString(value.text) &&
+        optionalString(value.alt) &&
+        (value.urlTitle === undefined || value.url !== undefined)
     );
 }
 
 function isLogo(value: unknown) {
-    const simple = (logo: unknown) => hasOnly(logo, 'icon', 'text', 'alt') && isImage(logo);
-    if (!hasOnly(value, 'icon', 'text', 'alt', 'url', 'urlTitle', 'light', 'dark')) return false;
-    if (!optionalString(value.urlTitle)) return false;
-    if (value.url !== undefined && !isWebUrl(value.url)) return false;
-
-    if ('light' in value || 'dark' in value) {
-        return (
-            hasOnly(value, 'url', 'urlTitle', 'light', 'dark') &&
-            simple(value.light) &&
-            simple(value.dark)
-        );
-    }
-
-    return isImage(value);
+    return (
+        isImage(value) ||
+        (hasOnly(value, 'type', 'url', 'urlTitle', 'light', 'dark') &&
+            isLogoLink(value) &&
+            isImage(value.light) &&
+            (value.dark === undefined || isImage(value.dark)))
+    );
 }
 
-function isAction(value: unknown) {
-    if (!hasOnly(value, 'type', 'text', 'url', 'target', 'urlTitle', 'when', 'icon', 'theme')) {
+function isCondition(value: unknown) {
+    return optionalString(value) || typeof value === 'boolean';
+}
+
+function isActionType(value: Record<string, unknown>, nested: boolean) {
+    return (
+        ((value.type === 'link' || (nested && value.type === undefined)) &&
+            value.theme === undefined &&
+            value.size === undefined) ||
+        (!nested &&
+            value.type === 'button' &&
+            (value.size === undefined || value.size === 'l') &&
+            (value.theme === undefined || buttonThemes.some((theme) => theme === value.theme)))
+    );
+}
+
+function isAction(value: unknown, nested = false) {
+    if (
+        !hasOnly(
+            value,
+            'type',
+            'text',
+            'url',
+            'href',
+            'target',
+            'urlTitle',
+            'when',
+            'icon',
+            'theme',
+            'size',
+        )
+    ) {
         return false;
     }
 
-    const validType =
-        (value.type === 'link' && value.theme === undefined) ||
-        (value.type === 'button' &&
-            (value.theme === undefined || buttonThemes.some((theme) => theme === value.theme)));
-
     return (
-        validType &&
+        isActionType(value, nested) &&
         typeof value.text === 'string' &&
-        isWebUrl(value.url) &&
+        (value.url === undefined || value.href === undefined) &&
+        isWebUrl(value.url ?? value.href) &&
         (value.icon === undefined || isWebUrl(value.icon)) &&
         optionalString(value.target) &&
         optionalString(value.urlTitle) &&
-        (optionalString(value.when) || typeof value.when === 'boolean')
+        isCondition(value.when)
+    );
+}
+
+function hasItems(items: unknown, validate: (item: unknown) => boolean) {
+    return Array.isArray(items) && items.length > 0 && items.every(validate);
+}
+
+function isSection(value: unknown) {
+    return (
+        hasOnly(value, 'type', 'title', 'items') &&
+        value.type === 'section' &&
+        optionalString(value.title) &&
+        hasItems(value.items, (link) => isAction(link, true))
+    );
+}
+
+function isMenuItem(value: unknown) {
+    return (
+        isAction(value, true) ||
+        (hasOnly(value, 'type', 'items') &&
+            value.type === 'column' &&
+            hasItems(value.items, isSection))
     );
 }
 
@@ -116,13 +194,20 @@ function isItem(value: unknown) {
     if (isAction(value)) return true;
     if (hasOnly(value, 'type')) return value.type === 'controls' || value.type === 'search';
 
+    if (hasOnly(value, 'type', 'text', 'theme', 'when') && value.type === 'label') {
+        return (
+            typeof value.text === 'string' &&
+            isCondition(value.when) &&
+            (value.theme === undefined || value.theme === 'utility')
+        );
+    }
+
     return (
-        hasOnly(value, 'type', 'text', 'items') &&
+        hasOnly(value, 'type', 'text', 'items', 'when') &&
+        isCondition(value.when) &&
         value.type === 'dropdown' &&
         typeof value.text === 'string' &&
-        Array.isArray(value.items) &&
-        value.items.length > 0 &&
-        value.items.every((item) => isAction(item) && item.type === 'link')
+        hasItems(value.items, isMenuItem)
     );
 }
 

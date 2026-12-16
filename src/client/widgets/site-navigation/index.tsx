@@ -4,7 +4,7 @@ import Bars from '@gravity-ui/icons/Bars';
 import ChevronDown from '@gravity-ui/icons/ChevronDown';
 import Magnifier from '@gravity-ui/icons/Magnifier';
 import Xmark from '@gravity-ui/icons/Xmark';
-import {Button} from '@gravity-ui/uikit';
+import {Button, Label} from '@gravity-ui/uikit';
 
 import type {DocumentMenu} from '@/client/shared/document-menu';
 import {useComponents} from '@/client/shared/hooks/use-components';
@@ -13,11 +13,13 @@ import {useLang, useThemeValue} from '@/client/shared/uikit';
 import {HeaderSettings} from './header-settings';
 import {
     type Item,
+    type MenuLink,
     type NavigationFooter,
     type SiteLogo,
     type StandardNavigation,
     hasHeaderControls,
 } from './model';
+import grouped from './grouped-menu.module.css';
 import styles from './site-navigation.module.css';
 
 function Logo({logo}: {readonly logo: SiteLogo}) {
@@ -25,7 +27,7 @@ function Logo({logo}: {readonly logo: SiteLogo}) {
     const dark = theme === 'dark' || theme === 'dark-hc';
     let image;
     if ('light' in logo) {
-        image = dark ? logo.dark : logo.light;
+        image = dark && logo.dark ? logo.dark : logo.light;
     } else {
         image = logo;
     }
@@ -35,16 +37,21 @@ function Logo({logo}: {readonly logo: SiteLogo}) {
     const label = image.text ?? (image.icon ? null : (image.alt ?? home));
 
     return (
-        <a data-site-logo="" className={styles.logo} href={logo.url ?? '/'} title={logo.urlTitle}>
+        <a
+            data-site-logo=""
+            className={styles.logo}
+            href={image.url ?? logo.url ?? '/'}
+            title={image.urlTitle ?? logo.urlTitle}
+        >
             {image.icon && <img src={image.icon} alt={image.alt ?? (image.text ? '' : home)} />}
             {label && <span>{label}</span>}
         </a>
     );
 }
 
-function HeaderLink({item}: {readonly item: Extract<Item, {url: string}>}) {
+function HeaderLink({item}: {readonly item: MenuLink | Extract<Item, {type: 'button'}>}) {
     const props = {
-        href: item.url,
+        href: item.url ?? item.href,
         target: item.target,
         title: item.urlTitle,
         rel: item.target === '_blank' ? 'noopener noreferrer' : undefined,
@@ -73,7 +80,12 @@ function HeaderLink({item}: {readonly item: Extract<Item, {url: string}>}) {
 }
 
 function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
+    if (item.type === 'label') return <Label theme={item.theme}>{item.text}</Label>;
     if (item.type !== 'dropdown') return <HeaderLink item={item} />;
+
+    const popup = item.items.some((child) => child.type === 'column')
+        ? `${styles.popup} ${grouped.columns}`
+        : styles.popup;
 
     return (
         <details className={styles.dropdown}>
@@ -81,10 +93,23 @@ function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
                 {item.text}
                 <ChevronDown aria-hidden />
             </summary>
-            <div className={styles.popup}>
-                {item.items.map((link, index) => (
-                    <HeaderLink key={`${link.url}:${index}`} item={link} />
-                ))}
+            <div className={popup}>
+                {item.items.map((child, index) =>
+                    child.type === 'column' ? (
+                        <div key={index} className={grouped.column}>
+                            {child.items.map((section, position) => (
+                                <div key={position} className={grouped.section}>
+                                    {section.title && <strong>{section.title}</strong>}
+                                    {section.items.map((link, i) => (
+                                        <HeaderLink key={i} item={link} />
+                                    ))}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <HeaderLink key={index} item={child} />
+                    ),
+                )}
             </div>
         </details>
     );
