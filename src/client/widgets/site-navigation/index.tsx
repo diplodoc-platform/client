@@ -12,6 +12,7 @@ import {useLang, useThemeValue} from '@/client/shared/uikit';
 
 import {HeaderSettings} from './header-settings';
 import {
+    type Column,
     type Item,
     type MenuLink,
     type NavigationFooter,
@@ -79,6 +80,27 @@ function HeaderLink({item}: {readonly item: MenuLink | Extract<Item, {type: 'but
     );
 }
 
+function MenuColumn({column}: {readonly column: Column}) {
+    return (
+        <div className={grouped.column}>
+            {column.items.map((item, index) => {
+                if (item.type !== 'section') {
+                    return <HeaderLink key={index} item={item} />;
+                }
+
+                return (
+                    <div key={index} className={grouped.section}>
+                        {item.title && <strong>{item.title}</strong>}
+                        {item.items.map((link, i) => (
+                            <HeaderLink key={i} item={link} />
+                        ))}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
     if (item.type === 'label') return <Label theme={item.theme}>{item.text}</Label>;
     if (item.type !== 'dropdown') return <HeaderLink item={item} />;
@@ -96,16 +118,7 @@ function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
             <div className={popup}>
                 {item.items.map((child, index) =>
                     child.type === 'column' ? (
-                        <div key={index} className={grouped.column}>
-                            {child.items.map((section, position) => (
-                                <div key={position} className={grouped.section}>
-                                    {section.title && <strong>{section.title}</strong>}
-                                    {section.items.map((link, i) => (
-                                        <HeaderLink key={i} item={link} />
-                                    ))}
-                                </div>
-                            ))}
-                        </div>
+                        <MenuColumn key={index} column={child} />
                     ) : (
                         <HeaderLink key={index} item={child} />
                     ),

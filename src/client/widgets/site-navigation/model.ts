@@ -41,9 +41,9 @@ interface Section {
     items: readonly MenuLink[];
 }
 
-interface Column {
+export interface Column {
     type: 'column';
-    items: readonly Section[];
+    items: readonly (Section | Link | NavigationButton)[];
 }
 
 interface ConditionalItem {
@@ -186,7 +186,7 @@ function isMenuItem(value: unknown) {
         isAction(value, true) ||
         (hasOnly(value, 'type', 'items') &&
             value.type === 'column' &&
-            hasItems(value.items, isSection))
+            hasItems(value.items, (item) => isSection(item) || isAction(item)))
     );
 }
 
