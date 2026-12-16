@@ -194,6 +194,63 @@ describe('Site navigation', () => {
         expect(getByRole('link', {name: 'Help'})).toHaveAttribute('href', 'help');
     });
 
+    it('keeps links, sections and buttons in column order', () => {
+        const site = {
+            header: {
+                leftItems: [
+                    {
+                        type: 'dropdown',
+                        text: 'Products',
+                        items: [
+                            {
+                                type: 'column',
+                                items: [
+                                    {...link, target: '_blank'},
+                                    {type: 'section', items: [{text: 'Pricing', href: 'pricing'}]},
+                                ],
+                            },
+                            {
+                                type: 'column',
+                                items: [{type: 'button', text: 'Browse all', url: 'products'}],
+                            },
+                        ],
+                    },
+                ],
+            },
+        } as const satisfies StandardNavigation;
+
+        expect(isStandardNavigation(site)).toBe(true);
+
+        const {getByRole, getByText, getAllByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation navigation={site} showLayout />
+            </UIKitProvider>,
+        );
+
+        fireEvent.click(getByText('Products'));
+        expect(getAllByRole('link').map((item) => item.getAttribute('href'))).toEqual([
+            'about',
+            'pricing',
+            'products',
+        ]);
+        expect(getByRole('link', {name: 'Relative'})).toHaveAttribute('rel', 'noopener noreferrer');
+        expect(getByRole('link', {name: 'Browse all'})).toHaveClass('g-button');
+    });
+
+    it.each([
+        {...link, url: 'file:///outside'},
+        {...link, type: 'button', url: 'data:text/html,test'},
+        {...link, type: 'button', href: 'duplicate'},
+        {...link, type: 'button', theme: 'unknown'},
+        {type: 'controls'},
+        {type: 'column', items: [link]},
+    ])('rejects invalid column items %o', (item) => {
+        const column = {type: 'column', items: [item]};
+        const dropdown = {type: 'dropdown', text: 'More', items: [column]};
+
+        expect(isStandardNavigation({header: {leftItems: [dropdown]}})).toBe(false);
+    });
+
     it.each([
         {logo: {light: {icon: 'ok', url: 'file:///outside'}}},
         {logo: {light: {icon: 'ok'}, dark: {icon: 'data:text/html,test'}}},
