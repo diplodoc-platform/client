@@ -57,7 +57,10 @@ function articleHeadings({headings, path}: StaticArticleSource): ArticleHeading[
     return result;
 }
 
-function articleNavigation({toc, path}: StaticArticleSource): ArticlePageData['navigation'] {
+export function articleNavigation({
+    toc,
+    path,
+}: Pick<StaticArticleSource, 'toc' | 'path'>): ArticlePageData['navigation'] {
     let activeItemId: string | undefined;
 
     function visibleItems(items: StaticArticleSource['toc']): TocItem[] {

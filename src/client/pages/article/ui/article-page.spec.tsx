@@ -1,3 +1,4 @@
+import {render} from '@testing-library/react';
 import {renderToString} from 'react-dom/server';
 
 import {describe, expect, it, vi} from 'vitest';
@@ -7,7 +8,7 @@ import * as components from '@/client/shared/hooks/components-runtime';
 import {StandardFeaturesContext} from '@/client/shared/standard-features';
 
 import type {ArticlePageData} from '../model/types';
-import {ArticlePage} from './article-page';
+import {ArticlePage, ArticleTocContext} from './article-page';
 
 vi.mock('@/client/shared/hooks/components-runtime', () => ({
     FeedbackView: {Wide: 'wide'},
@@ -39,6 +40,34 @@ const page: ArticlePageData = {
 };
 
 describe('ArticlePage', () => {
+    it('keeps the directory reachable until the shared navigation is available', () => {
+        const navigation = {...page.navigation, overviewHref: '_bundle/toc-example.html'};
+        const article = <ArticlePage {...page} navigation={navigation} />;
+        const items = [...navigation.items, {id: 'other', text: 'Other', href: '/other'}];
+
+        const {container, rerender} = render(
+            <ArticleTocContext.Provider value={undefined}>{article}</ArticleTocContext.Provider>,
+        );
+        const overview = 'a[href="_bundle/toc-example.html"]';
+        const other = '.dc-toc a[href="/other"]';
+        expect(container.querySelector(overview)).not.toBeNull();
+        expect(container.querySelector(other)).toBeNull();
+
+        rerender(<ArticleTocContext.Provider value={items}>{article}</ArticleTocContext.Provider>);
+        expect(container.querySelector(overview)).toBeNull();
+        expect(container.querySelector(other)).not.toBeNull();
+        expect(container.querySelector('.dc-toc [aria-current="page"]')?.getAttribute('href')).toBe(
+            '/first',
+        );
+
+        rerender(
+            <ArticleTocContext.Provider value={items}>
+                <ArticlePage {...page} />
+            </ArticleTocContext.Provider>,
+        );
+        expect(container.querySelector(other)).toBeNull();
+    });
+
     it('server-renders prepared HTML, page navigation and explicit head metadata before runtime activation', () => {
         const html = renderToString(
             <html>
