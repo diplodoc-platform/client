@@ -5,6 +5,7 @@ import {createServerRuntime, renderToStreamApplication} from '../server';
 import {bootstrap, staticDocumentKey, staticRouting} from './application';
 import {prepareStaticPage, supportsNavigation} from './layout';
 import {type StaticManifest, createStaticManifests, resolveStaticManifest} from './manifest';
+import {type WriteStaticAsset, createTocPublisher} from './shared-toc';
 import {staticArticleCache} from './static-content';
 
 export type {
@@ -20,6 +21,11 @@ export {createStaticManifests, type StaticManifest};
 export {isStandardNavigation} from '../client/standard';
 export {prepareStructuredPage} from '../client/ui';
 
+export interface StaticRendererOptions {
+    /** Write publication-relative assets atomically. Without this, every page remains standalone. */
+    readonly writeAsset?: WriteStaticAsset;
+}
+
 export interface StaticRenderer {
     readonly articleStylesheets: readonly string[];
     supportsNavigation(options: {pdfPage?: boolean}): boolean;
@@ -27,11 +33,18 @@ export interface StaticRenderer {
 }
 
 /** Bind a single browser bundle to a publication. Each render still has its own SSR runtime. */
-export function createStaticRenderer(bundle: StaticManifest, base: string): StaticRenderer {
+export function createStaticRenderer(
+    bundle: StaticManifest,
+    base: string,
+    options: StaticRendererOptions = {},
+): StaticRenderer {
     const manifests = createStaticManifests(bundle, base);
     const articleStylesheets = manifests.article.styles.flatMap(({href}) => (href ? [href] : []));
 
-    function render(input: StaticRenderInput): Promise<string> {
+    const publishToc =
+        options.writeAsset && createTocPublisher(options.writeAsset, articleStylesheets);
+
+    async function render(input: StaticRenderInput): Promise<string> {
         if ('source' in input) {
             const {resources, search, ...document} = input.document;
             const manifest = resolveStaticManifest(
@@ -42,8 +55,14 @@ export function createStaticRenderer(bundle: StaticManifest, base: string): Stat
                     : resources,
             );
 
-            return renderStaticPage({
+            const shared = await publishToc?.(input);
+            if (shared) {
+                manifest.bodyScripts.unshift({id: 'diplodoc-toc', src: shared.script});
+            }
+
+            const page = prepareStaticPage({
                 ...input,
+                source: shared ? {...input.source, toc: undefined} : input.source,
                 document: {
                     ...document,
                     manifest,
@@ -51,6 +70,13 @@ export function createStaticRenderer(bundle: StaticManifest, base: string): Stat
                     search,
                 },
             });
+            if (shared && page.data) {
+                return renderStaticPage({
+                    ...page,
+                    data: {...page.data, navigation: shared.navigation},
+                });
+            }
+            return renderStaticPage(page);
         }
 
         const {resources, ...document} = input.document;
