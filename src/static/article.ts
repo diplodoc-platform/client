@@ -11,6 +11,12 @@ import {qualifyFragmentLinks} from './fragment-links';
 import type {StaticArticleSource, StaticDocumentOptions} from './types';
 
 function plainText(html: string): string {
+    // A large TOC is rendered on every page. Only parse labels that can contain
+    // markup, character references or characters normalized by the HTML parser.
+    if (!/[<&\r]/u.test(html) && !html.includes('\0')) {
+        return html;
+    }
+
     function visit(node: DefaultTreeAdapterMap['node']): string {
         if ('value' in node) return node.value;
         return 'childNodes' in node ? node.childNodes.map(visit).join('') : '';
