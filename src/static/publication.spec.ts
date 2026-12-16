@@ -37,6 +37,32 @@ const pageDocument = {
 } satisfies StaticPublication['document'];
 
 describe('static publication', () => {
+    it('preserves plain labels and HTML text semantics in static navigation', () => {
+        const labels = [
+            '2026.01',
+            'Docs > CLI',
+            'Справка ✓',
+            'A &amp; B',
+            '<b>Text</b>',
+            'a\r\nb',
+            'a\0b',
+        ];
+        const {navigation: toc} = prepareStaticArticle({
+            ...source,
+            toc: labels.map((name, i) => ({id: String(i), name})),
+        });
+
+        expect(toc.items.map(({text}) => text)).toEqual([
+            '2026.01',
+            'Docs > CLI',
+            'Справка ✓',
+            'A & B',
+            'Text',
+            'a\nb',
+            'ab',
+        ]);
+    });
+
     it('flattens headings in reading order and activates the visible document entry', () => {
         const child = {title: '<b>Child</b>', href: '#%E2%9C%93', level: 3};
         const items = [
