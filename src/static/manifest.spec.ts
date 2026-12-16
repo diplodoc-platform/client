@@ -29,6 +29,32 @@ describe('static manifest', () => {
         ]);
     });
 
+    it('loads Constructor styles once for embedded blocks before project styles', () => {
+        const manifests = createStaticManifests(
+            {
+                ...bundle,
+                styles: {...bundle.styles, constructor: ['article.css', 'constructor.css']},
+            },
+            '/assets',
+        );
+        const resources = {pageConstructorScript: 'extension.js', styles: ['custom.css']};
+        const page: StructuredPage = {kind: 'constructor', data: {blocks: []}};
+
+        for (const source of [undefined, page]) {
+            const manifest = resolveStaticManifest(manifests, source, resources);
+
+            expect(manifest.styles.map(({href}) => href)).toEqual([
+                '/assets/article.css',
+                '/assets/constructor.css',
+                'custom.css',
+            ]);
+        }
+
+        expect(resolveStaticManifest(manifests).styles.map(({href}) => href)).toEqual([
+            '/assets/article.css',
+        ]);
+    });
+
     it('keeps script and stylesheet precedence without leaking resources to the next page', () => {
         const manifests = createStaticManifests(bundle, '/assets/');
         manifests.article.headScripts.push({src: 'client-head.js'});
@@ -47,6 +73,7 @@ describe('static manifest', () => {
 
         expect(first.styles.map((style) => style.href)).toEqual([
             '/assets/article.css',
+            '/assets/constructor.css',
             'theme.css',
             'custom.css',
         ]);
