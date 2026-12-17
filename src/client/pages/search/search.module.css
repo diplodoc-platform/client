@@ -1,4 +1,7 @@
 .search {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     max-inline-size: 800px;
     box-sizing: border-box;
     margin-inline: auto;
