@@ -37,3 +37,8 @@ export type {
     PageRouting,
     PageRoutingOptions,
 } from './entities/page';
+export type {
+    SearchProviderConfig as ISearchProviderConfig,
+    SearchWorkerConfig as ISearchWorkerConfig,
+    SearchWorkerApi as ISearchWorkerApi,
+} from './entities/local-search/worker-api';

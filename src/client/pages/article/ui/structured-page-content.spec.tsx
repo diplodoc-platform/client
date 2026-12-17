@@ -1,14 +1,26 @@
 import {act} from 'react';
 import {hydrateRoot} from 'react-dom/client';
 
-import {fireEvent, render} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {fireEvent, render, waitFor} from '@testing-library/react';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+
+import type {renderLatex} from '@/client/entities/article/lib/render-latex';
+import type {renderMermaid} from '@/client/entities/article/lib/render-mermaid';
+import {ApplicationDocumentProvider} from '@/client/shared/libs/application-document';
+import {ThemeProvider} from '@/client/shared/uikit';
 
 import {renderToStream} from '../../../../server/vendors/ssr/render-to-stream';
 
 import type {StructuredPage} from '../model/structured-page';
 import {ArticlePage} from './article-page';
 import {StructuredPageContent} from './structured-page-content';
+
+const latex = vi.fn<typeof renderLatex>();
+const mermaid = vi.fn<typeof renderMermaid>();
+const loadLatex = vi.fn(() => ({renderLatex: latex}));
+const loadMermaid = vi.fn(() => ({renderMermaid: mermaid}));
+vi.mock('@/client/entities/article/lib/render-latex', () => loadLatex());
+vi.mock('@/client/entities/article/lib/render-mermaid', () => loadMermaid());
 
 // Exercise the shared SSR and navigation boundary independently of the optional UI libraries.
 vi.mock('./leading-content', () => ({
@@ -21,11 +33,23 @@ vi.mock('./leading-content', () => ({
     ),
 }));
 vi.mock('./constructor-content', () => ({
-    default: () => (
+    default: ({data}: {data: Extract<StructuredPage, {kind: 'constructor'}>['data']}) => (
         <main>
             <h2>Section</h2>
             <p>Card content</p>
             <img src="diagram.png" alt="Diagram" />
+            {data.blocks.some(({type}) => type === 'card-layout-block') && (
+                <section>
+                    <div className="mermaid" data-content="graph LR">
+                        Diagram
+                    </div>
+                    <div className="pc-basic-card">
+                        <span className="yfm-latex" data-content="x">
+                            x
+                        </span>
+                    </div>
+                </section>
+            )}
         </main>
     ),
 }));
@@ -39,6 +63,82 @@ const article = {
 };
 
 describe('structured article content', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    const cards: StructuredPage = {
+        kind: 'constructor',
+        data: {blocks: [{type: 'card-layout-block'}]},
+    };
+    const plain: StructuredPage = {
+        kind: 'constructor',
+        data: {blocks: [{type: 'header-block'}]},
+    };
+
+    it('keeps prepared markup on the server and skips extensions on plain pages', async () => {
+        const stream = await renderToStream(
+            <StructuredPageContent page={cards} articleId="guide" pathname="/guide" />,
+        );
+        const html = await new Response(stream).text();
+        expect(html).toContain('class="mermaid"');
+        expect(html).toContain('class="yfm-latex"');
+
+        const view = render(
+            <StructuredPageContent page={plain} articleId="plain" pathname="/plain" />,
+        );
+        await view.findByText('Section');
+        await vi.dynamicImportSettled();
+        expect(loadLatex).not.toHaveBeenCalled();
+        expect(loadMermaid).not.toHaveBeenCalled();
+    });
+
+    it('activates only local Constructor Markdown and cancels it on navigation and unmount', async () => {
+        const content = (id: string, dark = false, page = cards) => (
+            <ApplicationDocumentProvider value={{nonce: 'nonce'}}>
+                <ThemeProvider theme={dark ? 'dark' : 'light'}>
+                    <span className="yfm-latex" />
+                    <div className="mermaid" data-content="outside" />
+                    <StructuredPageContent page={page} articleId={id} pathname={id} />
+                </ThemeProvider>
+            </ApplicationDocumentProvider>
+        );
+        const view = render(content('first'));
+        const diagram = await view.findByText('Diagram');
+        await waitFor(() => {
+            expect(latex).toHaveBeenCalledOnce();
+            expect(mermaid).toHaveBeenCalledOnce();
+        });
+        const latexSignal = latex.mock.calls[0][1];
+        const diagramSignal = mermaid.mock.calls[0][3];
+        expect(latex).toHaveBeenCalledWith([view.getByText('x')], latexSignal);
+        expect(mermaid).toHaveBeenCalledWith([diagram], false, 'nonce', diagramSignal, undefined);
+
+        view.rerender(content('first', true));
+        await waitFor(() => expect(mermaid).toHaveBeenCalledTimes(2));
+        expect(diagramSignal.aborted).toBe(true);
+        expect(mermaid.mock.calls[1][1]).toBe(true);
+        expect(latexSignal.aborted).toBe(false);
+        expect(latex).toHaveBeenCalledOnce();
+
+        view.rerender(content('skipped', true));
+        expect(latexSignal.aborted).toBe(true);
+        expect(mermaid.mock.calls[1][3].aborted).toBe(true);
+        view.rerender(content('plain', true, plain));
+        await vi.dynamicImportSettled();
+        expect(latex).toHaveBeenCalledOnce();
+        expect(mermaid).toHaveBeenCalledTimes(2);
+
+        view.rerender(content('next', true));
+        await waitFor(() => {
+            expect(latex).toHaveBeenCalledTimes(2);
+            expect(mermaid).toHaveBeenCalledTimes(3);
+        });
+        view.unmount();
+        expect(latex.mock.calls[1][1].aborted).toBe(true);
+        expect(mermaid.mock.calls[2][3].aborted).toBe(true);
+    });
+
     it('attaches the article gallery to constructor media only when allowed', async () => {
         const Gallery = ({contentSelector}: {contentSelector: string}) => (
             <span data-testid="gallery">{contentSelector}</span>

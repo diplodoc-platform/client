@@ -6,6 +6,7 @@ export {
 } from './application-bindings';
 export {
     createApplicationToken,
+    createBuiltinToken,
     provide,
     provideFactory,
     type ApplicationProvider,

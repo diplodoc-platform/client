@@ -2,6 +2,7 @@ import {type ComponentType, useEffect, useState} from 'react';
 
 import cx from 'clsx';
 
+import {getLocale} from '@/client/shared/locale';
 import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
 import {hasHeaderControls} from '@/client/widgets/site-navigation/model';
 
@@ -46,9 +47,13 @@ export function bootstrapStandardPage<Request, Result>(
     context: BootstrapContext<Result>,
 ) {
     const {document, theme, ...page} = options;
-    const lang = document.lang === 'ru' ? 'ru' : 'en';
-    const labels =
-        lang === 'ru' ? {tocLabel: 'Документация', miniTocLabel: 'Навигация по статье'} : {};
+    const {lang, messages} = getLocale(document.lang);
+    const outline = messages['mini-toc'];
+    const labels = {
+        tocLabel: lang === 'ru' ? 'Документация' : 'Documentation',
+        miniTocLabel:
+            'article-navigation' in outline ? outline['article-navigation'] : outline.description,
+    };
 
     function Application() {
         return <StandardPage {...labels} {...page} />;
@@ -68,7 +73,7 @@ export function bootstrapStandardPage<Request, Result>(
 
     const RootProvider = createStandardRootProvider({
         ...theme,
-        lang,
+        lang: document.lang,
         direction: document.direction,
     });
 

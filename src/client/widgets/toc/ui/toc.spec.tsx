@@ -172,9 +172,15 @@ describe('Toc', () => {
 
         const link = screen.getByRole('link', {name: 'Настройка'});
         const button = screen.getByRole('button', {name: 'Настройка'});
-        expect(link).toHaveAttribute('aria-controls', button.getAttribute('aria-controls'));
+        const branch = document.getElementById(button.getAttribute('aria-controls') ?? '');
+        expect(branch).toContainElement(screen.getByRole('link', {name: 'Подробности'}));
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        expect(link).not.toHaveAttribute('aria-controls');
+        expect(link).not.toHaveAttribute('aria-expanded');
         fireEvent.click(button);
-        expect(link).toHaveAttribute('aria-expanded', 'false');
+        expect(button).toHaveAttribute('aria-expanded', 'false');
+        expect(branch).toHaveAttribute('hidden');
+        expect(link).not.toHaveAttribute('aria-expanded');
         expect(onItemClick).not.toHaveBeenCalled();
 
         fireEvent.click(link);

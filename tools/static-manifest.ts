@@ -75,7 +75,7 @@ type Graph = Readonly<Record<string, PageStyleChunk | undefined>>;
 
 export function createStaticManifest(
     graph: Graph,
-    local?: {loader: string; client: string; mermaid: string},
+    local?: {loader: string; client: string; mermaid: string; theme: string},
 ): StaticManifest {
     const chunks = new Map(Object.entries(graph));
     const entry = [...chunks].find(([, chunk]) => chunk?.isEntry && chunk.file.endsWith('.js'));
@@ -110,7 +110,7 @@ export function createStaticManifest(
 
     return {
         entry: file,
-        ...(local && {loader: local.loader}),
+        ...(local && {loader: local.loader, theme: local.theme}),
         css,
         async: [...deferred],
         styles: {
@@ -142,9 +142,17 @@ function classicScript(parent: HTMLScriptElement, file: string) {
     return script;
 }
 
-export function loadBrowserClient(client: string, loadModule: () => Promise<unknown>) {
-    if (location.protocol !== 'file:') return loadModule();
-    return document.head.appendChild(classicScript(currentScript(), client));
+export function loadBrowserClient(client: string, entry: string) {
+    const local = location.protocol === 'file:';
+    const script = classicScript(currentScript(), local ? client : entry);
+    if (!local) script.type = 'module';
+
+    // A module script delays window.load until the article handlers are bound.
+    // import() lets the first keyboard interaction race the download instead.
+    document.head.appendChild(script);
+    // Keep the original loader as the only script in the hydrated document.
+    // The local entry needs document.currentScript and removes itself on execution.
+    if (!local) script.remove();
 }
 
 export function localDiagrams(runtime: string, stylesheet: string) {

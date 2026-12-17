@@ -65,10 +65,16 @@ describe('browser assets for static pages', () => {
     });
 
     it('includes the local scripts in the existing copy list without changing the CSS graph', () => {
-        const local = {client: 'file.js', loader: 'loader.js', mermaid: 'file-mermaid.js'};
+        const local = {
+            client: 'file.js',
+            loader: 'loader.js',
+            mermaid: 'file-mermaid.js',
+            theme: 'theme.js',
+        };
         const manifest = createStaticManifest(chunks, local);
         const modules = createStaticManifest(chunks);
         expect(manifest.loader).toBe(local.loader);
+        expect(manifest.theme).toBe(local.theme);
         expect(manifest.async).toEqual([...Object.values(local), ...modules.async]);
         expect(manifest.styles).toEqual(modules.styles);
         expect(diagramStyle(chunks)).toBe('diagram.css');
@@ -109,9 +115,18 @@ describe('portable browser entry', () => {
 
     it.each(['https:', 'http:'])('imports only the module on %s', (protocol) => {
         vi.stubGlobal('location', {protocol});
-        const loadModule = vi.fn(async () => ({}));
-        loadBrowserClient('file.js', loadModule);
-        expect(loadModule).toHaveBeenCalledOnce();
+        const loader = document.createElement('script');
+        loader.src = protocol + '//cdn.test/assets/loader.js';
+        loader.nonce = 'nonce';
+        vi.spyOn(document, 'currentScript', 'get').mockReturnValue(loader);
+        const append = vi.spyOn(document.head, 'appendChild');
+        loadBrowserClient('file.js', 'entry.js');
+        expect(append).toHaveBeenCalledOnce();
+        expect(append.mock.calls[0][0]).toMatchObject({
+            src: protocol + '//cdn.test/assets/entry.js',
+            type: 'module',
+            nonce: 'nonce',
+        });
         expect(document.head.querySelector('script')).toBeNull();
     });
 
@@ -121,9 +136,7 @@ describe('portable browser entry', () => {
         loader.src = 'file:///site/assets/loader.js';
         loader.nonce = 'nonce';
         const current = vi.spyOn(document, 'currentScript', 'get').mockReturnValue(loader);
-        const loadModule = vi.fn();
-        loadBrowserClient('file.js', loadModule);
-        expect(loadModule).not.toHaveBeenCalled();
+        loadBrowserClient('file.js', 'entry.js');
         const client = document.head.querySelector('script');
         expect(client).toMatchObject({
             src: 'file:///site/assets/file.js',

@@ -5,6 +5,7 @@ import {LocalSearchProvider} from '@/client/entities/local-search/provider';
 import type {SearchOptions, SearchResults} from '@/client/entities/local-search/types';
 import {useSearchComponents} from '@/client/shared/hooks/use-components';
 import {useLocation, useNavigate} from '@/client/shared/libs/router';
+import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 import {SearchForm} from '@/client/widgets/search-form';
 
@@ -21,7 +22,7 @@ export function LocalSearchPage({search}: {readonly search: SearchOptions}) {
 
     return (
         <main className={styles.search} data-search-ready={components ? 'true' : undefined}>
-            <h1>{lang === 'ru' ? 'Поиск' : 'Search'}</h1>
+            <h1>{getLocale(lang).messages.search.search_placeholder}</h1>
             {components ? (
                 <Results search={search} components={components} />
             ) : (

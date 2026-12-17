@@ -1,5 +1,7 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
+import {useLayoutEffect} from '@gravity-ui/uikit';
 
+import {getDirection, getLocale} from '@/client/shared/locale';
 import type {ReadingTheme} from '@/client/shared/reading-theme';
 
 import type {RootProviderProps} from './root-provider';
@@ -13,17 +15,25 @@ export interface StandardThemeOptions {
 }
 
 interface StandardRootOptions extends StandardThemeOptions {
-    lang?: 'ru' | 'en';
+    lang?: string;
     direction?: 'ltr' | 'rtl';
 }
 
 export function createStandardRootProvider(options: StandardRootOptions) {
-    const {lang, direction, initial, available, restore, save} = options;
+    const {
+        lang = 'en',
+        direction = getDirection(lang),
+        initial,
+        available,
+        restore,
+        save,
+    } = options;
 
     return function StandardRootProvider({CoreProvider, children}: RootProviderProps) {
         const [theme, setTheme] = useState(initial);
 
-        useEffect(() => {
+        // Commit the restored theme before UIKit can paint the SSR default over it.
+        useLayoutEffect(() => {
             const saved = restore?.();
             if (saved && available.includes(saved)) {
                 setTheme(saved);
@@ -41,7 +51,7 @@ export function createStandardRootProvider(options: StandardRootOptions) {
 
         return (
             <CoreProvider
-                lang={lang}
+                lang={getLocale(lang).localeCode}
                 direction={direction}
                 theme={theme}
                 readingTheme={{value: theme, options: available, onChange}}

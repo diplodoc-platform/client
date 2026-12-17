@@ -1,11 +1,11 @@
 import '@diplodoc/tabs-extension/runtime/styles.css';
 
-import {type ReactNode, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {type ReactNode, useEffect, useMemo, useRef, useState} from 'react';
 
 import {createPortal} from 'react-dom';
 
-import {useApplicationDocument} from '@/client/shared/libs/application-document';
-import {ThemeContext, useLang} from '@/client/shared/uikit';
+import {getLocale} from '@/client/shared/locale';
+import {useLang} from '@/client/shared/uikit';
 import {loadTabsRuntime, useDiplodocTabs} from '@/client/shared/libs/tabs';
 
 import {type ArticleLinkHandler, articleContentAttributes} from '../lib/article-content-attributes';
@@ -14,6 +14,7 @@ import {revealHashTarget} from '../lib/reveal-hash-target';
 import type {ArticleGalleryLoader} from '../model/gallery';
 
 import {useArticleGallery} from './use-article-gallery';
+import {usePreparedMarkdown} from './use-prepared-markdown';
 
 export interface ArticleContentProps {
     /** Prepared and sanitized HTML, owned by the data source. */
@@ -43,11 +44,12 @@ function updatedDate(value: string | undefined, lang: string) {
     if (!Number.isFinite(date.getTime())) return '';
 
     // Format only the parsed timestamp. Never interpolate a raw metadata value in HTML.
-    const formatted = new Intl.DateTimeFormat(lang === 'ru' ? 'ru' : 'en', {
+    const {localeCode, messages} = getLocale(lang);
+    const formatted = new Intl.DateTimeFormat(localeCode, {
         timeZone: 'Europe/Moscow',
         dateStyle: 'long',
     }).format(date);
-    const label = lang === 'ru' ? 'Статья обновлена' : 'Updated';
+    const label = localeCode === 'en' ? 'Updated' : messages['updated-at-date']['no-author-title'];
 
     return `<time class="dc-doc-page__updated" datetime="${date.toISOString()}">${label} ${formatted}</time>\n`;
 }
@@ -66,9 +68,6 @@ export function ArticleContent(props: ArticleContentProps) {
         onLinkClick,
         onContentMount,
     } = props;
-    const {nonce} = useApplicationDocument();
-    const theme = useContext(ThemeContext)?.themeValue;
-    const dark = theme === 'dark' || theme === 'dark-hc';
     // Keep React from replacing runtime-mutated HTML during readiness/hash state updates.
     const {lang} = useLang();
     const title = headingHtml ? `<h1 class="dc-doc-page__title">${headingHtml}</h1>\n` : '';
@@ -162,45 +161,7 @@ export function ArticleContent(props: ArticleContentProps) {
         selectTabById,
     ]);
 
-    useEffect(() => {
-        const nodes = Array.from(
-            container.current?.querySelectorAll<HTMLElement>('.yfm-latex') ?? [],
-        );
-        if (!nodes.length) {
-            return;
-        }
-
-        const controller = new AbortController();
-        import('../lib/render-latex')
-            .then(({renderLatex}) => renderLatex(nodes, controller.signal))
-            .catch((error: unknown) => {
-                if (!controller.signal.aborted) {
-                    console.warn('Article LaTeX could not render', error);
-                }
-            });
-
-        return () => controller.abort();
-    }, [html, navigationKey]);
-
-    useEffect(() => {
-        const nodes = Array.from(
-            container.current?.querySelectorAll<HTMLElement>('.mermaid[data-content]') ?? [],
-        );
-        if (!nodes.length) return;
-
-        const controller = new AbortController();
-        import('../lib/render-mermaid')
-            .then(({renderMermaid}) =>
-                renderMermaid(nodes, dark, nonce, controller.signal, mermaidLightTheme),
-            )
-            .catch((error: unknown) => {
-                if (!controller.signal.aborted) {
-                    console.warn('Article Mermaid could not render', error);
-                }
-            });
-
-        return () => controller.abort();
-    }, [html, navigationKey, dark, nonce, mermaidLightTheme]);
+    usePreparedMarkdown(container, html, navigationKey, mermaidLightTheme);
 
     useEffect(() => {
         if (container.current) onContentMount?.(container.current);

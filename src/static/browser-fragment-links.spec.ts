@@ -10,6 +10,24 @@ describe('links generated from bare article fragments', () => {
         expect(currentFragmentHref(target, current)).toBe('/ru/page.html?mode=full#footnote');
     });
 
+    it.each(['', '?mode=full'])(
+        'keeps the directory URL and its query %s for index anchors',
+        (search) => {
+            const directory = new URL('https://docs.test/en/' + search);
+            expect(currentFragmentHref(new URL('index.html#intro', directory), directory)).toBe(
+                '/en/' + search + '#intro',
+            );
+            expect(
+                currentFragmentHref(new URL('../ru/index.html#intro', directory), directory),
+            ).toBeUndefined();
+        },
+    );
+
+    it('never turns a double slash in a local path into a protocol-relative link', () => {
+        const path = new URL('https://docs.test//nested/?query');
+        expect(currentFragmentHref(new URL('index.html#item', path), path)).toBeUndefined();
+    });
+
     it('updates only marked fragment links in the mounted article', () => {
         const container = document.createElement('article');
         container.innerHTML = `

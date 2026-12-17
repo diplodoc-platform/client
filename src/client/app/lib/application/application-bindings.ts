@@ -5,13 +5,13 @@ import type {RootProviderProps} from '@/client/app/ui/root-provider';
 import {
     type ApplicationProvider,
     type ApplicationScope,
-    createApplicationToken,
+    createBuiltinToken,
     provide,
 } from './application-scope';
 
 const applicationDocumentToken =
-    createApplicationToken<ComponentType<ApplicationDocumentProps>>('application.document');
-const rootProviderToken = createApplicationToken<ComponentType<RootProviderProps>>(
+    createBuiltinToken<ComponentType<ApplicationDocumentProps>>('application.document');
+const rootProviderToken = createBuiltinToken<ComponentType<RootProviderProps>>(
     'application.root-provider',
 );
 

@@ -1,6 +1,7 @@
 import {useContext, useId} from 'react';
 import Gear from '@gravity-ui/icons/Gear';
 
+import {getLocale} from '@/client/shared/locale';
 import type {ReadingSettingsValue} from '@/client/shared/reading-layout';
 import {type ReadingTheme, ReadingThemeContext} from '@/client/shared/reading-theme';
 import {useLang} from '@/client/shared/uikit';
@@ -15,42 +16,30 @@ interface ReadingSettingsProps {
     showLayoutSettings: boolean;
 }
 
-const labels = {
-    en: {
-        settings: 'Reading settings',
-        textSize: 'Text size',
-        theme: 'Theme',
+function readingLabels(language: string) {
+    const {
+        lang,
+        label,
+        messages: {controls},
+    } = getLocale(language);
+    return {
+        settings: label('Reading settings', 'Настройки чтения', controls['settings-text']),
+        textSize: lang === 'en' ? 'Text size' : controls.label_text_size,
+        theme: controls.label_theme,
         themes: new Map<ReadingTheme, string>([
-            ['light', 'Light'],
-            ['dark', 'Dark'],
-            ['system', 'System'],
+            ['light', controls.label_light_theme],
+            ['dark', controls.label_dark_theme],
+            ['system', lang === 'ru' ? 'Системная' : 'System'],
         ]),
         sizes: [
-            ['s', 'Small'],
-            ['m', 'Default'],
-            ['l', 'Large'],
+            ['s', lang === 'ru' ? 'Мелкий' : controls.description_s_text_size],
+            ['m', lang === 'ru' ? 'Обычный' : controls.description_m_text_size],
+            ['l', lang === 'ru' ? 'Крупный' : controls.description_l_text_size],
         ],
-        wide: 'Wide article',
-        miniToc: 'Article outline',
-    },
-    ru: {
-        settings: 'Настройки чтения',
-        textSize: 'Размер текста',
-        theme: 'Тема',
-        themes: new Map<ReadingTheme, string>([
-            ['light', 'Светлая'],
-            ['dark', 'Тёмная'],
-            ['system', 'Системная'],
-        ]),
-        sizes: [
-            ['s', 'Мелкий'],
-            ['m', 'Обычный'],
-            ['l', 'Крупный'],
-        ],
-        wide: 'Широкая статья',
-        miniToc: 'Мини-оглавление',
-    },
-} as const;
+        wide: label('Wide article', 'Широкая статья', controls.label_wide_format),
+        miniToc: label('Article outline', 'Мини-оглавление', controls.label_show_mini_toc),
+    } as const;
+}
 
 export function ReadingSettings({
     value,
@@ -62,7 +51,7 @@ export function ReadingSettings({
     const groupId = useId();
     const readingTheme = useContext(ReadingThemeContext);
     const {lang} = useLang();
-    const text = lang === 'ru' ? labels.ru : labels.en;
+    const text = readingLabels(lang);
 
     return (
         <details className={styles.settings} data-compact={compact}>

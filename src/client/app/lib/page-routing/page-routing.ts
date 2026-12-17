@@ -2,7 +2,7 @@ import {readArticlePageMetadata} from '@/client/entities/article/lib/read-articl
 import {
     type ApplicationProvider,
     type ApplicationScope,
-    createApplicationToken,
+    createBuiltinToken,
     provide,
 } from '@/client/app/lib/application';
 import {
@@ -13,7 +13,7 @@ import {
     createPageService,
 } from '@/client/entities/page';
 
-const pageServiceToken = createApplicationToken<PageService>('application.page-service');
+const pageServiceToken = createBuiltinToken<PageService>('application.page-service');
 
 export function createPageRouting<Request, Page>(
     options: PageRoutingOptions<Request, Page>,

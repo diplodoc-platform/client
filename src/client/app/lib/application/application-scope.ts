@@ -1,8 +1,12 @@
 declare const applicationTokenType: unique symbol;
-const applicationProviderType: unique symbol = Symbol('ApplicationProvider');
+// ESM and CommonJS adapters can be bundled as separate copies. Share only
+// protocol keys across formats, never a request's values or providers.
+const applicationProviderType: unique symbol = Symbol.for('@diplodoc/client/v6/provider');
+const builtinKey: unique symbol = Symbol.for('@diplodoc/client/v6/builtin');
 
 export interface ApplicationToken<T> {
     readonly debugName: string;
+    readonly [builtinKey]?: symbol;
     readonly [applicationTokenType]?: (value: T) => T;
 }
 
@@ -13,38 +17,44 @@ export interface ApplicationScope {
 }
 
 export interface ApplicationProvider {
-    readonly [applicationProviderType]: true;
+    readonly [applicationProviderType]: (scope: MutableApplicationScope) => void;
 }
 
 export interface MutableApplicationScope extends ApplicationScope {
     set<T>(token: ApplicationToken<T>, value: NoInfer<T>): void;
 }
 
-const applicationProviderResolvers = new WeakMap<
-    ApplicationProvider,
-    (scope: MutableApplicationScope) => void
->();
+export function createBuiltinToken<T>(debugName: string): ApplicationToken<T> {
+    return Object.freeze({debugName, [builtinKey]: Symbol.for('@diplodoc/client/v6/' + debugName)});
+}
+
+function tokenKey<T>(token: ApplicationToken<T>) {
+    const {[builtinKey]: key} = token;
+    return key ?? token;
+}
 
 class DefaultApplicationScope implements MutableApplicationScope {
-    private readonly _values = new Map<object, unknown>();
+    private readonly _values = new Map<object | symbol, unknown>();
     private _sealed = false;
 
     get<T>(token: ApplicationToken<T>): T | undefined;
     get<T>(token: ApplicationToken<T>, defaultValue: NoInfer<T>): T;
     get<T>(token: ApplicationToken<T>, defaultValue?: NoInfer<T>): T | undefined {
-        if (!this._values.has(token)) {
+        const key = tokenKey(token);
+        if (!this._values.has(key)) {
             return defaultValue;
         }
 
-        return this._values.get(token) as T | undefined;
+        return this._values.get(key) as T | undefined;
     }
 
     getOrThrow<T>(token: ApplicationToken<T>): T {
-        if (!this._values.has(token)) {
+        const key = tokenKey(token);
+        if (!this._values.has(key)) {
             throw new Error(`Application token "${token.debugName}" is not provided.`);
         }
 
-        return this._values.get(token) as T;
+        return this._values.get(key) as T;
     }
 
     set<T>(token: ApplicationToken<T>, value: NoInfer<T>): void {
@@ -52,11 +62,12 @@ class DefaultApplicationScope implements MutableApplicationScope {
             throw new Error('Application scope is sealed.');
         }
 
-        if (this._values.has(token)) {
+        const key = tokenKey(token);
+        if (this._values.has(key)) {
             throw new Error(`Application token "${token.debugName}" is already provided.`);
         }
 
-        this._values.set(token, value);
+        this._values.set(key, value);
     }
 
     seal(): void {
@@ -86,13 +97,7 @@ export function provideFactory<T>(
 function createApplicationProvider(
     resolver: (scope: MutableApplicationScope) => void,
 ): ApplicationProvider {
-    const provider: ApplicationProvider = Object.freeze({
-        [applicationProviderType]: true as const,
-    });
-
-    applicationProviderResolvers.set(provider, resolver);
-
-    return provider;
+    return Object.freeze({[applicationProviderType]: resolver});
 }
 
 export function createApplicationScope(): MutableApplicationScope {
@@ -104,9 +109,9 @@ export function applyApplicationProviders(
     providers: readonly ApplicationProvider[],
 ): void {
     for (const provider of providers) {
-        const resolver = applicationProviderResolvers.get(provider);
+        const {[applicationProviderType]: resolver} = provider;
 
-        if (!resolver) {
+        if (typeof resolver !== 'function') {
             throw new Error('Unknown application provider.');
         }
 

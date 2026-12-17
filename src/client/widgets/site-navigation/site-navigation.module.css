@@ -48,6 +48,11 @@
     vertical-align: middle;
 }
 
+.arrow {
+    margin-inline-start: 5px;
+    vertical-align: 2px;
+}
+
 .logo {
     gap: 8px;
     font-weight: 600;
@@ -196,8 +201,14 @@
     box-shadow: var(--g-shadow-medium);
 }
 
-.right .popup {
+/* The header sits at the top edge, so open below it and honor inline alignment. */
+.right .popup,
+.dropdown[data-placement$='-end'] .popup {
     inset-inline-end: 0;
+}
+
+.dropdown[data-placement$='-start'] .popup {
+    inset-inline: 0 auto;
 }
 
 .toggle,
@@ -354,6 +365,39 @@
         margin-inline: 0;
         padding-inline: 12px;
         border-block-end: 1px solid var(--g-color-line-generic);
+    }
+}
+
+/* Without scripting the panels have no working triggers. Keep their contents in flow. */
+@media (max-width: 900px) and (scripting: none) {
+    .navigation {
+        block-size: auto;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 20px;
+    }
+
+    .menu,
+    .navigation[data-trailing-search='true'] .actions {
+        display: contents;
+    }
+
+    .left,
+    .right {
+        flex-flow: row wrap;
+        max-inline-size: 100%;
+    }
+
+    .navigation[data-trailing-search] .search {
+        display: flex;
+        flex: 1 0 100%;
+        margin-inline: 0;
+    }
+
+    .toggle,
+    .openSearch,
+    .closeSearch {
+        display: none;
     }
 }
 

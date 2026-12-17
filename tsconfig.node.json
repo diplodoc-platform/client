@@ -5,5 +5,5 @@
     "composite": true,
     "types": ["node"]
   },
-  "include": ["tsdown.config.ts"]
+  "include": ["tsdown.config.ts", "tools/test-package.ts"]
 }

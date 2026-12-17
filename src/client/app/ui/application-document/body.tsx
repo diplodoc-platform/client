@@ -7,6 +7,7 @@ import cx from 'clsx';
 import {DocumentPostambleContext} from '@/client/shared/libs/document-postamble-context';
 import {ErrorBoundary} from '@/client/shared/libs/error-boundary';
 import {ScrollRestoration} from '@/client/shared/libs/router';
+import {useReadingBodyTheme} from '@/client/shared/reading-theme';
 import {getRootClassName, useThemeValue} from '@/client/shared/uikit';
 
 import {useApplicationDocument} from '@/client/shared/libs/application-document';
@@ -18,7 +19,7 @@ export interface BodyProps extends ComponentPropsWithoutRef<'body'> {
 
 export const Body: FC<BodyProps> = (props) => {
     const {className, children, scrollRestoration = 'router', ...otherProps} = props;
-    const theme = useThemeValue();
+    const theme = useReadingBodyTheme(useThemeValue());
     const {manifest, nonce} = useApplicationDocument();
     const postambleId = useContext(DocumentPostambleContext);
 

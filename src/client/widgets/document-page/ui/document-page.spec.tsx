@@ -11,6 +11,43 @@ import {DocumentPageFixture} from '../__fixtures__/document-page';
 import {DocumentPage} from '../index';
 
 describe('DocumentPage', () => {
+    it('shows Back to top after 400px on desktop and only while scrolling up on mobile', () => {
+        const scrollTo = vi.spyOn(window, 'scrollTo');
+        const button = () => screen.queryByRole('button', {name: 'Back to top'});
+        function scroll(y: number) {
+            vi.stubGlobal('scrollY', y);
+            fireEvent.scroll(window);
+        }
+
+        try {
+            vi.stubGlobal('innerWidth', 1024);
+            render(<DocumentPage backToTop>Article</DocumentPage>);
+            scroll(400);
+            expect(button()).toBeNull();
+            scroll(401);
+            fireEvent.click(screen.getByRole('button', {name: 'Back to top'}));
+            expect(scrollTo).toHaveBeenCalledExactlyOnceWith({top: 0, behavior: 'auto'});
+            scroll(0);
+            expect(button()).toBeNull();
+
+            vi.stubGlobal('innerWidth', 768);
+            fireEvent.resize(window);
+            scroll(500);
+            expect(button()).toBeNull();
+            scroll(200);
+            expect(button()).toBeVisible();
+            scroll(250);
+            expect(button()).toBeNull();
+            scroll(50);
+            expect(button()).toBeVisible();
+            scroll(0);
+            expect(button()).toBeNull();
+        } finally {
+            vi.unstubAllGlobals();
+            scrollTo.mockRestore();
+        }
+    });
+
     it('places navigation, article and additional elements in reading order', () => {
         render(<DocumentPageFixture />);
 
@@ -150,6 +187,9 @@ describe('DocumentPage', () => {
             expect(container).toBeEmptyDOMElement();
             const toggle = screen.getByText('Chapter').closest('summary');
             if (!toggle) throw new Error('Missing section disclosure');
+            expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')).toBe(
+                screen.getByRole('complementary'),
+            );
             fireEvent.click(toggle);
             expect(toggle.closest('details')).toHaveAttribute('open');
             fireEvent.keyDown(toggle, {key: 'Escape'});

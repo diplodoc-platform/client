@@ -1,23 +1,41 @@
 import {type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState} from 'react';
 
+import ArrowDownToLine from '@gravity-ui/icons/ArrowDownToLine';
+import ArrowUpRight from '@gravity-ui/icons/ArrowUpRight';
 import Bars from '@gravity-ui/icons/Bars';
+import Box from '@gravity-ui/icons/Box';
 import ChevronDown from '@gravity-ui/icons/ChevronDown';
+import CircleExclamation from '@gravity-ui/icons/CircleExclamation';
+import CodeFork from '@gravity-ui/icons/CodeFork';
+import Comments from '@gravity-ui/icons/Comments';
+import Eye from '@gravity-ui/icons/Eye';
+import Heart from '@gravity-ui/icons/Heart';
+import LayoutCells from '@gravity-ui/icons/LayoutCells';
+import LogoGithub from '@gravity-ui/icons/LogoGithub';
 import Magnifier from '@gravity-ui/icons/Magnifier';
+import Play from '@gravity-ui/icons/Play';
+import Star from '@gravity-ui/icons/Star';
 import Xmark from '@gravity-ui/icons/Xmark';
 import {Button, Label} from '@gravity-ui/uikit';
 
 import type {DocumentMenu} from '@/client/shared/document-menu';
 import {useComponents} from '@/client/shared/hooks/use-components';
+import {getLocale} from '@/client/shared/locale';
 import {useLang, useThemeValue} from '@/client/shared/uikit';
 
 import {HeaderSettings} from './header-settings';
 import {
     type Column,
     type Item,
-    type MenuLink,
+    type MenuAction,
     type NavigationFooter,
     type SiteLogo,
     type StandardNavigation,
+    type VisibleItem,
+    type WithIcon,
+    buttonSizes,
+    buttonViews,
+    githubIcons,
     hasHeaderControls,
 } from './model';
 import grouped from './grouped-menu.module.css';
@@ -26,56 +44,131 @@ import styles from './site-navigation.module.css';
 function Logo({logo}: {readonly logo: SiteLogo}) {
     const theme = useThemeValue();
     const dark = theme === 'dark' || theme === 'dark-hc';
-    let image;
-    if ('light' in logo) {
-        image = dark && logo.dark ? logo.dark : logo.light;
-    } else {
-        image = logo;
-    }
+    const image =
+        'light' in logo ? {...logo, ...(dark && logo.dark ? logo.dark : logo.light)} : logo;
+    const icon = typeof image.icon === 'string' ? {src: image.icon} : image.icon;
     const {lang} = useLang();
     const home = lang === 'ru' ? 'Главная' : 'Home';
 
     const label = image.text ?? (image.icon ? null : (image.alt ?? home));
 
     return (
-        <a
-            data-site-logo=""
-            className={styles.logo}
-            href={image.url ?? logo.url ?? '/'}
-            title={image.urlTitle ?? logo.urlTitle}
-        >
-            {image.icon && <img src={image.icon} alt={image.alt ?? (image.text ? '' : home)} />}
+        <a data-site-logo="" className={styles.logo} href={image.url ?? '/'} title={image.urlTitle}>
+            {icon && (
+                <img
+                    src={icon.src}
+                    width={image.iconSize}
+                    height={image.iconSize}
+                    alt={image.alt ?? icon.alt ?? (image.text ? '' : home)}
+                />
+            )}
             {label && <span>{label}</span>}
         </a>
     );
 }
 
-function HeaderLink({item}: {readonly item: MenuLink | Extract<Item, {type: 'button'}>}) {
+function MenuIcon({icon, iconSize}: Readonly<WithIcon>) {
+    if (!icon) return null;
+    const {src, alt} = typeof icon === 'string' ? {src: icon} : icon;
+    return (
+        <img
+            className={styles.icon}
+            src={src}
+            alt={alt ?? ''}
+            style={{width: iconSize, height: iconSize}}
+        />
+    );
+}
+
+const githubGlyphs = {
+    heart: Heart,
+    eye: Eye,
+    star: Star,
+    fork: CodeFork,
+    issue: CircleExclamation,
+    comment: Comments,
+    download: ArrowDownToLine,
+    package: Box,
+    template: LayoutCells,
+    play: Play,
+};
+
+// Keep a native link without loading a third-party widget or fetching repository statistics.
+function GithubButton({item}: {readonly item: Extract<MenuAction, {type: 'github-button'}>}) {
+    const Icon = item.icon ? githubGlyphs[item.icon] : LogoGithub;
+    return (
+        <Button
+            href={item.url}
+            title={item.urlTitle}
+            aria-label={item.label || 'Stars on GitHub'}
+            size={item.size === 'large' ? 'm' : 's'}
+            data-size={item.size}
+            data-icon={item.icon && githubIcons[item.icon]}
+            data-show-count="true"
+        >
+            <Icon aria-hidden className={styles.icon} />
+            {item.text}
+        </Button>
+    );
+}
+
+function ButtonIcon({item}: {readonly item: Extract<MenuAction, {type: 'button'}>}) {
+    if (item.theme === 'github') return <LogoGithub aria-hidden className={styles.icon} />;
+    if (typeof item.img === 'object') {
+        const {url, alt, iconSize} = item.img;
+        return <MenuIcon icon={{src: url, alt}} iconSize={iconSize} />;
+    }
+    return <MenuIcon icon={item.img ?? item.icon} />;
+}
+
+function HeaderLink({item}: {readonly item: MenuAction}) {
+    if (item.type === 'github-button') return <GithubButton item={item} />;
+    if (item.type === 'social') {
+        const alt = typeof item.icon === 'string' ? undefined : item.icon.alt;
+        return (
+            <a
+                href={item.url}
+                title={item.urlTitle ?? alt}
+                aria-label={alt || item.urlTitle || item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                <MenuIcon {...item} />
+            </a>
+        );
+    }
+
     const props = {
         href: item.url ?? item.href,
         target: item.target,
         title: item.urlTitle,
         rel: item.target === '_blank' ? 'noopener noreferrer' : undefined,
     };
-    const icon = item.icon && <img className={styles.icon} src={item.icon} alt="" />;
 
     if (item.type === 'button') {
+        const right = typeof item.img === 'object' && item.img.position === 'right';
+        const icon = <ButtonIcon item={item} />;
         return (
             <Button
                 {...props}
-                size="l"
-                view={item.theme === 'monochrome' ? 'contrast' : item.theme}
+                size={buttonSizes[item.size ?? 'l']}
+                width={item.width}
+                view={buttonViews[item.theme ?? 'normal']}
             >
-                {icon}
+                {!right && icon}
                 {item.text}
+                {right && icon}
             </Button>
         );
     }
 
     return (
         <a {...props}>
-            {icon}
+            <MenuIcon {...item} />
             {item.text}
+            {item.arrow && (
+                <ArrowUpRight className={styles.arrow} aria-hidden width={10} height={10} />
+            )}
         </a>
     );
 }
@@ -101,8 +194,17 @@ function MenuColumn({column}: {readonly column: Column}) {
     );
 }
 
-function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
-    if (item.type === 'label') return <Label theme={item.theme}>{item.text}</Label>;
+function isMenuItem(item: Item): item is VisibleItem {
+    return item.type !== 'controls' && item.type !== 'search';
+}
+
+function MenuItem({item}: {readonly item: VisibleItem}) {
+    if (item.type === 'label')
+        return (
+            <Label theme={item.theme} size={item.size ?? 's'}>
+                {item.text}
+            </Label>
+        );
     if (item.type !== 'dropdown') return <HeaderLink item={item} />;
 
     const popup = item.items.some((child) => child.type === 'column')
@@ -110,8 +212,9 @@ function MenuItem({item}: {readonly item: Extract<Item, {text: string}>}) {
         : styles.popup;
 
     return (
-        <details className={styles.dropdown}>
+        <details className={styles.dropdown} data-placement={item.placement}>
             <summary>
+                <MenuIcon {...item} />
                 {item.text}
                 <ChevronDown aria-hidden />
             </summary>
@@ -139,16 +242,20 @@ interface NavigationProps {
 }
 
 function items(list: readonly Item[]) {
-    return list.map((item, index) =>
-        'text' in item ? <MenuItem key={`${item.text}:${index}`} item={item} /> : null,
-    );
+    return list
+        .filter(isMenuItem)
+        .map((item, index) => (
+            <MenuItem
+                key={`${item.type === 'social' ? item.url : item.text}:${index}`}
+                item={item}
+            />
+        ));
 }
 
 function menuOptions(navigation: StandardNavigation, hasExtraItems: boolean) {
     const {leftItems = [], rightItems = []} = navigation.header ?? {};
     const controls = hasHeaderControls(navigation);
-    const showMenu =
-        hasExtraItems || controls || [...leftItems, ...rightItems].some((item) => 'text' in item);
+    const showMenu = hasExtraItems || controls || [...leftItems, ...rightItems].some(isMenuItem);
     const settingsIndex = rightItems.findIndex((item) => item.type === 'controls');
     const trailingSearch =
         settingsIndex >= 0 &&
@@ -185,7 +292,11 @@ export function SiteNavigation({
         navigation,
         Boolean(registerMenu || languageControl),
     );
-    const searchLabel = lang === 'ru' ? 'Поиск' : 'Search';
+    const {
+        messages: {search: messages},
+        label,
+    } = getLocale(lang);
+    const searchLabel = messages.search_placeholder;
 
     const documents = useRef<HTMLDivElement>(null);
 
@@ -285,7 +396,7 @@ export function SiteNavigation({
                         {languageControl}
                     </div>
                 )}
-                {afterControls.some((item) => 'text' in item) && (
+                {afterControls.some(isMenuItem) && (
                     <div className={styles.right}>{items(afterControls)}</div>
                 )}
             </div>
@@ -326,7 +437,11 @@ export function SiteNavigation({
                             <button
                                 type="button"
                                 className={styles.closeSearch}
-                                aria-label={lang === 'ru' ? 'Закрыть поиск' : 'Close search'}
+                                aria-label={label(
+                                    'Close search',
+                                    'Закрыть поиск',
+                                    messages.search_close,
+                                )}
                                 onClick={closeSearch}
                             >
                                 <Xmark aria-hidden />

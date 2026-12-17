@@ -1,3 +1,4 @@
+import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 
 import styles from './article.module.css';
@@ -11,7 +12,7 @@ export function ArticleTags({tags, getTagLink}: Props) {
     const {lang} = useLang();
     if (!tags?.length) return null;
 
-    const title = lang === 'ru' ? 'Теги' : 'Tags';
+    const title = getLocale(lang).messages.tags.title;
 
     return (
         <div className="dc-tags">

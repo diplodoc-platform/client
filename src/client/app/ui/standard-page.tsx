@@ -7,7 +7,12 @@ import {ReadingSettings} from '@/client/pages/article/ui/reading-settings';
 import {type DocumentMenu, DocumentMenuContext} from '@/client/shared/document-menu';
 import {StructuredPageContent} from '@/client/pages/article/ui/structured-page-content';
 import {useComponents} from '@/client/shared/hooks/use-components';
-import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
+import {
+    ArticleSettingsContext,
+    HeaderSettingsContext,
+    useReadingLayout,
+    useReadingMode,
+} from '@/client/shared/reading-layout';
 import {LocalSearchSuggest, type SearchOptions} from '@/client/widgets/local-search-suggest';
 import {SiteFooter, SiteNavigation} from '@/client/widgets/site-navigation';
 import {type StandardNavigation, hasHeaderControls} from '@/client/widgets/site-navigation/model';
@@ -164,6 +169,15 @@ function renderHeaderControls(
     );
 }
 
+function usePageSettings(initialWide = false) {
+    const headerSettings = useContext(HeaderSettingsContext);
+    const localSettings = useReadingLayout(initialWide);
+    const layout = headerSettings ?? localSettings;
+    const {staticPage, ...mode} = useReadingMode(layout);
+
+    return {layout, mode, staticPage, headerSettings};
+}
+
 export function StandardPage<Request>({
     contentRuntime: ContentRuntime,
     searchHref,
@@ -184,15 +198,12 @@ export function StandardPage<Request>({
     ...route
 }: Readonly<StandardPageProps<Request>>) {
     const theme = useTheme();
-    const headerSettings = useContext(HeaderSettingsContext);
-    const localSettings = useReadingLayout(Boolean(initialWide));
     const [menu, setMenu] = useState<DocumentMenu | null>(null);
-    const [fullScreen, onChangeFullScreen] = useState(false);
-    const mode = {fullScreen, onChangeFullScreen};
+    const {layout, mode, staticPage, headerSettings} = usePageSettings(initialWide);
     const controls = navigation && hasHeaderControls(navigation);
     const inlineSettings =
         !controls && [headerControls, languageControl, renderReadingSettings].some(Boolean);
-    const [settings, change] = headerSettings ?? localSettings;
+    const [settings, change] = layout;
     const showLayout = route.showLayoutSettings ?? true;
     const searchControl = renderSearch(
         search,
@@ -240,7 +251,9 @@ export function StandardPage<Request>({
                     searchControl
                 )}
                 {toolbar}
-                {showHeader && showLayout && showReaderButton && <ReadingMode {...mode} />}
+                {(showHeader || staticPage) && showLayout && showReaderButton && (
+                    <ReadingMode {...mode} />
+                )}
                 <DocumentMenuContext.Provider value={menu}>
                     <StandardArticleRoute {...route} />
                 </DocumentMenuContext.Provider>
@@ -250,11 +263,8 @@ export function StandardPage<Request>({
         </StandardFeaturesProvider>
     );
 
-    if (headerSettings || (!controls && !inlineSettings)) return content;
+    if (headerSettings) return content;
 
-    return (
-        <HeaderSettingsContext.Provider value={localSettings}>
-            {content}
-        </HeaderSettingsContext.Provider>
-    );
+    const Settings = controls || inlineSettings ? HeaderSettingsContext : ArticleSettingsContext;
+    return <Settings.Provider value={layout}>{content}</Settings.Provider>;
 }

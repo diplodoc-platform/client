@@ -16,7 +16,7 @@ function page(lang: string): Required<Omit<StaticPage, 'nonce'>> {
         document: {
             baseHref: './',
             lang,
-            direction: lang === 'ar' ? 'rtl' : 'ltr',
+            direction: lang === 'ar' || lang === 'fa' ? 'rtl' : 'ltr',
             manifest: {styles: [], preload: [], headScripts: [], bodyScripts: []},
         },
         data: {
@@ -38,6 +38,8 @@ describe('Static page interface language', () => {
     it.each([
         {lang: 'ru', toc: 'Документация', miniToc: 'Навигация по статье'},
         {lang: 'en', toc: 'Documentation', miniToc: 'Article navigation'},
+        {lang: 'ar', toc: 'Documentation', miniToc: 'التنقل في المقال'},
+        {lang: 'bg', toc: 'Documentation', miniToc: 'Съдържанието на текущата статия'},
     ])('renders both actual navigation landmarks in $lang', async ({lang, toc, miniToc}) => {
         const html = await renderStaticPage(page(lang));
 
@@ -47,11 +49,40 @@ describe('Static page interface language', () => {
         expect(document.querySelector(`nav[aria-label="${miniToc}"]`)).not.toBeNull();
     });
 
-    it('keeps the existing English UI fallback separate from document language and RTL', async () => {
-        const html = await renderStaticPage(page('ar'));
+    it('isolates component dictionaries across concurrent article requests', async () => {
+        const arabic = page('ar');
+        const [ar, fr] = await Promise.all([
+            renderStaticPage({
+                ...arabic,
+                data: {
+                    ...arabic.data,
+                    article: {
+                        ...arabic.data.article,
+                        metadata: {...arabic.data.article.metadata, tags: ['api']},
+                        updatedAt: '2025-01-02T00:00:00Z',
+                    },
+                },
+            }).then(parse),
+            renderStaticPage(page('fr-CA')).then(parse),
+        ]);
+        expect(ar.documentElement.lang).toBe('ar');
+        expect(ar.documentElement.dir).toBe('rtl');
+        expect(ar.querySelector('nav[aria-label="التنقل في المقال"] h2')?.textContent).toBe(
+            'في هذا المقال:',
+        );
+        expect(ar.querySelector('summary[aria-label="الإعدادات"]')).not.toBeNull();
+        expect(ar.querySelector('.dc-tags__title')?.textContent).toBe('الوسوم');
+        expect(ar.querySelector('time')?.textContent).toContain('تم تحديث المقالة');
+        expect(fr.documentElement.lang).toBe('fr-CA');
+        expect(fr.documentElement.dir).toBe('ltr');
+        expect(fr.querySelector('.dc-mini-toc__title')?.textContent).toBe('Dans cet article:');
+    });
+
+    it('keeps the English UI fallback separate from unsupported document language and RTL', async () => {
+        const html = await renderStaticPage(page('fa'));
 
         const document = parse(html);
-        expect(document.documentElement.lang).toBe('ar');
+        expect(document.documentElement.lang).toBe('fa');
         expect(document.documentElement.dir).toBe('rtl');
         expect(html).toContain('<nav aria-label="Documentation"');
         expect(html).toContain('<nav aria-label="Article navigation"');

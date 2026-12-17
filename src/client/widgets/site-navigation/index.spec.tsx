@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 
 import {UIKitProvider} from '@/client/shared/uikit';
 
-import {SiteNavigation} from './index';
+import {SiteFooter, SiteNavigation} from './index';
 import {type StandardNavigation, isStandardNavigation} from './model';
 
 const link = {type: 'link', url: 'about', text: 'Relative'} as const;
@@ -123,6 +123,143 @@ describe('Site navigation', () => {
         expect(language.compareDocumentPosition(relative)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
         expect(signIn).toHaveAttribute('href', 'about');
         expect(signIn).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
+    it('renders v5 link arrows, dropdown icons and GitHub actions', () => {
+        const site = {
+            header: {
+                leftItems: [
+                    {...link, arrow: false},
+                    {
+                        type: 'dropdown',
+                        text: 'Community',
+                        icon: 'people.svg',
+                        iconSize: 22,
+                        placement: 'bottom-end',
+                        items: [{text: 'Forum', url: '/forum', arrow: true}],
+                    },
+                ],
+                rightItems: [
+                    {
+                        type: 'github-button',
+                        text: 'Star',
+                        label: 'Star the project',
+                        url: 'https://github.com/example/docs',
+                        urlTitle: 'Repository',
+                        icon: 'star',
+                        size: 'large',
+                    },
+                ],
+            },
+        } as const satisfies StandardNavigation;
+
+        expect(isStandardNavigation(site)).toBe(true);
+        const {getByRole, getByText} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation navigation={site} showLayout />
+            </UIKitProvider>,
+        );
+        expect(getByText('Relative').querySelector('svg')).toBeNull();
+        const summary = getByText('Community');
+        expect(summary.querySelector('img')).toHaveStyle({width: '22px', height: '22px'});
+        fireEvent.click(summary);
+        const forum = getByRole('link', {name: 'Forum'});
+        expect(forum.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+        const star = getByRole('link', {name: 'Star the project'});
+        expect(star).toHaveTextContent('Star');
+        expect(star).toHaveAttribute('href', 'https://github.com/example/docs');
+        expect(star).toHaveAttribute('title', 'Repository');
+        expect(star).toHaveAttribute('data-icon', 'octicon-star');
+        expect(star).toHaveAttribute('data-size', 'large');
+    });
+
+    it('keeps icon-only social links accessible and applies button and label options', () => {
+        const social = {
+            type: 'social',
+            url: '/news',
+            icon: {src: 'news.svg', alt: 'News'},
+        } as const;
+        const site = {
+            header: {
+                rightItems: [
+                    social,
+                    {type: 'label', text: 'Beta', size: 'm', theme: 'info'},
+                    {
+                        ...link,
+                        type: 'button',
+                        size: 'xl',
+                        width: 'max',
+                        theme: 'raised',
+                        img: {url: 'docs.svg', position: 'right', iconSize: 18},
+                    },
+                ],
+            },
+        } as const satisfies StandardNavigation;
+        expect(isStandardNavigation(site)).toBe(true);
+        const {getByRole, getByText, rerender} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation navigation={site} showLayout />
+            </UIKitProvider>,
+        );
+        expect(getByText('Beta').closest('.g-label')).toHaveClass(
+            'g-label_size_m',
+            'g-label_theme_info',
+        );
+        const button = getByRole('link', {name: 'Relative'});
+        expect(button).toHaveClass(
+            'g-button_size_xl',
+            'g-button_view_raised',
+            'g-button_width_max',
+        );
+        expect(button.querySelector('img')).toHaveAttribute('src', 'docs.svg');
+        rerender(
+            <UIKitProvider lang="en">
+                <SiteNavigation navigation={{header: {rightItems: [social]}}} showLayout />
+            </UIKitProvider>,
+        );
+        fireEvent.click(getByRole('button', {name: 'Menu'}));
+        const news = getByRole('link', {name: 'News'});
+        expect(news).toHaveFocus();
+        expect(news).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
+    it.each([
+        {...link, arrow: 'false'},
+        {...link, arrow: true, url: 'java\tscript:alert(1)'},
+        {...link, icon: {src: 'data:text/html,test'}},
+        {...link, iconSize: Infinity},
+        {...link, type: 'github-button', icon: 'constructor'},
+        {...link, type: 'github-button', size: 'huge'},
+        {...link, type: 'github-button', label: 1},
+        {...link, type: 'github-button', url: 'file:///outside'},
+        {...link, type: 'github-button', href: 'other'},
+        {...link, type: 'button', img: {url: 'java\tscript:alert(1)'}},
+        {...link, type: 'button', extraProps: {href: 'file:///outside'}},
+        {type: 'social', icon: 'java\tscript:alert(1)', url: '/news'},
+        {type: 'social', icon: 'ok.svg', url: 'data:text/html,test'},
+    ])('rejects invalid v5 actions at any depth %o', (item) => {
+        const dropdown = {type: 'dropdown', text: 'More', items: [item]};
+        expect(isStandardNavigation({header: {leftItems: [item]}})).toBe(false);
+        expect(isStandardNavigation({header: {rightItems: [dropdown]}})).toBe(false);
+    });
+
+    it('uses the parent logo text with themed images and preserves the footer icon size', () => {
+        const logo = {text: 'Docs', url: '/', light: {icon: {src: 'logo.svg', alt: ''}}};
+        const footer = {logo: {icon: 'footer.svg', iconSize: 24, alt: 'Company'}};
+        expect(isStandardNavigation({logo, footer})).toBe(true);
+        const {getByRole} = render(
+            <UIKitProvider lang="en">
+                <SiteNavigation navigation={{logo}} showLayout />
+                <SiteFooter footer={footer} />
+            </UIKitProvider>,
+        );
+        expect(getByRole('link', {name: 'Docs'}).querySelector('img')).toHaveAttribute(
+            'src',
+            'logo.svg',
+        );
+        expect(getByRole('img', {name: 'Company'})).toHaveAttribute('width', '24');
+        expect(isStandardNavigation({footer: {logo: {icon: 'ok', iconSize: -1}}})).toBe(false);
+        expect(isStandardNavigation({logo: {...logo, icon: 'data:text/html,test'}})).toBe(false);
     });
 
     it('supports an included footer alongside the header or on its own', () => {
@@ -253,6 +390,21 @@ describe('Site navigation', () => {
 
     it.each([
         {logo: {light: {icon: 'ok', url: 'file:///outside'}}},
+        {logo: {icon: {src: 'data:text/html,test'}}},
+        {footer: {logo: {icon: {src: '/logo.svg'}}}},
+        {
+            header: {
+                leftItems: [
+                    {type: 'dropdown', text: 'Menu', icon: 'data:text/html,test', items: [link]},
+                ],
+            },
+        },
+        {
+            header: {
+                leftItems: [{type: 'dropdown', text: 'Menu', placement: 'invalid', items: [link]}],
+            },
+        },
+        {header: {leftItems: [{type: 'label', text: 'Beta', size: 'xxl'}]}},
         {logo: {light: {icon: 'ok'}, dark: {icon: 'data:text/html,test'}}},
         {header: {leftItems: [{...link, href: 'other'}]}},
         {header: {rightItems: [{type: 'label', theme: 'unknown', text: 'v3'}]}},
@@ -297,6 +449,7 @@ describe('Site navigation', () => {
         {logo: {...navigation.logo, light: {text: 'Docs', urlTitle: 'Nested'}}},
         {header: {leftItems: [{...link, urlTitle: 1}]}},
         {header: {leftItems: [{type: 'search'}, {type: 'search'}]}},
+        {header: {leftItems: [{type: 'controls', when: true}, {type: 'controls'}]}},
         {logo: {dark: {icon: 'dark.png'}}},
         {logo: {icon: 'data:text/html,test'}},
         {header: {leftItems: [{type: 'button'}]}},
