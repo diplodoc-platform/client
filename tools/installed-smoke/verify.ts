@@ -66,11 +66,14 @@ assert.ok(publication.includes('src="/static/' + bundle.entry + '"'));
 assert.ok(publication.includes('href="project.css"'));
 assert.equal(publication.match(/<meta name="description"/gu)?.length, 1);
 
+const operation = encodeURIComponent(
+    JSON.stringify({method: 'get', host: 'https://example.test', path: 'example'}),
+);
 const portableHtml = await renderer.createStaticRenderer(bundle, './static/').render({
     source: {
         path: 'portable.html',
         title: 'Portable',
-        html: '<p>Local content</p>',
+        html: `<p>Local content</p><div class="yfm-openapi-sandbox-js" data-props="${operation}"></div>`,
         metadata: {title: 'Portable'},
     },
     document: {lang: 'en', direction: 'ltr', baseHref: './'},
@@ -312,7 +315,11 @@ try {
         ]) {
             await portable.goto(url.href);
             await portable.locator('[data-article-ready="true"]').waitFor();
-            assert.equal(await portable.locator('article p').textContent(), 'Local content');
+            assert.equal(
+                await portable.locator('article p').first().textContent(),
+                'Local content',
+            );
+            await portable.locator('.yfm-openapi-sandbox-js form button[type="submit"]').waitFor();
         }
         await portable.close();
         assert.deepEqual(errors, []);

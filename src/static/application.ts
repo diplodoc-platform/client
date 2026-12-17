@@ -7,7 +7,7 @@ import {type ApplicationBootstrap, createPageRouting, createTransferredStateKey}
 import {searchLink} from '../client/entities/local-search/params';
 import {isWebUrl} from '../client/shared/web-url';
 import {bootstrapStandardPage, bootstrapStandardSearchPage} from '../client/standard';
-import {PageConstructorRuntime} from '@diplodoc/page-constructor-extension/react';
+import {StaticContentRuntime} from './content-runtime';
 
 import {refreshFragmentLinks} from './browser-fragment-links';
 import {staticReadingTheme} from './reading-theme';
@@ -75,7 +75,8 @@ export const bootstrap: ApplicationBootstrap = (context) => {
     return bootstrapStandardPage(
         {
             routing: staticRouting,
-            contentRuntime: pageConstructor ? PageConstructorRuntime : undefined,
+            contentRuntime: ({theme}) =>
+                createElement(StaticContentRuntime, {theme, pageConstructor}),
             onContentMount: refreshFragmentLinks,
             shouldHandleLink: (url) =>
                 url.pathname === window.location.pathname &&

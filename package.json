@@ -149,6 +149,7 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@diplodoc/components": "^6.2.1",
     "@diplodoc/cut-extension": "^2.0.1",
+    "@diplodoc/openapi-extension": "^7.3.0",
     "@diplodoc/page-constructor-extension": "^1.0.0",
     "@diplodoc/transform": "^5.0.2",
     "@gravity-ui/dynamic-forms": "^6.1.0",
