@@ -4,6 +4,8 @@ import type {ArticlePageData} from '../client/ui';
 import type {StaticDocumentOptions} from './types';
 
 import {type ApplicationBootstrap, createPageRouting, createTransferredStateKey} from '../client';
+import {searchLink} from '../client/entities/local-search/params';
+import {isWebUrl} from '../client/shared/web-url';
 import {bootstrapStandardPage, bootstrapStandardSearchPage} from '../client/standard';
 import {PageConstructorRuntime} from '@diplodoc/page-constructor-extension/react';
 
@@ -20,6 +22,24 @@ export const staticRouting = createPageRouting<{document: 'current'}, ArticlePag
     path: '*',
     resolveRequest: () => ({document: 'current'}),
 });
+
+function articleTagLinks(link: string) {
+    // Keep publication-relative paths intact, including the host's search scope.
+    const [target] = link.split('#', 1);
+    const fragment = link.slice(target.length);
+    const [path] = target.split('?', 1);
+    const params = new URLSearchParams(target.slice(path.length));
+    params.delete('tags');
+    params.delete('page');
+    const scope = params.toString();
+
+    return (tag: string) => {
+        const value = tag.trim();
+        if (!value || value.startsWith('_')) return undefined;
+        const filter = searchLink('', '', 1, [tag]);
+        return path + (scope ? '?' + scope + '&' + filter.slice(1) : filter) + fragment;
+    };
+}
 
 export const bootstrap: ApplicationBootstrap = (context) => {
     const options = context.runtime.transferredState.get(staticDocumentKey);
@@ -51,6 +71,7 @@ export const bootstrap: ApplicationBootstrap = (context) => {
         return bootstrapStandardSearchPage({document, search, theme: staticReadingTheme}, context);
     }
 
+    const articleSearch = !pdfPage && search && isWebUrl(search.link) ? search : undefined;
     return bootstrapStandardPage(
         {
             routing: staticRouting,
@@ -62,7 +83,9 @@ export const bootstrap: ApplicationBootstrap = (context) => {
                 Boolean(url.hash),
             features,
             navigation,
-            search,
+            search: articleSearch,
+            searchHref: articleSearch?.link,
+            getTagLink: articleSearch && articleTagLinks(articleSearch.link),
             languageControl:
                 !pdfPage && langs && langs.length > 1
                     ? createElement(StaticLanguageControl, {
@@ -71,7 +94,6 @@ export const bootstrap: ApplicationBootstrap = (context) => {
                           routing: staticRouting,
                       })
                     : undefined,
-            searchHref: search?.link,
             theme: staticReadingTheme,
             document,
         },

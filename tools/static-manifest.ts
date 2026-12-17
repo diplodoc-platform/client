@@ -73,7 +73,10 @@ function collectPageStyles(
 
 type Graph = Readonly<Record<string, PageStyleChunk | undefined>>;
 
-export function createStaticManifest(graph: Graph): StaticManifest {
+export function createStaticManifest(
+    graph: Graph,
+    local?: {loader: string; client: string; mermaid: string},
+): StaticManifest {
     const chunks = new Map(Object.entries(graph));
     const entry = [...chunks].find(([, chunk]) => chunk?.isEntry && chunk.file.endsWith('.js'));
     if (!entry?.[1]) {
@@ -85,15 +88,18 @@ export function createStaticManifest(graph: Graph): StaticManifest {
         throw new Error('Static browser manifest has no stylesheet');
     }
 
-    const deferred = new Set<string>();
+    const deferred = new Set<string>(Object.values(local ?? {}));
     for (const chunk of chunks.values()) {
         if (chunk) {
             for (const asset of [chunk.file, ...(chunk.css ?? []), ...(chunk.assets ?? [])]) {
-                if (!/^[\w.-]+$/u.test(asset) || asset === '..' || asset === '.') {
-                    throw new Error('Invalid browser asset path');
-                }
                 deferred.add(asset);
             }
+        }
+    }
+
+    for (const asset of deferred) {
+        if (!/^[\w.-]+$/u.test(asset) || asset === '..' || asset === '.') {
+            throw new Error('Invalid browser asset path');
         }
     }
 
@@ -104,6 +110,7 @@ export function createStaticManifest(graph: Graph): StaticManifest {
 
     return {
         entry: file,
+        ...(local && {loader: local.loader}),
         css,
         async: [...deferred],
         styles: {
@@ -111,5 +118,50 @@ export function createStaticManifest(graph: Graph): StaticManifest {
             leading: collectPageStyles(chunks, key, 'leading'),
             constructor: collectPageStyles(chunks, key, 'constructor'),
         },
+    };
+}
+
+export function diagramStyle(graph: Graph) {
+    const style = Object.values(graph).find((chunk) => chunk?.name === 'render-mermaid')?.css?.[0];
+    if (!style) throw new Error('Missing Mermaid stylesheet');
+    return style;
+}
+
+// Bundled into external classic scripts. Resolve siblings against the executing
+// script, independently of document depth and the publisher's <base>.
+function currentScript() {
+    const script = document.currentScript;
+    if (!(script instanceof HTMLScriptElement)) throw new Error('Missing static client script');
+    return script;
+}
+
+function classicScript(parent: HTMLScriptElement, file: string) {
+    const script = document.createElement('script');
+    script.src = new URL(file, parent.src).href;
+    if (parent.nonce) script.nonce = parent.nonce;
+    return script;
+}
+
+export function loadBrowserClient(client: string, loadModule: () => Promise<unknown>) {
+    if (location.protocol !== 'file:') return loadModule();
+    return document.head.appendChild(classicScript(currentScript(), client));
+}
+
+export function localDiagrams(runtime: string, stylesheet: string) {
+    const client = currentScript();
+    // Only the original loader belongs to the document being hydrated.
+    client.remove();
+    let ready: Promise<void> | undefined;
+    return () => {
+        ready ??= new Promise<void>((resolve, reject) => {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = new URL(stylesheet, client.src).href;
+            const script = classicScript(client, runtime);
+            script.onload = () => resolve();
+            script.onerror = reject;
+            document.head.append(link, script);
+        });
+        return ready;
     };
 }

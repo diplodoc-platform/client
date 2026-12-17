@@ -18,13 +18,13 @@ const runtime = vi.hoisted(() => {
         selectTabById() {},
     };
 
-    return {activate: () => activate(), loaded, tabs};
+    return {activate: () => activate(), load: vi.fn(() => loaded), tabs};
 });
 const renderLatex = vi.hoisted(() => vi.fn<(nodes: HTMLElement[], signal: AbortSignal) => void>());
 
 vi.mock('../lib/render-latex', () => ({renderLatex}));
 vi.mock('@/client/shared/libs/tabs', () => ({
-    loadTabsRuntime: () => runtime.loaded,
+    loadTabsRuntime: runtime.load,
     useDiplodocTabs: () => runtime.tabs,
 }));
 
@@ -107,6 +107,32 @@ describe('ArticleContent prepared DOM lifecycle', () => {
         );
         expect(view.container.querySelector('h1')).toBe(heading);
         expect(details).toHaveAttribute('open');
+    });
+
+    it('keeps the article after a failed tabs import and activates the next page', async () => {
+        const error = new Error('Tabs chunk unavailable');
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        runtime.load.mockRejectedValueOnce(error);
+
+        try {
+            const view = render(<ArticleContent articleId="first" html="<p>First</p>" />);
+            const body = view.container.querySelector('p');
+            await waitFor(() =>
+                expect(warn).toHaveBeenCalledWith('Article tabs could not initialize', error),
+            );
+            expect(view.container.querySelector('p')).toBe(body);
+            expect(view.container.querySelector('[data-article-ready]')).toBeNull();
+
+            view.rerender(<ArticleContent articleId="next" html="<p>Next</p>" />);
+            await act(async () => runtime.activate());
+            await waitFor(() =>
+                expect(view.container.querySelector('[data-article-ready]')).toHaveTextContent(
+                    'Next',
+                ),
+            );
+        } finally {
+            warn.mockRestore();
+        }
     });
 
     it('keeps the article and query-selected tabs available when localStorage is denied', async () => {

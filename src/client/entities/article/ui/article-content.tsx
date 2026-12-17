@@ -103,7 +103,6 @@ export function ArticleContent(props: ArticleContentProps) {
         navigationKey: string;
         hash: string;
     }>();
-    const [runtimeError, setRuntimeError] = useState<unknown>();
     const {
         configure,
         getTabsFromLocalStorage,
@@ -141,9 +140,11 @@ export function ArticleContent(props: ArticleContentProps) {
                 setActivation({html, navigationKey, hash});
             })
             .catch((error: unknown) => {
-                if (active) {
-                    setRuntimeError(() => error);
-                }
+                if (!active || !container.current) return;
+
+                console.warn('Article tabs could not initialize', error);
+                // Keep the prepared article and native disclosure links usable.
+                revealHashTarget(container.current, hash, () => {});
             });
 
         return () => {
@@ -204,10 +205,6 @@ export function ArticleContent(props: ArticleContentProps) {
     useEffect(() => {
         if (container.current) onContentMount?.(container.current);
     }, [html, navigationKey, onContentMount]);
-
-    if (runtimeError) {
-        throw runtimeError;
-    }
 
     const ready =
         activation?.html === html &&

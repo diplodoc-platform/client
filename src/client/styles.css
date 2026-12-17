@@ -35,8 +35,8 @@
         overflow: visible;
     }
 
-    html[data-pdf-page='true'] .dc-doc-layout > :not(main),
-    html[data-pdf-page='true'] .dc-doc-page__main > :not(article),
+    html[data-pdf-page='true'] .dc-doc-page > :not(.dc-doc-page__main),
+    html[data-pdf-page='true'] .dc-doc-page__main > :not(.dc-doc-page__content),
     html[data-pdf-page='true'] [data-article-content] > .dc-doc-page__title {
         display: none;
     }

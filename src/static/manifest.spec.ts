@@ -16,6 +16,21 @@ const bundle = {
 };
 
 describe('static manifest', () => {
+    it('uses the deferred selector only for portable assets and retains hosted module entries', () => {
+        const portable = {...bundle, loader: 'loader.js'};
+        for (const base of ['', '_bundle/', '../static/', 'file:///site/assets/']) {
+            for (const manifest of Object.values(createStaticManifests(portable, base))) {
+                expect(manifest.bodyScripts).toEqual([{defer: true, src: base + 'loader.js'}]);
+                expect(manifest.preload).toEqual([]);
+            }
+        }
+        for (const base of ['/static/', '//cdn.test/', 'https://cdn.test/']) {
+            expect(createStaticManifests(portable, base)).toEqual(
+                createStaticManifests(bundle, base),
+            );
+        }
+    });
+
     it('selects the matching styles for articles, leading pages and Constructor', () => {
         const manifests = createStaticManifests(bundle, '_bundle');
         const leading: StructuredPage = {kind: 'leading', data: {title: 'Start', links: []}};
@@ -26,6 +41,26 @@ describe('static manifest', () => {
         expect(resolveStaticManifest(manifests, constructor)).toEqual(manifests.constructor);
         expect(manifests.constructor.styles).toEqual([
             {rel: 'stylesheet', href: '_bundle/constructor.css'},
+        ]);
+    });
+
+    it('passes the document nonce to publication scripts without authorizing custom scripts', () => {
+        const manifests = createStaticManifests(bundle, '/assets/');
+        const {headScripts, bodyScripts} = resolveStaticManifest(
+            manifests,
+            undefined,
+            {
+                searchScript: 'search.js',
+                pageConstructorScript: 'blocks.js',
+                scripts: [{position: 'afterClient', src: 'custom.js'}],
+            },
+            'trusted',
+        );
+        expect([...headScripts, ...bodyScripts].map(({nonce}) => nonce)).toEqual([
+            'trusted',
+            'trusted',
+            'trusted',
+            undefined,
         ]);
     });
 

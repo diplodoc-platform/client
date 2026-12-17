@@ -1,7 +1,6 @@
 export {
     TransferStorage,
     createStateKey,
-    deserializeTransferState,
     type SerializeFn,
     type StateKey,
     type TransferState,

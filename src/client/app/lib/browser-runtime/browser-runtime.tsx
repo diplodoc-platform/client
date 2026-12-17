@@ -32,10 +32,14 @@ export interface BrowserRuntime extends ApplicationRuntime<InitializedApplicatio
 }
 
 export function createBrowserRuntime(options: CreateBrowserRuntimeOptions = {}): BrowserRuntime {
-    const transferredState = TransferStorage.from(APPLICATION_STATE_ID);
-    const stateElement = document.getElementById(APPLICATION_STATE_ID);
-    const nonce =
-        stateElement instanceof HTMLScriptElement ? stateElement.nonce || undefined : undefined;
+    // SSR appends the state directly to the body after the article and host scripts.
+    const scripts = document.querySelectorAll<HTMLScriptElement>(
+        `body > script[type="application/json"][id="${APPLICATION_STATE_ID}"]`,
+    );
+    const stateElement = scripts[scripts.length - 1];
+    const transferredState = TransferStorage.from(stateElement);
+    const nonce = stateElement?.nonce || undefined;
+
     let router: ReturnType<typeof createBrowserRouter> | undefined;
     let ownedQueryClient: QueryClient | undefined;
 
@@ -66,12 +70,14 @@ export function createBrowserRuntime(options: CreateBrowserRuntimeOptions = {}):
                 getNavigationUrl() {
                     const location = router?.state.navigation.location ?? router?.state.location;
 
-                    return location
-                        ? new URL(
-                              location.pathname + location.search + location.hash,
-                              window.location.origin,
-                          )
-                        : new URL(window.location.href);
+                    const url = new URL(window.location.href);
+                    if (location) {
+                        url.pathname = location.pathname;
+                        url.search = location.search;
+                        url.hash = location.hash;
+                    }
+
+                    return url;
                 },
             });
             const hydrationData =

@@ -44,6 +44,7 @@ describe('shared static table of contents', () => {
                 renderer.render({
                     document: documentOptions,
                     source: {...source, path},
+                    nonce: path,
                     staticContent: true,
                 }),
             ),
@@ -57,6 +58,12 @@ describe('shared static table of contents', () => {
         const file = href ?? '';
         const script = file.replace(/\.html$/, '.js');
         expect(firstPage.querySelector('#diplodoc-toc')?.getAttribute('src')).toBe(script);
+        expect(firstPage.querySelector('#diplodoc-toc')?.getAttribute('nonce')).toBe(
+            'guide/0.html',
+        );
+        expect(lastPage.querySelector('#diplodoc-toc')?.getAttribute('nonce')).toBe(
+            'guide/159.html',
+        );
         expect(files.get(script)).toContain('Page 75');
         expect(first).not.toContain('Page 75');
         expect(firstPage.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe(

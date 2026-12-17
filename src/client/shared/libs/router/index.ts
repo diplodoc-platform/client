@@ -12,6 +12,7 @@ export {
     useMatches,
     useNavigate,
     useParams,
+    useRevalidator,
     useRouteError,
     useRouteLoaderData,
     type LoaderFunctionArgs,

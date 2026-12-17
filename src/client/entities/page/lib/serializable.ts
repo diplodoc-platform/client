@@ -26,6 +26,12 @@ export function assertSerializable(value: unknown, ancestors = new Set<object>()
     ancestors.delete(value);
 }
 
+function compareKeys(left: string, right: string): number {
+    if (left === right) return 0;
+
+    return left < right ? -1 : 1;
+}
+
 export function serializePageRequest(request: unknown): string {
     assertSerializable(request);
 
@@ -33,7 +39,7 @@ export function serializePageRequest(request: unknown): string {
         if (value && typeof value === 'object' && !Array.isArray(value)) {
             return Object.fromEntries(
                 Object.keys(value)
-                    .sort()
+                    .sort(compareKeys)
                     .map((key) => [key, Reflect.get(value, key)]),
             );
         }

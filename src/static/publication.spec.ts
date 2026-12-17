@@ -85,6 +85,11 @@ describe('static publication', () => {
             ['✓', 'Child'],
             ['next', 'Next'],
         ]);
+        expect(article.headings.map(({href}) => href)).toEqual([
+            source.path + '#intro',
+            source.path + child.href,
+            source.path + '#next',
+        ]);
         expect(toc.activeItemId).toBe('page');
         expect(toc.items[0].items).toMatchObject([{id: 'page'}, {id: 'anchor'}, {external: true}]);
     });
@@ -188,6 +193,54 @@ describe('static renderer bound to a publication', () => {
     );
 
     const head = {lang: 'en', direction: 'ltr', baseHref: '../'} as const;
+
+    it('keeps portable pages readable without JS and transfers the nonce only through script attributes', async () => {
+        const portable = createStaticRenderer(
+            {
+                entry: 'app.js',
+                loader: 'loader.js',
+                async: ['loader.js', 'file.js'],
+                css: ['article.css'],
+                styles: {article: ['article.css'], leading: [], constructor: []},
+            },
+            '_bundle',
+        );
+        const html = await portable.render({
+            source,
+            nonce: 'page-nonce',
+            document: {
+                ...head,
+                contentSecurityPolicies: ["script-src 'self'"],
+                resources: {scripts: [{position: 'afterClient', src: 'plugin.js'}]},
+            },
+        });
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        expect(doc.querySelector('article')?.textContent).toContain('Read');
+        expect(doc.querySelector('base')?.getAttribute('href')).toBe('../');
+        expect(doc.querySelector('link[href="_bundle/article.css"]')).not.toBeNull();
+        expect(
+            doc
+                .querySelector('meta[http-equiv="Content-Security-Policy"]')
+                ?.getAttribute('content'),
+        ).toBe("script-src 'self'");
+        const scripts = [...doc.querySelectorAll('script')];
+        expect(scripts.map((script) => script.getAttribute('src'))).toEqual([
+            '_bundle/loader.js',
+            'plugin.js',
+            null,
+        ]);
+        expect(scripts[0].defer).toBe(true);
+        expect(scripts[0].type).toBe('');
+        expect(scripts[0].nonce).toBe('page-nonce');
+        expect(scripts[1].nonce).toBe('');
+        expect(scripts[2].type).toBe('application/json');
+        expect(scripts[2].textContent).not.toContain('page-nonce');
+        expect(JSON.parse(scripts[2].textContent)['application.manifest'].bodyScripts[0]).toEqual({
+            defer: true,
+            src: '_bundle/loader.js',
+            useNonce: true,
+        });
+    });
 
     it('isolates simultaneous pages and keeps project resources out of the reader model', async () => {
         const [article, print] = await Promise.all([

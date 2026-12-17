@@ -46,7 +46,7 @@ function articleHeadings({headings, path}: StaticArticleSource): ArticleHeading[
             result.push({
                 id: readHashId(href.slice(hash)) ?? href.slice(hash + 1),
                 text: plainText(title),
-                href,
+                href: hash === 0 ? path + href : href,
                 level: level as ArticleHeading['level'],
             });
             visit(children);

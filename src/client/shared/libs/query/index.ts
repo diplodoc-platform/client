@@ -5,6 +5,7 @@ export {
     defaultShouldDehydrateQuery,
     dehydrate,
     hydrate,
+    useQuery,
     useSuspenseQuery,
 } from '@tanstack/react-query';
 export type {DehydratedState, Query} from '@tanstack/react-query';

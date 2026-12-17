@@ -57,11 +57,16 @@ export function createStaticRenderer(
                 resources?.searchScript && !supportsNavigation(document)
                     ? {...resources, searchScript: undefined}
                     : resources,
+                input.nonce,
             );
 
             const shared = await publishToc?.(input);
             if (shared) {
-                manifest.bodyScripts.unshift({id: 'diplodoc-toc', src: shared.script});
+                manifest.bodyScripts.unshift({
+                    id: 'diplodoc-toc',
+                    src: shared.script,
+                    nonce: input.nonce,
+                });
             }
 
             const page = prepareStaticPage({
@@ -84,7 +89,7 @@ export function createStaticRenderer(
         }
 
         const {resources, ...document} = input.document;
-        const manifest = resolveStaticManifest(manifests, undefined, resources);
+        const manifest = resolveStaticManifest(manifests, undefined, resources, input.nonce);
 
         return renderStaticPage({nonce: input.nonce, document: {...document, manifest}});
     }

@@ -1,8 +1,13 @@
-import {describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {createStaticManifests} from '../src/static/manifest';
 
-import {createStaticManifest} from './static-manifest';
+import {
+    createStaticManifest,
+    diagramStyle,
+    loadBrowserClient,
+    localDiagrams,
+} from './static-manifest';
 
 describe('browser assets for static pages', () => {
     const chunks = {
@@ -59,6 +64,19 @@ describe('browser assets for static pages', () => {
         expect(pages.constructor.styles.at(-1)?.href).toBe('_bundle/site/constructor.css');
     });
 
+    it('includes the local scripts in the existing copy list without changing the CSS graph', () => {
+        const local = {client: 'file.js', loader: 'loader.js', mermaid: 'file-mermaid.js'};
+        const manifest = createStaticManifest(chunks, local);
+        const modules = createStaticManifest(chunks);
+        expect(manifest.loader).toBe(local.loader);
+        expect(manifest.async).toEqual([...Object.values(local), ...modules.async]);
+        expect(manifest.styles).toEqual(modules.styles);
+        expect(diagramStyle(chunks)).toBe('diagram.css');
+        expect(() => createStaticManifest(chunks, {...local, client: '../file.js'})).toThrow(
+            'Invalid browser asset path',
+        );
+    });
+
     it('requires both a JS entry and a stylesheet', () => {
         expect(() => createStaticManifest({style: {isEntry: true, file: 'style.css'}})).toThrow(
             'no entry',
@@ -80,4 +98,53 @@ describe('browser assets for static pages', () => {
             );
         },
     );
+});
+
+describe('portable browser entry', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+        document.head.replaceChildren();
+    });
+
+    it.each(['https:', 'http:'])('imports only the module on %s', (protocol) => {
+        vi.stubGlobal('location', {protocol});
+        const loadModule = vi.fn(async () => ({}));
+        loadBrowserClient('file.js', loadModule);
+        expect(loadModule).toHaveBeenCalledOnce();
+        expect(document.head.querySelector('script')).toBeNull();
+    });
+
+    it('uses classic scripts on file: and loads the diagram engine and its style only once', async () => {
+        vi.stubGlobal('location', {protocol: 'file:'});
+        const loader = document.createElement('script');
+        loader.src = 'file:///site/assets/loader.js';
+        loader.nonce = 'nonce';
+        const current = vi.spyOn(document, 'currentScript', 'get').mockReturnValue(loader);
+        const loadModule = vi.fn();
+        loadBrowserClient('file.js', loadModule);
+        expect(loadModule).not.toHaveBeenCalled();
+        const client = document.head.querySelector('script');
+        expect(client).toMatchObject({
+            src: 'file:///site/assets/file.js',
+            type: '',
+            nonce: 'nonce',
+        });
+
+        current.mockReturnValue(client);
+        const load = localDiagrams('diagrams.js', 'diagram.css');
+        expect(document.head.querySelector('script, link')).toBeNull();
+        const first = load();
+        expect(load()).toBe(first);
+        expect(document.head.querySelectorAll('script')).toHaveLength(1);
+        expect(document.head.querySelector('link')?.href).toBe('file:///site/assets/diagram.css');
+        const script = document.head.querySelector('script');
+        expect(script).toMatchObject({
+            src: 'file:///site/assets/diagrams.js',
+            type: '',
+            nonce: 'nonce',
+        });
+        script?.dispatchEvent(new Event('load'));
+        await first;
+    });
 });

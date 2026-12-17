@@ -90,7 +90,7 @@ export function createPageService<Request, Page>(
             signal.addEventListener('abort', cancel, {once: true});
 
             try {
-                return await client.ensureQueryData(queryOptions);
+                return await client.fetchQuery(queryOptions);
             } finally {
                 signal.removeEventListener('abort', cancel);
             }

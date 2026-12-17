@@ -6,6 +6,8 @@ type PageKind = 'article' | 'leading' | 'constructor';
 /** File names are relative to the published browser bundle. */
 export interface StaticManifest {
     readonly entry: string;
+    /** External protocol selector for portable publications, included in async. */
+    readonly loader?: string;
     readonly css: readonly string[];
     readonly async: readonly string[];
     readonly styles: Readonly<Record<PageKind, readonly string[]>>;
@@ -13,6 +15,8 @@ export interface StaticManifest {
 
 export function createStaticManifests(bundle: StaticManifest, base: string) {
     const prefix = base && !base.endsWith('/') ? base + '/' : base;
+    // Root-relative and hosted assets keep the direct module entry.
+    const portable = !/^(?:\/|https?:)/i.test(prefix);
 
     function page(styles: readonly string[]): Manifest {
         return {
@@ -20,7 +24,11 @@ export function createStaticManifests(bundle: StaticManifest, base: string) {
             // Relative modulepreloads can be hoisted above <base> in nested publications.
             preload: [],
             headScripts: [],
-            bodyScripts: [{type: 'module', src: prefix + bundle.entry}],
+            bodyScripts: [
+                portable && bundle.loader
+                    ? {defer: true, src: prefix + bundle.loader}
+                    : {type: 'module', src: prefix + bundle.entry},
+            ],
         };
     }
 
@@ -49,6 +57,7 @@ export function resolveStaticManifest(
     manifests: ReturnType<typeof createStaticManifests>,
     structuredPage?: StructuredPage,
     resources: StaticResources = {},
+    nonce?: string,
 ): Manifest {
     const manifest = manifests[structuredPage?.kind ?? 'article'];
     const {styles = [], searchScript, pageConstructorScript, scripts = []} = resources;
@@ -58,7 +67,7 @@ export function resolveStaticManifest(
     const afterClient: Manifest['bodyScripts'] = [];
 
     if (searchScript) {
-        head.unshift({src: searchScript});
+        head.unshift({src: searchScript, nonce});
     }
 
     if (pageConstructorScript) {
@@ -72,7 +81,7 @@ export function resolveStaticManifest(
             }
         }
 
-        afterClient.push({src: pageConstructorScript, defer: true});
+        afterClient.push({src: pageConstructorScript, defer: true, nonce});
     }
 
     for (const script of scripts) {
@@ -95,10 +104,14 @@ export function resolveStaticManifest(
         pageStyles.push({rel: 'stylesheet', href});
     }
 
+    const client = nonce
+        ? manifest.bodyScripts.map((script) => ({...script, nonce}))
+        : manifest.bodyScripts;
+
     return {
         ...manifest,
         styles: pageStyles,
         headScripts: head,
-        bodyScripts: [...beforeClient, ...manifest.bodyScripts, ...afterClient],
+        bodyScripts: [...beforeClient, ...client, ...afterClient],
     };
 }
