@@ -50,6 +50,11 @@ const publication = await publisher.render({
     source: {
         path: 'example.html',
         title: 'Published',
+        toc: [{id: 'intro', name: 'Intro', href: 'example.html'}],
+        tocTitle: 'Handbook',
+        author: {name: 'Alice Example'},
+        contributors: [{name: 'Bob Example'}],
+        editHref: '/edit',
         html: '<p>Static source</p>',
         metadata: {title: 'Static source'},
     },
@@ -199,6 +204,7 @@ await cp(staticRoot, join(directory, site, 'static'), {recursive: true});
 for (const [file, content] of [
     ['index.html', html],
     ['static.html', staticHtml],
+    ['example.html', publication],
     ['print.html', printHtml],
     ['leading.html', leadingHtml],
     ['portable.html', portableHtml],
@@ -283,7 +289,19 @@ try {
         await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
         assert.equal(await page.locator('article h1').textContent(), 'Installed archive');
         assert.equal(await page.title(), 'Installed package metadata');
-        assert.equal(await page.locator('summary[aria-label="Documentation"] svg').count(), 1);
+        const menu = page.locator('summary[aria-label="Documentation"]');
+        await page.setViewportSize({width: 390, height: 844});
+        const menuIcon = menu.locator('svg:visible');
+        assert.equal(await menuIcon.count(), 1);
+        const closedIcon = await menuIcon.innerHTML();
+        await menu.click();
+        assert.equal(await menuIcon.count(), 1);
+        assert.notEqual(await menuIcon.innerHTML(), closedIcon);
+        await menu.click();
+        assert.equal(await menuIcon.innerHTML(), closedIcon);
+        await page.setViewportSize({width: 900, height: 820});
+        assert.ok(await menu.isVisible(), 'The SDK keeps its compact layout on tablets');
+        await page.setViewportSize({width: 1366, height: 900});
         assert.equal(await page.locator('button[aria-label="Share"] svg').count(), 1);
         assert.equal(await page.locator('a[rel="next"][href="/next"] svg').count(), 1);
         const minHeight = await page
@@ -295,6 +313,36 @@ try {
         await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
         assert.equal(await page.locator('article h1').textContent(), 'Static archive');
         assert.equal(await page.locator('article h2').textContent(), 'Example');
+
+        await page.goto(new URL('/example.html', origin).href);
+        await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
+        const tools = page.locator('.dc-reader-tools');
+        const settings = tools.locator('summary[aria-label="Reading settings"]');
+        const edit = tools.locator('a[href="/edit"]');
+        assert.ok(await settings.isVisible());
+        assert.ok(await edit.isVisible());
+        const heading = page.locator('article h1');
+        const desktop = await heading.boundingBox();
+        assert.equal(desktop?.y, 20, 'No extra settings row above the article');
+        await page.setViewportSize({width: 769, height: 820});
+        assert.equal((await heading.boundingBox())?.x, 312, 'Static sidebar and article gutter');
+        assert.ok(await edit.isVisible());
+        assert.equal(await page.locator('article h1 + .dc-doc-page__updated').count(), 1);
+        await page.setViewportSize({width: 390, height: 844});
+        const mobile = await heading.boundingBox();
+        assert.equal(mobile?.y, 73, 'Compact toolbar and top padding');
+        const bar = page.locator('div:has(> details > summary[aria-label="Handbook"])');
+        assert.ok(await bar.getByText('Published', {exact: true}).isVisible());
+        assert.equal(await settings.isVisible(), false);
+        await page.locator('summary[aria-label="Handbook"]').click();
+        assert.ok(await edit.isVisible());
+        await settings.click();
+        const large = tools.locator('input[value="l"]');
+        await large.check();
+        assert.ok(await large.isChecked());
+        await settings.click();
+        await page.locator('summary[aria-label="Handbook"]').click();
+        assert.equal(await settings.isVisible(), false);
 
         const print = await browser.newPage({javaScriptEnabled: false});
         await print.emulateMedia({media: 'print'});

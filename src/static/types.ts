@@ -44,10 +44,10 @@ type PublicContributor = Readonly<Partial<Pick<Contributor, 'name' | 'login' | '
 
 export interface StaticArticleOptions {
     readonly tocTitle?: string;
+    readonly editHref?: string;
     readonly byline?: {
         readonly author?: StaticPerson;
         readonly contributors: readonly StaticPerson[];
-        readonly editHref?: string;
         readonly beforeArticle: boolean;
     };
 }

@@ -6,6 +6,7 @@ import ArrowShapeTurnUpRight from '@gravity-ui/icons/ArrowShapeTurnUpRight';
 import ArrowUp from '@gravity-ui/icons/ArrowUp';
 import Bars from '@gravity-ui/icons/Bars';
 import ChevronDown from '@gravity-ui/icons/ChevronDown';
+import Xmark from '@gravity-ui/icons/Xmark';
 import SquareListUl from '@gravity-ui/icons/SquareListUl';
 
 import {DocumentMenuContext} from '@/client/shared/document-menu';
@@ -22,6 +23,7 @@ export interface DocumentPageProps {
         readonly label: string;
         readonly pageKey: string;
         readonly section?: string;
+        readonly title?: string;
         readonly outlineLabel?: string;
     };
     aside?: ReactNode;
@@ -119,7 +121,7 @@ function PageNavigation({
 }: Readonly<Pick<DocumentPageProps, 'navigation' | 'mobileNavigation'> & {outlineId: string}>) {
     const id = useId();
     if (!mobileNavigation) return navigation;
-    const {label, pageKey, section, outlineLabel} = mobileNavigation;
+    const {label, pageKey, section, title, outlineLabel} = mobileNavigation;
 
     // The panels remain in the desktop reading order. Grouping the native
     // disclosures also makes them mutually exclusive before hydration.
@@ -128,7 +130,8 @@ function PageNavigation({
             <div key={pageKey} className={styles.toolbar}>
                 <details name={id} className={styles.disclosure} suppressHydrationWarning>
                     <summary aria-controls={id} aria-label={label}>
-                        <Bars aria-hidden />
+                        <Bars aria-hidden width={20} height={20} />
+                        <Xmark aria-hidden width={20} height={20} />
                         {label}
                     </summary>
                 </details>
@@ -141,6 +144,7 @@ function PageNavigation({
                         </summary>
                     </details>
                 )}
+                {!section && title && <span className={styles.pageTitle}>{title}</span>}
                 <SharePage />
             </div>
             <div id={id} className={styles.panel}>

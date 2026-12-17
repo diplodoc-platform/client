@@ -122,7 +122,7 @@ describe('static article details', () => {
         expect(html).not.toContain('Other 100');
     });
 
-    it('projects only public author fields and keeps the byline in the rendered body', async () => {
+    it('keeps credits in the article and puts the public edit action beside settings', async () => {
         const author = {
             name: 'Alice',
             url: '/alice',
@@ -143,24 +143,29 @@ describe('static article details', () => {
         });
         const doc = parse(html);
         expect(doc.querySelector('article')?.textContent).toMatch(
-            /Guide.*Alice.*bob.*January 2, 2024.*Edit.*Content/su,
+            /Guide.*Alice.*bob.*January 2, 2024.*Content/su,
         );
         expect(doc.querySelector('article a[href="/alice"] img')?.getAttribute('src')).toBe(
             '/avatar.png',
         );
-        expect(doc.querySelector('article a[target="_blank"]')?.getAttribute('href')).toBe(
-            editHref,
-        );
+        const tools = doc.querySelector('.dc-reader-tools');
+        expect(
+            doc.querySelector('.dc-reader-tools summary[aria-label="Reading settings"]'),
+        ).not.toBeNull();
+        expect(doc.querySelectorAll('summary[aria-label="Reading settings"]')).toHaveLength(1);
+        expect(tools?.querySelector('a[aria-label="Edit"]')?.getAttribute('href')).toBe(editHref);
+        expect(doc.querySelectorAll('a[target="_blank"]')).toHaveLength(1);
+        expect(doc.querySelector('article a[target="_blank"]')).toBeNull();
         expect(doc.querySelectorAll('time')).toHaveLength(1);
         expect(doc.getElementById('diplodoc-app-state')?.textContent).not.toMatch(
-            /Alice|bob|edit\/guide/,
+            /Alice|bob|avatar\.png/,
         );
         expect(html).not.toMatch(/private-|bad\(\)/);
     });
 
     it('hydrates the original byline without replaying it from page state', async () => {
         const html = await renderStaticPage({
-            source: {...source, toc, author: {name: 'Alice', url: '/alice'}},
+            source: {...source, toc, author: {name: 'Alice', url: '/alice'}, editHref: '/edit'},
             document: documentOptions,
         });
         document.open();
@@ -168,6 +173,8 @@ describe('static article details', () => {
         document.close();
         const author = document.querySelector('article a[href="/alice"]');
         expect(author).not.toBeNull();
+        const edit = document.querySelector('.dc-reader-tools a[href="/edit"]');
+        expect(edit).not.toBeNull();
         const queryClient = browserArticleCache();
         const runtime = createBrowserRuntime({queryClient});
         const onRecoverableError = vi.fn();
@@ -190,6 +197,7 @@ describe('static article details', () => {
                 expect(document.querySelector('[data-article-ready="true"]')).not.toBeNull(),
             );
             expect(document.querySelector('article a[href="/alice"]')).toBe(author);
+            expect(document.querySelector('.dc-reader-tools a[href="/edit"]')).toBe(edit);
             expect(document.querySelectorAll('time')).toHaveLength(1);
             expect(onRecoverableError).not.toHaveBeenCalled();
         } finally {

@@ -56,7 +56,7 @@ export function ReadingSettings({
     return (
         <details className={styles.settings} data-compact={compact}>
             <summary aria-label={text.settings} title={text.settings}>
-                {compact && <Gear aria-hidden />}
+                {compact && <Gear width={16} height={16} aria-hidden />}
                 {text.settings}
             </summary>
             <div className={styles.panel}>

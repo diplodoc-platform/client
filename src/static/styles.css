@@ -14,7 +14,13 @@ html[data-client-renderer='new-cli'] .dc-doc-layout .dc-toc {
     padding-block-start: 30px;
 }
 
-@media screen and (min-width: 1024px) {
+@media screen and (769px <= width < 1280px) {
+    html[data-client-renderer='new-cli'] {
+        --document-aside-width: 200px;
+    }
+}
+
+@media screen and (min-width: 769px) {
     html[data-client-renderer='new-cli'] .dc-doc-layout {
         --document-toolbar-height: 52px;
     }

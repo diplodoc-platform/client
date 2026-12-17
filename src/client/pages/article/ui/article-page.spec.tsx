@@ -42,6 +42,21 @@ const page: ArticlePageData = {
 };
 
 describe('ArticlePage', () => {
+    it('shows the article title in the mobile bar only when there is no outline', () => {
+        const {container, rerender} = render(
+            <ArticlePage {...page} article={{...page.article, headings: []}} />,
+        );
+        const bar = () => container.querySelector(`.${layout.toolbar}`);
+        expect(bar()?.querySelector(`.${layout.pageTitle}`)).toHaveTextContent('First article');
+        const headings = [
+            {id: 'intro', text: 'Intro', level: 2, href: '#intro'},
+            {id: 'end', text: 'End', level: 2, href: '#end'},
+        ] as const;
+        rerender(<ArticlePage {...page} article={{...page.article, headings}} />);
+        expect(bar()?.querySelector(`.${layout.pageTitle}`)).toBeNull();
+        expect(bar()?.querySelector(`.${layout.outline}`)).toHaveTextContent('Intro');
+    });
+
     it('reveals a hash target behind sticky bars without moving an already visible target', () => {
         const view = render(<ArticlePage {...page} />);
         const heading = view.getByRole('heading', {name: 'First article'});
