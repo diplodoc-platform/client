@@ -1,12 +1,12 @@
 import type {ComponentProps} from 'react';
 import type {SearchPage, TagsFilter} from '@diplodoc/components';
 
-import {act, fireEvent, render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {RouterProvider, createMemoryRouter} from 'react-router';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
-import type {SearchResults} from '@/client/entities/local-search/types';
+import type {SearchOptions, SearchResults} from '@/client/entities/local-search/types';
 import {UIKitProvider} from '@/client/shared/uikit';
 
 import {LocalSearchPage} from './index';
@@ -29,8 +29,10 @@ vi.mock('@/client/shared/hooks/search-runtime', () => ({
             <button onClick={() => onSubmit('new query')}>Submit</button>
         </>
     ),
-    TagsFilter: ({tags, onChange}: ComponentProps<typeof TagsFilter>) => (
-        <button onClick={() => onChange(tags)}>{tags.join(',')}</button>
+    TagsFilter: ({tags, tagCounts, onChange}: ComponentProps<typeof TagsFilter>) => (
+        <button data-count={tagCounts?.docs} onClick={() => onChange(tags)}>
+            {tags.join(',')}
+        </button>
     ),
 }));
 
@@ -41,8 +43,71 @@ function result(title: string): SearchResults {
     } as SearchResults;
 }
 
+async function renderEmptySearch(search: SearchOptions) {
+    const router = createMemoryRouter([{path: '*', element: <LocalSearchPage search={search} />}]);
+    const {unmount} = render(
+        <UIKitProvider lang="en">
+            <RouterProvider router={router} />
+        </UIKitProvider>,
+    );
+
+    return {
+        filter: await screen.findByText('docs'),
+        dispose() {
+            unmount();
+            router.dispose();
+        },
+    };
+}
+
 describe('Search results', () => {
     afterEach(() => vi.restoreAllMocks());
+
+    it('shows local tag counts before the first query without listing pages', async () => {
+        vi.spyOn(LocalSearchProvider.prototype, 'init').mockReturnValue(vi.fn());
+        const search = vi.spyOn(LocalSearchProvider.prototype, 'search').mockResolvedValue({
+            ...result('Not a match'),
+            tagCounts: {docs: 3},
+        });
+        const options = {
+            worker: 'worker.js',
+            api: 'api.js',
+            link: 'index.html',
+            tags: ['docs'],
+        };
+        const page = await renderEmptySearch(options);
+
+        try {
+            await waitFor(() => expect(page.filter).toHaveAttribute('data-count', '3'));
+            expect(search).toHaveBeenCalledWith('', 1, 10, []);
+            expect(screen.queryByText('Not a match')).toBeNull();
+        } finally {
+            page.dispose();
+        }
+    });
+
+    it('does not send an empty query to an external provider to fetch counts', async () => {
+        vi.spyOn(LocalSearchProvider.prototype, 'init').mockReturnValue(vi.fn());
+        const search = vi
+            .spyOn(LocalSearchProvider.prototype, 'search')
+            .mockResolvedValue(result(''));
+        const options = {
+            provider: 'external' as const,
+            worker: 'worker.js',
+            api: 'api.js',
+            link: 'index.html',
+            endpoint: 'https://example.org/search',
+            lang: 'en',
+            tags: ['docs'],
+        };
+        const page = await renderEmptySearch(options);
+
+        try {
+            expect(search).not.toHaveBeenCalled();
+        } finally {
+            page.dispose();
+        }
+    });
 
     it('synchronizes filters, pagination and history and ignores obsolete responses', async () => {
         let complete!: (results: SearchResults) => void;

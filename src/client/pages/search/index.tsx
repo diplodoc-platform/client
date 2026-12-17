@@ -55,19 +55,23 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
     const [results, setResults] = useState<SearchResults | null>();
     const availableTags = [...new Set(search.tags?.filter((tag) => !tag.startsWith('_')))];
     const hasRequest = Boolean(query.trim() || tags.length);
+    // The local index returns per-tag totals for an empty query.
+    const loadCounts = availableTags.length > 0 && (search.provider ?? 'local') === 'local';
 
     useEffect(() => provider.init(), [provider]);
 
     useEffect(() => {
         let cancelled = false;
         setResults(undefined);
-        if (hasRequest) {
+        if (hasRequest || loadCounts) {
             provider.search(query, page, itemsPerPage, tags).then(
                 (data) => {
-                    if (!cancelled) setResults(data);
+                    if (cancelled) return;
+
+                    setResults(hasRequest ? data : {...data, items: [], total: 0});
                 },
                 () => {
-                    if (!cancelled) setResults(null);
+                    if (!cancelled && hasRequest) setResults(null);
                 },
             );
         }
@@ -75,7 +79,7 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
         return () => {
             cancelled = true;
         };
-    }, [provider, hasRequest, query, page, tags]);
+    }, [provider, hasRequest, loadCounts, query, page, tags]);
 
     const update = (text: string, nextPage: number, nextTags: string[]) => {
         navigate({search: searchLink('', text, nextPage, nextTags)});
