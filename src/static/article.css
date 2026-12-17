@@ -1,11 +1,38 @@
 /* The compact navigation already displays the same label in its disclosure. */
 @media screen and (min-width: 1024px) {
+    html[data-toc-title] .dc-doc-layout nav.dc-toc {
+        padding-block-start: 12px;
+    }
+
     html[data-toc-title] nav.dc-toc::before {
         display: block;
-        margin-block-end: 12px;
-        padding-inline: 8px;
+        margin-block-end: 22px;
+        font-size: 17px;
+        line-height: 20px;
         font-weight: 600;
         overflow-wrap: anywhere;
         content: attr(aria-label);
     }
+}
+
+/* A date on its own is a time element. Only the full byline needs a wrapping row. */
+html[data-client-renderer='new-cli'] div.dc-doc-page__updated {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+}
+
+html[data-client-renderer='new-cli'] div.dc-doc-page__updated > div {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+html[data-client-renderer='new-cli'] .dc-doc-page__updated img {
+    inline-size: 24px;
+    block-size: 24px;
+    margin-inline-end: 4px;
+    vertical-align: middle;
+    border-radius: 50%;
+    object-fit: cover;
 }
