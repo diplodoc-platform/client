@@ -19,6 +19,14 @@
     margin: 0;
 }
 
+.search :global(.dc-search-page__subtitle),
+.search :global(.dc-search-page__empty-subtitle) {
+    margin-block-start: 0;
+    font-weight: 500;
+}
+
 .search :global(.Suggest__Item__Marker) {
-    font-weight: bold;
+    background: var(--g-color-base-neutral-medium);
+    padding: 0 3px 1px;
+    border-radius: 4px;
 }
