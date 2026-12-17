@@ -1,7 +1,9 @@
+import './article.css';
 import {createElement} from 'react';
 import {StaticLanguageControl} from './language-control';
-import type {ArticlePageData} from '../client/ui';
-import type {StaticDocumentOptions} from './types';
+import {type ArticlePageData, usePage} from '../client/ui';
+import type {StaticArticleOptions, StaticDocumentOptions} from './types';
+import {ArticleByline} from './article-byline';
 
 import {type ApplicationBootstrap, createPageRouting, createTransferredStateKey} from '../client';
 import {searchLink} from '../client/entities/local-search/params';
@@ -13,7 +15,9 @@ import {refreshFragmentLinks} from './browser-fragment-links';
 import {staticReadingTheme} from './reading-theme';
 
 // The state keys are part of the serialized format of existing static publications.
-export const staticDocumentKey = createTransferredStateKey<StaticDocumentOptions>('cli.document');
+export const staticDocumentKey = createTransferredStateKey<
+    StaticDocumentOptions & StaticArticleOptions
+>('cli.document');
 
 // Each generated HTML is a complete document and owns an isolated transferred QueryClient.
 // Native links load the next document, so there is no shared page-data source.
@@ -41,13 +45,40 @@ function articleTagLinks(link: string) {
     };
 }
 
+function StaticByline({
+    byline,
+    lang,
+}: {
+    byline: NonNullable<StaticArticleOptions['byline']>;
+    lang: string;
+}) {
+    const {article} = usePage(staticRouting);
+    const updatedAt = byline.beforeArticle ? undefined : article.updatedAt;
+    return createElement(ArticleByline, {byline, lang, updatedAt});
+}
+
+function articleSlots({byline, tocTitle, lang}: StaticArticleOptions & StaticDocumentOptions) {
+    const details = byline && createElement(StaticByline, {byline, lang});
+    return {
+        ...(tocTitle && {tocLabel: tocTitle}),
+        articleByline: byline?.beforeArticle ? undefined : details,
+        beforeArticle: byline?.beforeArticle ? details : undefined,
+    };
+}
+
 export const bootstrap: ApplicationBootstrap = (context) => {
     const options = context.runtime.transferredState.get(staticDocumentKey);
     if (!options) {
         throw new Error('Static document configuration was not transferred');
     }
 
+    const {byline, ...transferred} = options;
+    // The byline under the heading hydrates from the article DOM along with the body.
+    if (byline && !byline.beforeArticle) {
+        context.runtime.transferredState.set(staticDocumentKey, transferred);
+    }
     const {
+        tocTitle,
         search,
         searchPage,
         langs,
@@ -57,13 +88,14 @@ export const bootstrap: ApplicationBootstrap = (context) => {
         watchUrl: _watchUrl,
         pdfPage,
         ...head
-    } = options;
+    } = transferred;
     const document = {
         ...head,
         scrollRestoration: 'browser' as const,
         htmlAttributes: {
             'data-client-renderer': 'new-cli',
             ...(pdfPage && {'data-pdf-page': 'true'}),
+            ...(tocTitle && {'data-toc-title': 'true'}),
         },
     };
 
@@ -75,6 +107,8 @@ export const bootstrap: ApplicationBootstrap = (context) => {
     return bootstrapStandardPage(
         {
             routing: staticRouting,
+            initialWide: true,
+            ...articleSlots(options),
             contentRuntime: ({theme}) =>
                 createElement(StaticContentRuntime, {theme, pageConstructor}),
             onContentMount: refreshFragmentLinks,

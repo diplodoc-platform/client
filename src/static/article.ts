@@ -6,11 +6,12 @@ import {
     readArticleOpenGraph,
 } from '../client/entities/article/model/open-graph';
 import type {ArticleHeading, ArticlePageData, TocItem} from '../client/ui';
+import {isWebUrl} from '../client/shared/web-url';
 
 import {qualifyFragmentLinks} from './fragment-links';
 import type {StaticArticleSource, StaticDocumentOptions} from './types';
 
-function plainText(html: string): string {
+export function plainText(html: string): string {
     // A large TOC is rendered on every page. Only parse labels that can contain
     // markup, character references or characters normalized by the HTML parser.
     if (!/[<&\r]/u.test(html) && !html.includes('\0')) {
@@ -23,6 +24,16 @@ function plainText(html: string): string {
     }
 
     return visit(parseFragment(html));
+}
+
+export function publicHref(value: unknown): string | undefined {
+    if (typeof value !== 'string') return undefined;
+    // Publication paths are the common case when processing an entire TOC.
+    if (/^[a-z0-9._-]+(?:[/?#]|$)/iu.test(value)) return value;
+    const href = value.trim();
+    if (!isWebUrl(href)) return undefined;
+    const url = new URL(href, 'https://docs.invalid/');
+    return url.username || url.password ? undefined : href;
 }
 
 function escapeText(text: string): string {
@@ -43,10 +54,15 @@ function articleHeadings({headings, path}: StaticArticleSource): ArticleHeading[
                 throw new Error(`Heading has no fragment in ${path}`);
             }
 
+            const target = publicHref(hash === 0 ? path + href : href);
+            if (!target) {
+                visit(children);
+                continue;
+            }
             result.push({
                 id: readHashId(href.slice(hash)) ?? href.slice(hash + 1),
                 text: plainText(title),
-                href: hash === 0 ? path + href : href,
+                href: target,
                 level: level as ArticleHeading['level'],
             });
             visit(children);
@@ -60,13 +76,15 @@ function articleHeadings({headings, path}: StaticArticleSource): ArticleHeading[
 export function articleNavigation({
     toc,
     path,
-}: Pick<StaticArticleSource, 'toc' | 'path'>): ArticlePageData['navigation'] {
+    breadcrumbs,
+}: Pick<StaticArticleSource, 'toc' | 'path' | 'breadcrumbs'>): ArticlePageData['navigation'] {
     let activeItemId: string | undefined;
 
     function visibleItems(items: StaticArticleSource['toc']): TocItem[] {
         return (items ?? [])
             .filter((item) => !item.hidden)
-            .map(({id, name, href, expanded, items: children}) => {
+            .map(({id, name, href: rawHref, expanded, items: children}) => {
+                const href = publicHref(rawHref);
                 const external = href && /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu.test(href);
                 if (href && !external && !href.includes('#') && href.split('?', 1)[0] === path) {
                     activeItemId = id;
@@ -75,7 +93,7 @@ export function articleNavigation({
                 return {
                     id,
                     text: plainText(name),
-                    ...(href !== undefined && {href}),
+                    ...(href && {href}),
                     ...(external && {external: true}),
                     ...(expanded && {expanded: true}),
                     ...(children && {items: visibleItems(children)}),
@@ -84,7 +102,15 @@ export function articleNavigation({
     }
 
     const items = visibleItems(toc);
-    return {items, ...(activeItemId !== undefined && {activeItemId})};
+    const trail = breadcrumbs?.map(({name, url}, index) => {
+        const href = index < breadcrumbs.length - 1 && publicHref(url);
+        return {name: plainText(name), ...(href && {url: href})};
+    });
+    return {
+        items,
+        ...(activeItemId !== undefined && {activeItemId}),
+        ...(trail && trail.length > 1 && {breadcrumbs: trail}),
+    };
 }
 
 const articleNames = ['description', 'keywords', 'robots'] as const;
@@ -130,11 +156,29 @@ function articleMetadata(
     };
 }
 
+function modificationDate(tags: StaticDocumentOptions['extraMeta']) {
+    const value =
+        tags?.find(({property}) => property?.toLowerCase() === 'article:modified_time')?.content ??
+        tags?.find(({httpEquiv}) => httpEquiv?.toLowerCase() === 'last-modified')?.content;
+    if (
+        typeof value !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}(?:T\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d))?$/iu.test(value)
+    ) {
+        return undefined;
+    }
+    const day = value.slice(0, 10);
+    return Number.isFinite(Date.parse(value)) && new Date(day).toISOString().startsWith(day)
+        ? value
+        : undefined;
+}
+
 export function prepareStaticArticle(
     source: StaticArticleSource,
     documentMeta?: StaticDocumentOptions['extraMeta'],
 ): ArticlePageData {
-    const {path, structuredPage, headingHtml, markdownHref, stage, metadata} = source;
+    const {path, structuredPage, headingHtml, stage, metadata} = source;
+    const markdownHref = publicHref(source.markdownHref);
+    const updatedAt = !structuredPage && modificationDate(documentMeta);
     const leadingTitle = structuredPage?.kind === 'leading' && structuredPage.data.title;
     const title = plainText(leadingTitle || source.title || '');
     const heading = headingHtml ?? escapeText(title);
@@ -149,6 +193,7 @@ export function prepareStaticArticle(
             headings: articleHeadings(source),
             galleryEnabled: source.galleryEnabled ?? true,
             ...(stage !== undefined && {stage}),
+            ...(updatedAt && {updatedAt}),
             metadata: articleMetadata(metadata, documentMeta),
             ...(markdownHref && {markdownHref}),
         },

@@ -1,5 +1,6 @@
 import {type MouseEvent, type ReactNode, useEffect, useRef} from 'react';
 
+import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 
 import styles from './mini-toc.module.css';
@@ -59,7 +60,7 @@ export function MiniToc(props: MiniTocProps) {
             {items.length ? (
                 <>
                     <h2 className={`${styles.title} dc-mini-toc__title`}>
-                        {lang === 'ru' ? 'В этой статье:' : 'In this article:'}
+                        {getLocale(lang).messages['mini-toc'].title}:
                     </h2>
                     <ul
                         ref={list}

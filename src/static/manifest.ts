@@ -8,6 +8,8 @@ export interface StaticManifest {
     readonly entry: string;
     /** External protocol selector for portable publications, included in async. */
     readonly loader?: string;
+    /** Blocking, external preference reader. Copied with async assets for older publishers. */
+    readonly theme?: string;
     readonly css: readonly string[];
     readonly async: readonly string[];
     readonly styles: Readonly<Record<PageKind, readonly string[]>>;
@@ -23,7 +25,7 @@ export function createStaticManifests(bundle: StaticManifest, base: string) {
             styles: styles.map((file) => ({rel: 'stylesheet', href: prefix + file})),
             // Relative modulepreloads can be hoisted above <base> in nested publications.
             preload: [],
-            headScripts: [],
+            headScripts: bundle.theme ? [{src: prefix + bundle.theme}] : [],
             bodyScripts: [
                 portable && bundle.loader
                     ? {defer: true, src: prefix + bundle.loader}
@@ -62,7 +64,7 @@ export function resolveStaticManifest(
     const manifest = manifests[structuredPage?.kind ?? 'article'];
     const {styles = [], searchScript, pageConstructorScript, scripts = []} = resources;
     const pageStyles = [...manifest.styles];
-    const head = [...manifest.headScripts];
+    const head = manifest.headScripts.map((script) => (nonce ? {...script, nonce} : script));
     const beforeClient: Manifest['bodyScripts'] = [];
     const afterClient: Manifest['bodyScripts'] = [];
 

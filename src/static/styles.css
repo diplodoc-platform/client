@@ -2,6 +2,7 @@
 @import '@diplodoc/transform/dist/css/yfm.css';
 @import '@diplodoc/components/themes/common';
 @import '@diplodoc/openapi-extension/runtime/styles';
+@import './rtl.css';
 
 html,
 body {

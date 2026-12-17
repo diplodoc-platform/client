@@ -104,6 +104,38 @@ describe('renderToStreamApplication', () => {
         expect(createErrorResponse).not.toHaveBeenCalled();
     });
 
+    it('reports a late state failure without emitting a fake state or a second response', async () => {
+        const failure = new Error('transfer failed');
+        const onError = vi.fn();
+        const createErrorResponse = vi.fn();
+        const response = await renderToStreamApplication(
+            (context) => bootstrapApplication(App, {}, context),
+            {
+                runtime: {
+                    signal: new AbortController().signal,
+                    transferredState: new TransferStorage(),
+                    initialize: () => ({
+                        element: (
+                            <html>
+                                <body>Article</body>
+                            </html>
+                        ),
+                        statusCode: 200,
+                    }),
+                    serializeState() {
+                        throw failure;
+                    },
+                },
+                onError,
+                createErrorResponse,
+            },
+        );
+
+        await expect(response.text()).rejects.toBe(failure);
+        expect(onError).toHaveBeenCalledExactlyOnceWith(failure);
+        expect(createErrorResponse).not.toHaveBeenCalled();
+    });
+
     it('captures state produced after a Suspense boundary completes', async () => {
         const storage = new TransferStorage();
         const lateKey = createTransferredStateKey<string>('late');

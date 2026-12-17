@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 
+import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 
 type Configurable = Pick<typeof import('@diplodoc/components'), 'configure'>;
@@ -33,7 +34,8 @@ function useConfiguredComponents<T extends Configurable>(
             .then((module) => {
                 if (!active) return;
 
-                module.configure({lang: lang === 'ru' ? 'ru' : 'en'});
+                const locale = getLocale(lang);
+                module.configure({lang: locale.lang, localeCode: locale.localeCode});
                 setComponents(module);
             })
             .catch((error: unknown) => {

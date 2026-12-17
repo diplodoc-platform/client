@@ -11,13 +11,15 @@ export interface RenderToStreamApplicationOptions {
     runtime: ServerRuntime;
     providers?: readonly ApplicationProvider[];
     nonce?: string;
+    /** Report React rendering errors and late state failures, even after headers are sent. */
+    onError?: (error: unknown) => void;
 }
 
 export async function renderToStreamApplication(
     bootstrap: ApplicationBootstrap,
     options: RenderToStreamApplicationOptions,
 ): Promise<Response> {
-    const {createErrorResponse, nonce, providers, runtime} = options;
+    const {createErrorResponse, nonce, providers, runtime, onError} = options;
 
     try {
         const initialized = await bootstrap({providers, runtime, nonce});
@@ -29,11 +31,16 @@ export async function renderToStreamApplication(
         const stream = await renderToStream(initialized.element, {
             signal: runtime.signal,
             nonce,
+            onError,
             getState() {
-                return {
-                    content: runtime.serializeState(),
-                    id: APPLICATION_STATE_ID,
-                };
+                try {
+                    return {content: runtime.serializeState(), id: APPLICATION_STATE_ID};
+                } catch (error) {
+                    // Once the shell is sent we cannot replace it with an HTTP error page.
+                    // Fail the stream instead of hydrating an incomplete document.
+                    onError?.(error);
+                    throw error;
+                }
             },
         });
 

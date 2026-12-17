@@ -4,14 +4,20 @@ export function currentFragmentHref(
     target: FragmentLocation & Pick<URL, 'hash'>,
     current: FragmentLocation,
 ): string | undefined {
+    if (!target.hash || target.origin !== current.origin) return undefined;
+
+    // A publisher may serve the generated index.html through its directory URL.
+    const directoryIndex =
+        current.pathname.endsWith('/') && target.pathname === current.pathname + 'index.html';
     if (
-        !target.hash ||
-        target.origin !== current.origin ||
-        target.pathname !== current.pathname ||
-        target.search === current.search
+        !directoryIndex &&
+        (target.pathname !== current.pathname || target.search === current.search)
     ) {
         return undefined;
     }
+
+    // A path starting in // is parsed as a different host if used as an href.
+    if (current.pathname.startsWith('//')) return undefined;
 
     return current.pathname + current.search + target.hash;
 }

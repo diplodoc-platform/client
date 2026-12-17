@@ -1,3 +1,4 @@
+import type {Contributor} from '@diplodoc/components';
 import type {Manifest} from '../client';
 import type {
     Language,
@@ -36,7 +37,25 @@ export interface StaticPage {
      */
     readonly staticContent?: boolean;
     readonly data?: ArticlePageData;
-    readonly document: StaticDocumentOptions & {readonly manifest: Manifest};
+    readonly document: StaticDocumentOptions & StaticArticleOptions & {readonly manifest: Manifest};
+}
+
+type PublicContributor = Readonly<Partial<Pick<Contributor, 'name' | 'login' | 'url' | 'avatar'>>>;
+
+export interface StaticArticleOptions {
+    readonly tocTitle?: string;
+    readonly byline?: {
+        readonly author?: StaticPerson;
+        readonly contributors: readonly StaticPerson[];
+        readonly editHref?: string;
+        readonly beforeArticle: boolean;
+    };
+}
+
+export interface StaticPerson {
+    readonly name: string;
+    readonly url?: string;
+    readonly avatar?: string;
 }
 
 interface StaticHeading {
@@ -66,7 +85,14 @@ export interface StaticArticleSource {
     readonly headings?: readonly StaticHeading[];
     readonly structuredPage?: StructuredPage;
     readonly markdownHref?: string;
+    /** Final public edit destination, after publisher permissions and VCS resolution. */
+    readonly editHref?: string;
+    readonly author?: PublicContributor;
+    readonly contributors?: readonly PublicContributor[];
     readonly toc?: readonly StaticTocItem[];
+    /** Visible TOC title, independent of the optional label badge. */
+    readonly tocTitle?: string;
+    readonly breadcrumbs?: ArticlePageData['navigation']['breadcrumbs'];
     readonly showToc?: boolean;
     readonly galleryEnabled?: boolean;
     readonly stage?: string;
@@ -80,7 +106,7 @@ export interface StaticArticleSource {
 }
 
 export interface StaticPublication extends Omit<StaticPage, 'data' | 'document'> {
-    readonly document: Omit<StaticPage['document'], 'features'> & {
+    readonly document: Omit<StaticPage['document'], 'features' | keyof StaticArticleOptions> & {
         readonly features?: StaticFeatureOptions;
     };
     readonly source: StaticArticleSource;

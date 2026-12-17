@@ -2,6 +2,7 @@ import ArrowLeft from '@gravity-ui/icons/ArrowLeft';
 import ArrowRight from '@gravity-ui/icons/ArrowRight';
 
 import type {ArticleLinkHandler} from '@/client/entities/article';
+import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 import type {TocItem} from '@/client/widgets/toc';
 
@@ -14,11 +15,6 @@ interface AdjacentArticlesProps {
 }
 
 type ArticleLink = Pick<TocItem, 'id' | 'text' | 'external'> & {href: string};
-
-const labels = {
-    en: {navigation: 'Adjacent articles', previous: 'Previous', next: 'Next'},
-    ru: {navigation: 'Соседние статьи', previous: 'Предыдущая', next: 'Следующая'},
-} as const;
 
 function adjacentArticles(items: readonly TocItem[], activeItemId: string) {
     const links: ArticleLink[] = [];
@@ -47,7 +43,7 @@ function adjacentArticles(items: readonly TocItem[], activeItemId: string) {
 
 export function AdjacentArticles({items, activeItemId, onNavigate}: AdjacentArticlesProps) {
     const {lang} = useLang();
-    const text = lang === 'ru' ? labels.ru : labels.en;
+    const text = getLocale(lang).messages['toc-nav-panel'];
     if (activeItemId === undefined) return null;
 
     const {previous, next} = adjacentArticles(items, activeItemId);
@@ -80,9 +76,12 @@ export function AdjacentArticles({items, activeItemId, onNavigate}: AdjacentArti
     }
 
     return (
-        <nav className={styles.navigation} aria-label={text.navigation}>
-            {previous && renderLink(previous, 'prev', text.previous)}
-            {next && renderLink(next, 'next', text.next)}
+        <nav
+            className={styles.navigation}
+            aria-label={lang === 'ru' ? 'Соседние статьи' : 'Adjacent articles'}
+        >
+            {previous && renderLink(previous, 'prev', text.hint_previous)}
+            {next && renderLink(next, 'next', text.hint_next)}
         </nav>
     );
 }

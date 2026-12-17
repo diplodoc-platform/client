@@ -1,4 +1,4 @@
-import {type ComponentType, type ReactNode, createContext, useContext} from 'react';
+import {type ComponentType, type ReactNode, createContext, useContext, useEffect} from 'react';
 import {Breadcrumbs, Link} from '@gravity-ui/uikit';
 
 import {
@@ -8,11 +8,14 @@ import {
     type ArticleGalleryLoader,
     type ArticleLinkHandler,
     ArticleTags,
+    readHashId,
 } from '@/client/entities/article';
 import {DocumentMenuContext} from '@/client/shared/document-menu';
+import {getLocale} from '@/client/shared/locale';
 import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
 import {useStandardFeatures} from '@/client/shared/standard-features';
 import {useLang} from '@/client/shared/uikit';
+import {isWebUrl} from '@/client/shared/web-url';
 import {DocumentPage} from '@/client/widgets/document-page';
 import {MiniToc} from '@/client/widgets/mini-toc';
 import {
@@ -79,12 +82,13 @@ function renderStructuredContent({
 }
 
 function mobileNavigation(
-    {navigation, navigationKey, article, activeHeadingId}: ArticlePageProps,
+    {navigationKey, article, activeHeadingId}: ArticlePageProps,
+    items: readonly TocItem[],
     label: string,
     outlineLabel: string,
     showOutline: boolean,
 ) {
-    if (!navigation.items.length) return undefined;
+    if (!items.length) return undefined;
 
     const section =
         showOutline && article.headings.length > 1
@@ -115,26 +119,77 @@ function useHeadingAction(
 
 export const ArticleTocContext = createContext<readonly TocItem[] | undefined>(undefined);
 
-function useArticleToc({navigation, beforeArticle}: ArticlePageProps, lang: string) {
-    const {items, overviewHref} = navigation;
+function useArticleToc(
+    {navigation, beforeArticle, onNavigate}: ArticlePageProps,
+    lang: string,
+    tocLabel: string,
+) {
     const completeToc = useContext(ArticleTocContext);
+    const items = navigation.overviewHref && completeToc ? completeToc : navigation.items;
+    const overviewHref = completeToc ? undefined : navigation.overviewHref;
+    const {features} = useStandardFeatures();
+    const hasNavigation =
+        items.length > 0 ||
+        Boolean(features?.tocLabel) ||
+        (features?.pdf?.position === 'toc' && isWebUrl(features.pdf.href));
 
-    if (overviewHref && !completeToc) {
-        return {
-            items,
-            overviewHref,
-            beforeArticle: (
-                <>
-                    {beforeArticle}
-                    <Link href={overviewHref}>
-                        {lang === 'ru' ? 'Полное оглавление' : 'Full table of contents'}
-                    </Link>
-                </>
-            ),
-        };
-    }
+    return {
+        items,
+        panel: hasNavigation && (
+            <>
+                <StandardTocHeader />
+                <Toc
+                    key={overviewHref}
+                    items={items}
+                    activeItemId={navigation.activeItemId}
+                    ariaLabel={tocLabel}
+                    onItemClick={(item, event) => {
+                        if (item.href) {
+                            onNavigate?.(item.href, event, event.currentTarget);
+                        }
+                    }}
+                />
+                <div className="dc-doc-page__toc-footer">
+                    <StandardPdfControl position="toc" />
+                </div>
+            </>
+        ),
+        beforeArticle: overviewHref ? (
+            <>
+                {beforeArticle}
+                <Link href={overviewHref}>
+                    {lang === 'ru' ? 'Полное оглавление' : 'Full table of contents'}
+                </Link>
+            </>
+        ) : (
+            beforeArticle
+        ),
+    };
+}
 
-    return {items: overviewHref && completeToc ? completeToc : items, beforeArticle};
+function skipLinkHref(id: string) {
+    // Static HTML uses a publication-wide base, so qualify the no-script fragment.
+    const path =
+        id.endsWith('.html') && !id.startsWith('/')
+            ? id.split('/').map(encodeURIComponent).join('/')
+            : '';
+    return path + '#article-content';
+}
+
+function useStickyAnchor(hash?: string, navigationKey?: string) {
+    useEffect(() => {
+        if (!hash || document.documentElement.dataset.clientRenderer !== 'new-cli') return;
+        const id = readHashId(hash);
+        const target = id && document.getElementById(id);
+        if (!target || !target.closest('#article-content')) return;
+
+        // ArticleContent handles offscreen targets and opens hidden ancestors.
+        // A target inside the viewport can still be covered by the sticky bars.
+        const {top, bottom, height} = target.getBoundingClientRect();
+        if (!height || top < 0 || bottom > window.innerHeight) return;
+        const margin = Number.parseFloat(getComputedStyle(target).scrollMarginTop);
+        if (top < margin - 1) target.scrollIntoView({block: 'start'});
+    }, [hash, navigationKey]);
 }
 
 export function ArticlePage(props: ArticlePageProps) {
@@ -155,12 +210,14 @@ export function ArticlePage(props: ArticlePageProps) {
     } = props;
 
     const {lang} = useLang();
-    const {items, overviewHref, beforeArticle} = useArticleToc(props, lang);
+    const locale = getLocale(lang);
+    const {items, panel, beforeArticle} = useArticleToc(props, lang, tocLabel);
     const headerSettings = useContext(HeaderSettingsContext);
     const localSettings = useReadingLayout(false);
     const [settings, setSettings] = headerSettings ?? localSettings;
+    useStickyAnchor(hash, navigationKey);
 
-    const mobile = mobileNavigation(props, tocLabel, miniTocLabel, settings.showMiniToc);
+    const mobile = mobileNavigation(props, items, tocLabel, miniTocLabel, settings.showMiniToc);
     const headingAction = useHeadingAction(article, mobile, props.headingAction);
     const structuredContent = renderStructuredContent(props);
     const contentOwnsMain = structuredPage?.kind === 'constructor';
@@ -173,6 +230,8 @@ export function ArticlePage(props: ArticlePageProps) {
     return (
         <DocumentPage
             contentId="article-content"
+            skipLinkHref={skipLinkHref(article.id)}
+            backToTop
             contentOwnsMain={contentOwnsMain}
             wide={settings.wide}
             mobileNavigation={mobile}
@@ -213,30 +272,16 @@ export function ArticlePage(props: ArticlePageProps) {
                     <StandardPdfControl position="header" />
                     {article.markdownHref && (
                         <Link href={article.markdownHref} target="_blank" rel="noopener noreferrer">
-                            {lang === 'ru' ? 'Открыть как Markdown' : 'Open as Markdown'}
+                            {locale.label(
+                                'Open as Markdown',
+                                'Открыть как Markdown',
+                                locale.messages['markdown-button']['view-in-markdown'],
+                            )}
                         </Link>
                     )}
                 </>
             }
-            navigation={
-                <>
-                    <StandardTocHeader />
-                    <Toc
-                        key={overviewHref}
-                        items={items}
-                        activeItemId={navigation.activeItemId}
-                        ariaLabel={tocLabel}
-                        onItemClick={(item, event) => {
-                            if (item.href) {
-                                onNavigate?.(item.href, event, event.currentTarget);
-                            }
-                        }}
-                    />
-                    <div className="dc-doc-page__toc-footer">
-                        <StandardPdfControl position="toc" />
-                    </div>
-                </>
-            }
+            navigation={panel}
             afterArticle={
                 <AdjacentArticles
                     items={navigation.items}

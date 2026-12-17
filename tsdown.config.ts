@@ -25,8 +25,9 @@ const client = defineConfig({
     },
     deps: {
         // The icons package wraps CJS defaults. Compile only imported ESM icons for both formats.
-        alwaysBundle: [/^@gravity-ui\/icons\//u],
-        onlyBundle: ['@gravity-ui/icons'],
+        // Keep translations available when the optional Components runtime isn't installed.
+        alwaysBundle: [/^@gravity-ui\/icons\//u, /^@diplodoc\/components\/i18n\//u],
+        onlyBundle: ['@gravity-ui/icons', '@diplodoc/components'],
         // Static-only dependencies are already bundled in dist/server/renderer.cjs.
         neverBundle: ['@diplodoc/page-constructor-extension/react', 'parse5', /^node:/, /\.css$/],
         dts: {
@@ -42,10 +43,15 @@ const client = defineConfig({
         // Unbundle preserves node_modules directories, which npm pack omits.
         return {
             ...options,
-            entryFileNames: ({name}) =>
-                name.includes('@gravity-ui/icons/')
-                    ? pattern.replace('[name]', `_icons/${basename(name)}`)
-                    : pattern,
+            entryFileNames: ({name}) => {
+                if (name.includes('@diplodoc/components/') && name.includes('/i18n/')) {
+                    return pattern.replace('[name]', `_i18n/${basename(name)}`);
+                }
+                if (name.includes('@gravity-ui/icons/')) {
+                    return pattern.replace('[name]', `_icons/${basename(name)}`);
+                }
+                return pattern;
+            },
         };
     },
     copy: {

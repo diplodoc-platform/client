@@ -33,7 +33,7 @@ export default [
         },
     },
     {
-        files: ['tsdown.config.ts', 'tools/installed-smoke/verify.ts'],
+        files: ['tsdown.config.ts', 'tools/test-package.ts', 'tools/installed-smoke/verify.ts'],
         languageOptions: {globals: {Buffer: 'readonly', process: 'readonly'}},
     },
 ];

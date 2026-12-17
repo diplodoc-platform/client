@@ -1,0 +1,11 @@
+/* The compact navigation already displays the same label in its disclosure. */
+@media screen and (min-width: 1024px) {
+    html[data-toc-title] nav.dc-toc::before {
+        display: block;
+        margin-block-end: 12px;
+        padding-inline: 8px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+        content: attr(aria-label);
+    }
+}

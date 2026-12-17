@@ -12,6 +12,28 @@ import {
 } from './application-scope';
 
 describe('ApplicationScope', () => {
+    it('accepts adapters from a second SDK module without sharing request state', async () => {
+        const first = await import('./application-bindings');
+        const otherRouting = await import('../page-routing/page-routing');
+        vi.resetModules();
+        const second = await import('./application-bindings');
+        const {resolvePageService} = await import('../page-routing/page-routing');
+        const secondModule = await import('./application-scope');
+
+        const scope = secondModule.createApplicationScope();
+        const root = () => null;
+        const routing = otherRouting.createPageRouting({id: 'mixed', resolveRequest: () => 'page'});
+        secondModule.applyApplicationProviders(scope, [
+            first.provideRootProvider(root),
+            routing.provideDataSource({load: async () => ({kind: 'page', data: 'ok'})}),
+        ]);
+
+        expect(second.resolveRootProvider(scope, () => null)).toBe(root);
+        expect(resolvePageService(scope)?.id).toBe('mixed');
+        expect(resolvePageService(secondModule.createApplicationScope())).toBeUndefined();
+        expect(scope.get(createApplicationToken('application.page-service'))).toBeUndefined();
+    });
+
     it('provides ready values by their typed token', () => {
         const token = createApplicationToken<{name: string}>('service');
         const value = {name: 'ready'};

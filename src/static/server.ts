@@ -82,7 +82,15 @@ export function createStaticRenderer(
             if (shared && page.data) {
                 return renderStaticPage({
                     ...page,
-                    data: {...page.data, navigation: shared.navigation},
+                    data: {
+                        ...page.data,
+                        navigation: {
+                            ...shared.navigation,
+                            ...(page.data.navigation.breadcrumbs && {
+                                breadcrumbs: page.data.navigation.breadcrumbs,
+                            }),
+                        },
+                    },
                 });
             }
             return renderStaticPage(page);

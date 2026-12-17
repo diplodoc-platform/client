@@ -1,70 +1,155 @@
 import {isWebUrl} from '@/client/shared/web-url';
 
-interface LogoLink {
+type Icon = string | {src: string; alt?: string};
+
+interface Logo<T> {
     type?: 'link';
     url?: string;
     urlTitle?: string;
-}
-
-interface Logo extends LogoLink {
-    icon?: string;
+    icon?: T;
+    iconSize?: number;
     text?: string;
     alt?: string;
 }
 
-export type SiteLogo = Logo | (LogoLink & {light: Logo; dark?: Logo});
+export type SiteLogo<T = Icon> = Logo<T> | (Logo<T> & {light: Logo<T>; dark?: Logo<T>});
 
 type Destination = {url: string; href?: never} | {href: string; url?: never};
-
-type Action = Destination &
-    ConditionalItem & {
-        icon?: string;
-        text: string;
-        target?: string;
-        urlTitle?: string;
-    };
-
-const buttonThemes = ['normal', 'monochrome', 'action', 'outlined', 'flat', 'contrast'] as const;
-
-export type Link = Action & {type: 'link'};
-export type MenuLink = Action & {type?: 'link'};
-
-type NavigationButton = Action & {
-    type: 'button';
-    size?: 'l';
-    theme?: (typeof buttonThemes)[number];
-};
-
-interface Section {
-    type: 'section';
-    title?: string;
-    items: readonly MenuLink[];
-}
-
-export interface Column {
-    type: 'column';
-    items: readonly (Section | Link | NavigationButton)[];
-}
 
 interface ConditionalItem {
     /** Conditions, if any, have already been handled by the host. */
     when?: string | boolean;
 }
 
-export type Item =
-    | Link
-    | NavigationButton
-    | (ConditionalItem & {type: 'label'; text: string; theme?: 'utility'})
-    | (ConditionalItem & {type: 'dropdown'; text: string; items: readonly (MenuLink | Column)[]})
-    | {type: 'controls'}
-    | {type: 'search'};
+export interface WithIcon {
+    icon?: Icon;
+    iconSize?: number;
+}
+
+type Action = Destination &
+    ConditionalItem & {
+        text: string;
+        target?: string;
+        urlTitle?: string;
+    };
+
+export type MenuLink = Action & WithIcon & {type?: 'link'; arrow?: boolean};
+export type Link = MenuLink & {type: 'link'};
+
+export const buttonViews = {
+    normal: 'normal',
+    action: 'action',
+    raised: 'raised',
+    contrast: 'contrast',
+    'contrast-inverted': 'contrast-inverted',
+    'contrast-light': 'contrast-light',
+    'contrast-dark': 'contrast-dark',
+    outlined: 'outlined',
+    'outlined-info': 'outlined-info',
+    'outlined-success': 'outlined-success',
+    'outlined-warning': 'outlined-warning',
+    'outlined-danger': 'outlined-danger',
+    'outlined-utility': 'outlined-utility',
+    'outlined-action': 'outlined-action',
+    flat: 'flat',
+    'flat-secondary': 'flat-secondary',
+    'flat-info': 'flat-info',
+    'flat-success': 'flat-success',
+    'flat-warning': 'flat-warning',
+    'flat-danger': 'flat-danger',
+    'flat-utility': 'flat-utility',
+    'flat-action': 'flat-action',
+    monochrome: 'contrast',
+    github: 'normal',
+    scale: 'action',
+    'normal-contrast': 'contrast-light',
+    'outlined-contrast': 'outlined',
+    'flat-contrast': 'flat',
+} as const;
+
+export const buttonSizes = {xs: 's', s: 'm', m: 'l', l: 'l', xl: 'xl'} as const;
+
+type NavigationButton = Action & {
+    type: 'button';
+    icon?: string;
+    img?: string | {url: string; alt?: string; iconSize?: number; position?: 'left' | 'right'};
+    size?: keyof typeof buttonSizes;
+    width?: 'auto' | 'max';
+    theme?: keyof typeof buttonViews;
+};
+
+export const githubIcons = {
+    heart: 'octicon-heart',
+    eye: 'octicon-eye',
+    star: 'octicon-star',
+    fork: 'octicon-repo-forked',
+    issue: 'octicon-issue-opened',
+    comment: 'octicon-comment-discussion',
+    download: 'octicon-download',
+    package: 'octicon-package',
+    template: 'octicon-repo-template',
+    play: 'octicon-play',
+} as const;
+
+type GithubButton = ConditionalItem & {
+    type: 'github-button';
+    url: string;
+    text: string;
+    urlTitle?: string;
+    label?: string;
+    icon?: keyof typeof githubIcons;
+    size?: 'large';
+};
+
+type Social = ConditionalItem &
+    WithIcon & {
+        type: 'social';
+        icon: Icon;
+        url: string;
+        urlTitle?: string;
+    };
+
+export type MenuAction = MenuLink | NavigationButton | GithubButton | Social;
+
+interface Section {
+    type: 'section';
+    title?: string;
+    items: readonly MenuAction[];
+}
+
+export interface Column {
+    type: 'column';
+    items: readonly (Section | MenuAction)[];
+}
+
+const labelThemes = ['normal', 'info', 'danger', 'warning', 'success', 'utility', 'clear'] as const;
+const labelSizes = ['2xs', 'xs', 's', 'm'] as const;
+const placements = ['top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;
+
+type NavigationLabel = ConditionalItem & {
+    type: 'label';
+    text: string;
+    theme?: (typeof labelThemes)[number];
+    size?: (typeof labelSizes)[number];
+};
+
+type Dropdown = ConditionalItem &
+    WithIcon & {
+        type: 'dropdown';
+        text: string;
+        placement?: (typeof placements)[number];
+        items: readonly (MenuAction | Column)[];
+    };
+
+export type VisibleItem = MenuAction | NavigationLabel | Dropdown;
+export type Item = VisibleItem | (ConditionalItem & {type: 'controls' | 'search'});
 
 export interface NavigationFooter {
     withDivider?: boolean;
     view?: 'normal' | 'clear';
     copyright?: string;
     moreButtonTitle?: string;
-    logo?: string | SiteLogo;
+    logo?: string | SiteLogo<string>;
     logoWrapperClassName?: string;
     menuItems?: readonly {text: string; url?: string; target?: string}[];
 }
@@ -91,31 +176,34 @@ function optionalString(value: unknown) {
     return value === undefined || typeof value === 'string';
 }
 
-function isLogoLink(value: Record<string, unknown>) {
-    return (
-        (value.type === undefined || value.type === 'link') &&
-        (value.url === undefined || isWebUrl(value.url)) &&
-        optionalString(value.urlTitle)
-    );
-}
+const logoKeys = ['icon', 'iconSize', 'text', 'alt', 'url', 'urlTitle', 'type'];
 
-function isImage(value: unknown) {
-    return (
-        hasOnly(value, 'icon', 'text', 'alt', 'url', 'urlTitle', 'type') &&
-        isLogoLink(value) &&
-        (value.icon !== undefined || Boolean(value.text) || value.url !== undefined) &&
-        (value.icon === undefined || isWebUrl(value.icon)) &&
-        optionalString(value.text) &&
-        optionalString(value.alt) &&
-        (value.urlTitle === undefined || value.url !== undefined)
-    );
-}
+function isLogo(value: unknown, checkIcon: (icon: unknown) => boolean = isIcon) {
+    function validFields(data: Record<string, unknown>) {
+        return (
+            (data.type === undefined || data.type === 'link') &&
+            (data.url === undefined || isWebUrl(data.url)) &&
+            (data.icon === undefined || checkIcon(data.icon)) &&
+            optionalString(data.urlTitle) &&
+            optionalSize(data.iconSize) &&
+            optionalString(data.text) &&
+            optionalString(data.alt)
+        );
+    }
 
-function isLogo(value: unknown) {
+    function isImage(image: unknown) {
+        return (
+            hasOnly(image, ...logoKeys) &&
+            validFields(image) &&
+            (image.icon !== undefined || Boolean(image.text) || image.url !== undefined) &&
+            (image.urlTitle === undefined || image.url !== undefined)
+        );
+    }
+
     return (
         isImage(value) ||
-        (hasOnly(value, 'type', 'url', 'urlTitle', 'light', 'dark') &&
-            isLogoLink(value) &&
+        (hasOnly(value, ...logoKeys, 'light', 'dark') &&
+            validFields(value) &&
             isImage(value.light) &&
             (value.dark === undefined || isImage(value.dark)))
     );
@@ -125,43 +213,94 @@ function isCondition(value: unknown) {
     return optionalString(value) || typeof value === 'boolean';
 }
 
-function isActionType(value: Record<string, unknown>, nested: boolean) {
+function optionalSize(value: unknown) {
     return (
-        ((value.type === 'link' || (nested && value.type === undefined)) &&
-            value.theme === undefined &&
-            value.size === undefined) ||
-        (!nested &&
-            value.type === 'button' &&
-            (value.size === undefined || value.size === 'l') &&
-            (value.theme === undefined || buttonThemes.some((theme) => theme === value.theme)))
+        value === undefined || (typeof value === 'number' && Number.isFinite(value) && value > 0)
     );
 }
 
-function isAction(value: unknown, nested = false) {
-    if (
-        !hasOnly(
-            value,
-            'type',
-            'text',
-            'url',
-            'href',
-            'target',
-            'urlTitle',
-            'when',
-            'icon',
-            'theme',
-            'size',
-        )
-    ) {
-        return false;
+function isIcon(value: unknown) {
+    return (
+        isWebUrl(value) ||
+        (hasOnly(value, 'src', 'alt') && isWebUrl(value.src) && optionalString(value.alt))
+    );
+}
+
+function hasValidIcon({icon, iconSize}: Record<string, unknown>) {
+    return (icon === undefined || isIcon(icon)) && optionalSize(iconSize);
+}
+
+function isButtonImage(value: unknown) {
+    return (
+        isWebUrl(value) ||
+        (hasOnly(value, 'url', 'alt', 'position', 'iconSize') &&
+            isWebUrl(value.url) &&
+            optionalString(value.alt) &&
+            optionalSize(value.iconSize) &&
+            optionalChoice(value.position, ['left', 'right']))
+    );
+}
+
+function optionalChoice(value: unknown, choices: readonly string[]) {
+    return value === undefined || (typeof value === 'string' && choices.includes(value));
+}
+
+const actionKeys = ['type', 'url', 'urlTitle', 'when', 'icon'];
+const linkKeys = [...actionKeys, 'text', 'href', 'target'];
+
+function isSocialOrGithub(value: unknown) {
+    if (hasOnly(value, ...actionKeys, 'iconSize') && value.type === 'social') {
+        return (
+            isWebUrl(value.url) &&
+            isIcon(value.icon) &&
+            optionalSize(value.iconSize) &&
+            optionalString(value.urlTitle) &&
+            isCondition(value.when)
+        );
     }
 
     return (
-        isActionType(value, nested) &&
+        hasOnly(value, ...actionKeys, 'text', 'label', 'size') &&
+        value.type === 'github-button' &&
+        isWebUrl(value.url) &&
+        typeof value.text === 'string' &&
+        Boolean(value.text.trim()) &&
+        optionalString(value.label) &&
+        optionalString(value.urlTitle) &&
+        isCondition(value.when) &&
+        optionalChoice(value.icon, Object.keys(githubIcons)) &&
+        optionalChoice(value.size, ['large'])
+    );
+}
+
+function isAction(value: unknown) {
+    if (isSocialOrGithub(value)) return true;
+
+    if (hasOnly(value, ...linkKeys, 'theme', 'size', 'img', 'width') && value.type === 'button') {
+        return (
+            isDestination(value) &&
+            (value.icon === undefined || (value.img === undefined && isWebUrl(value.icon))) &&
+            (value.img === undefined || isButtonImage(value.img)) &&
+            optionalChoice(value.width, ['auto', 'max']) &&
+            optionalChoice(value.size, Object.keys(buttonSizes)) &&
+            optionalChoice(value.theme, Object.keys(buttonViews))
+        );
+    }
+
+    return (
+        hasOnly(value, ...linkKeys, 'arrow', 'iconSize') &&
+        (value.type === 'link' || value.type === undefined) &&
+        isDestination(value) &&
+        hasValidIcon(value) &&
+        (value.arrow === undefined || typeof value.arrow === 'boolean')
+    );
+}
+
+function isDestination(value: Record<string, unknown>) {
+    return (
         typeof value.text === 'string' &&
         (value.url === undefined || value.href === undefined) &&
         isWebUrl(value.url ?? value.href) &&
-        (value.icon === undefined || isWebUrl(value.icon)) &&
         optionalString(value.target) &&
         optionalString(value.urlTitle) &&
         isCondition(value.when)
@@ -177,33 +316,40 @@ function isSection(value: unknown) {
         hasOnly(value, 'type', 'title', 'items') &&
         value.type === 'section' &&
         optionalString(value.title) &&
-        hasItems(value.items, (link) => isAction(link, true))
+        hasItems(value.items, isAction)
     );
 }
 
 function isMenuItem(value: unknown) {
     return (
-        isAction(value, true) ||
+        isAction(value) ||
         (hasOnly(value, 'type', 'items') &&
             value.type === 'column' &&
             hasItems(value.items, (item) => isSection(item) || isAction(item)))
     );
 }
 
+function isSlot(value: unknown): value is Record<string, unknown> {
+    return hasOnly(value, 'type', 'when') && (value.type === 'controls' || value.type === 'search');
+}
+
 function isItem(value: unknown) {
     if (isAction(value)) return true;
-    if (hasOnly(value, 'type')) return value.type === 'controls' || value.type === 'search';
+    if (isSlot(value)) return isCondition(value.when);
 
-    if (hasOnly(value, 'type', 'text', 'theme', 'when') && value.type === 'label') {
+    if (hasOnly(value, 'type', 'text', 'theme', 'size', 'when') && value.type === 'label') {
         return (
             typeof value.text === 'string' &&
             isCondition(value.when) &&
-            (value.theme === undefined || value.theme === 'utility')
+            optionalChoice(value.theme, labelThemes) &&
+            optionalChoice(value.size, labelSizes)
         );
     }
 
     return (
-        hasOnly(value, 'type', 'text', 'items', 'when') &&
+        hasOnly(value, 'type', 'text', 'items', 'when', 'icon', 'iconSize', 'placement') &&
+        hasValidIcon(value) &&
+        optionalChoice(value.placement, placements) &&
         isCondition(value.when) &&
         value.type === 'dropdown' &&
         typeof value.text === 'string' &&
@@ -251,7 +397,7 @@ function isFooter(value: unknown) {
         Boolean(menuItems.length || copyright || logo) &&
         (view === undefined || view === 'normal' || view === 'clear') &&
         (withDivider === undefined || typeof withDivider === 'boolean') &&
-        (logo === undefined || isWebUrl(logo) || isLogo(logo)) &&
+        (logo === undefined || isWebUrl(logo) || isLogo(logo, isWebUrl)) &&
         optionalString(logoWrapperClassName) &&
         optionalString(copyright) &&
         optionalString(moreButtonTitle)
@@ -275,7 +421,7 @@ export function isStandardNavigation(value: unknown): value is StandardNavigatio
     const items: unknown[] = [...leftItems, ...rightItems];
     if (!value.logo && !value.footer && !items.length) return false;
 
-    const slots = items.filter((item) => hasOnly(item, 'type')).map((item) => item.type);
+    const slots = items.filter(isSlot).map((item) => item.type);
 
     return items.every(isItem) && new Set(slots).size === slots.length;
 }

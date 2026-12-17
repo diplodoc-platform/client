@@ -63,6 +63,8 @@ const publication = await publisher.render({
 });
 assert.ok(publication.includes('<p>Static source</p>'));
 assert.ok(publication.includes('src="/static/' + bundle.entry + '"'));
+assert.ok(bundle.theme && bundle.async.includes(bundle.theme));
+assert.ok(publication.split('</head>')[0].includes('src="/static/' + bundle.theme + '"'));
 assert.ok(publication.includes('href="project.css"'));
 assert.equal(publication.match(/<meta name="description"/gu)?.length, 1);
 
@@ -73,7 +75,10 @@ const portableHtml = await renderer.createStaticRenderer(bundle, './static/').re
     source: {
         path: 'portable.html',
         title: 'Portable',
-        html: `<p>Local content</p><div class="yfm-openapi-sandbox-js" data-props="${operation}"></div>`,
+        html: `<p>Local content</p>
+        <i class="yfm yfm-term_title" term-key=":1" role="button" aria-controls=":1_element" tabindex="0" id="term">Term</i>
+        <dfn class="yfm yfm-term_dfn" id=":1_element" role="dialog">Definition</dfn>
+        <div class="yfm-openapi-sandbox-js" data-props="${operation}"></div>`,
         metadata: {title: 'Portable'},
     },
     document: {lang: 'en', direction: 'ltr', baseHref: './'},
@@ -314,6 +319,11 @@ try {
             new URL('/portable.html', origin),
         ]) {
             await portable.goto(url.href);
+            // The very first keypress after load must reach the term handler.
+            await portable.locator('#term').focus();
+            await portable.keyboard.press('Enter');
+            await portable.locator('dfn').waitFor({state: 'visible'});
+            await portable.keyboard.press('Escape');
             await portable.locator('[data-article-ready="true"]').waitFor();
             assert.equal(
                 await portable.locator('article p').first().textContent(),

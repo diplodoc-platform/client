@@ -18,6 +18,8 @@
 
 Серверный вход `@diplodoc/client/server` использует Node.js 24 и его встроенные модули.
 
+[Migrating from v5](migrating-from-v5.md)
+
 ## Статическая публикация
 
 Хост копирует файлы рядом с `@diplodoc/client/manifest` в публичный каталог.
@@ -28,7 +30,7 @@
 Для относительного пути он выбирает `files.loader` из `files.async`. По HTTP(S) загрузчик
 импортирует тот же модуль. При открытии HTML с диска он загружает обычный скрипт,
 чтобы браузеру не пришлось импортировать модули через `file:`. Движок Mermaid
-загружается отдельно при наличии диаграмм. Копируйте весь список `files.async`.
+загружается отдельно при наличии диаграмм. Копируйте весь список `files.async`. The renderer also loads `files.theme` in the head to restore the saved theme before first paint.
 
 Если хост формирует собственный документ, подключайте браузерный вход через
 `type="module"` или `defer`. JSON состояния должен быть последним скриптом
@@ -215,16 +217,11 @@ npm pack
 сборки хоста. `npm pack` запускает чистую сборку с проверками publint
 и Are The Types Wrong?. В `tools/installed-smoke` есть хост, который
 проверяет типы CJS и ESM, SSR, гидрацию в Chromium, применение CSS и минимальный
-бандл без необязательных UI-интеграций. Для проверки поместите эти файлы
-в независимую временную папку, установите собранный архив через npm со строгой
-проверкой peers, React 18.3.1, UIKit 8, подходящие типы, TypeScript, Vite,
-`@vitejs/plugin-react` и Playwright.
+бандл без необязательных UI-интеграций.
 
-Проверьте типы `/static` для ESM и CommonJS без установки Components, затем
-запустите проверку серверной и браузерной сборок.
+Run the installed-package tests in an isolated directory after the build.
 
 ```sh
-tsc -p tsconfig.static.json
-tsc -p tsconfig.json
-node verify.ts
+npm run build
+npm run test:package
 ```

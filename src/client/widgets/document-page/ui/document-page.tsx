@@ -1,12 +1,15 @@
 import {type FC, type ReactNode, useContext, useEffect, useId, useRef, useState} from 'react';
 
 import {createPortal} from 'react-dom';
+import {Button} from '@gravity-ui/uikit';
 import ArrowShapeTurnUpRight from '@gravity-ui/icons/ArrowShapeTurnUpRight';
+import ArrowUp from '@gravity-ui/icons/ArrowUp';
 import Bars from '@gravity-ui/icons/Bars';
 import ChevronDown from '@gravity-ui/icons/ChevronDown';
 import SquareListUl from '@gravity-ui/icons/SquareListUl';
 
 import {DocumentMenuContext} from '@/client/shared/document-menu';
+import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 
 import styles from './document-page.module.css';
@@ -25,17 +28,59 @@ export interface DocumentPageProps {
     beforeArticle?: ReactNode;
     afterArticle?: ReactNode;
     contentId?: string;
+    /** Link to contentId, qualified when the document uses a shared base URL. */
+    skipLinkHref?: string;
+    backToTop?: boolean;
     /** The embedded renderer supplies its own main landmark. */
     contentOwnsMain?: boolean;
     className?: string;
     wide?: boolean;
 }
 
+function BackToTop() {
+    const {lang} = useLang();
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        let previous = window.scrollY;
+        function update() {
+            const current = window.scrollY;
+            setVisible(window.innerWidth < 769 ? current > 0 && current < previous : current > 400);
+            previous = current;
+        }
+
+        update();
+        window.addEventListener('scroll', update, {passive: true});
+        window.addEventListener('resize', update);
+        return () => {
+            window.removeEventListener('scroll', update);
+            window.removeEventListener('resize', update);
+        };
+    }, []);
+
+    if (!visible) return null;
+
+    return (
+        <Button
+            className={`${styles.backToTop} dc-back-to-top`}
+            view="raised"
+            size="m"
+            aria-label={lang === 'ru' ? 'Наверх' : 'Back to top'}
+            onClick={() => window.scrollTo({top: 0, behavior: 'auto'})}
+        >
+            <Button.Icon>
+                <ArrowUp aria-hidden />
+            </Button.Icon>
+        </Button>
+    );
+}
+
 function SharePage() {
     const {lang} = useLang();
     const [copied, setCopied] = useState(false);
-    const label = lang === 'ru' ? 'Поделиться' : 'Share';
-    const confirmation = lang === 'ru' ? 'Ссылка скопирована' : 'Link copied';
+    const {share: messages} = getLocale(lang).messages;
+    const label = messages['share-text'];
+    const confirmation = messages['link-copied-text'];
 
     useEffect(() => {
         if (!copied) return undefined;
@@ -89,7 +134,7 @@ function PageNavigation({
                 </details>
                 {section && (
                     <details name={id} className={styles.outline} suppressHydrationWarning>
-                        <summary aria-label={outlineLabel} aria-details={outlineId}>
+                        <summary aria-label={outlineLabel} aria-controls={outlineId}>
                             <SquareListUl width={20} height={20} aria-hidden />
                             <span>{section}</span>
                             <ChevronDown aria-hidden />
@@ -107,6 +152,7 @@ function PageNavigation({
 
 export const DocumentPage: FC<DocumentPageProps> = (props) => {
     const {afterArticle, aside, beforeArticle, children, className, contentId, navigation} = props;
+    const {lang} = useLang();
     const outlineId = useId();
     const menu = useContext(DocumentMenuContext);
     const compactMenu = props.mobileNavigation && !props.mobileNavigation.section ? menu : null;
@@ -164,6 +210,20 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
 
     return (
         <div ref={root} className={pageClassName}>
+            {props.skipLinkHref && contentId && (
+                <a
+                    className={styles.skipLink}
+                    href={props.skipLinkHref}
+                    onClick={(event) => {
+                        const content = event.currentTarget.ownerDocument.getElementById(contentId);
+                        if (!content) return;
+                        event.preventDefault();
+                        content.focus();
+                    }}
+                >
+                    {lang === 'ru' ? 'Перейти к содержимому' : 'Skip to content'}
+                </a>
+            )}
             {hasNavigation &&
                 (compactMenu ? (
                     createPortal(navigation, compactMenu.container)
@@ -186,6 +246,7 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
                     {aside}
                 </aside>
             )}
+            {props.backToTop && <BackToTop />}
         </div>
     );
 };

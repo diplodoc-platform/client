@@ -16,6 +16,13 @@ const bundle = {
 };
 
 describe('static manifest', () => {
+    it('runs the external theme reader in the head with the document nonce', () => {
+        const pages = createStaticManifests({...bundle, theme: 'theme.js'}, '/assets');
+        const page = resolveStaticManifest(pages, undefined, {}, 'nonce');
+        expect(page.headScripts).toEqual([{src: '/assets/theme.js', nonce: 'nonce'}]);
+        expect(pages.article.headScripts).toEqual([{src: '/assets/theme.js'}]);
+    });
+
     it('uses the deferred selector only for portable assets and retains hosted module entries', () => {
         const portable = {...bundle, loader: 'loader.js'};
         for (const base of ['', '_bundle/', '../static/', 'file:///site/assets/']) {

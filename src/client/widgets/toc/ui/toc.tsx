@@ -168,9 +168,6 @@ export function Toc(props: TocProps) {
             const hasHref = item.href !== undefined;
             const expanded = expandedIds.includes(item.id);
             const active = item.id === activeItemId;
-            const disclosure = hasChildren
-                ? {'aria-expanded': expanded, 'aria-controls': childrenId}
-                : undefined;
 
             return (
                 <li
@@ -193,7 +190,8 @@ export function Toc(props: TocProps) {
                                 type="button"
                                 className={hasHref ? styles.arrow : styles.toggle}
                                 aria-label={hasHref ? item.text : undefined}
-                                {...disclosure}
+                                aria-expanded={expanded}
+                                aria-controls={childrenId}
                                 onClick={() => toggleItem(item.id)}
                             >
                                 <span aria-hidden="true" className={styles.icon}>
@@ -206,7 +204,6 @@ export function Toc(props: TocProps) {
                             <a
                                 href={item.href}
                                 className={`${styles.link} dc-toc-item__link`}
-                                {...disclosure}
                                 aria-current={active ? 'page' : undefined}
                                 onClick={(event) => onItemClick?.(item, event)}
                             >

@@ -94,19 +94,24 @@ const client = await classic(
         ${local.output[0].code}
     `,
 );
+// Restore the saved body theme before first paint, even if hydration is delayed.
+const theme = await classic(
+    'theme',
+    `import {applyStaticReadingTheme} from './src/static/reading-theme.ts';
+     applyStaticReadingTheme();`,
+);
 const loader = await classic(
     'loader',
     `
         // Native fragment focus may precede the dynamic import. Bind Cut immediately.
         import '@diplodoc/cut-extension/runtime';
         import {loadBrowserClient} from './tools/static-manifest.ts';
-        const entry = './${manifest.entry}';
-        loadBrowserClient('${client}', () => import(entry));
+        loadBrowserClient('${client}', '${manifest.entry}');
     `,
 );
 await writeFile(
     'dist/browser/manifest.json',
-    JSON.stringify(createStaticManifest(graph, {client, mermaid, loader})),
+    JSON.stringify(createStaticManifest(graph, {client, mermaid, loader, theme})),
 );
 
 await build({

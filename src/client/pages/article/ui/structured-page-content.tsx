@@ -2,6 +2,7 @@ import {type ComponentType, lazy, useRef} from 'react';
 
 import {articleContentAttributes} from '@/client/entities/article/lib/article-content-attributes';
 import {useArticleGallery} from '@/client/entities/article/ui/use-article-gallery';
+import {usePreparedMarkdown} from '@/client/entities/article/ui/use-prepared-markdown';
 import {useIsSSR} from '@/client/shared/hooks';
 
 import type {StructuredPageContentProps} from '../model/structured-page';
@@ -54,6 +55,7 @@ export function StructuredPageContent({
         page,
         page.kind === 'constructor' ? loadGallery : undefined,
     );
+    usePreparedMarkdown(page.kind === 'constructor' ? container : null, page.data, articleId);
     const isServer = useIsSSR();
     const LeadingContent = leading.Component;
     const ConstructorContent = constructorPage.Component;

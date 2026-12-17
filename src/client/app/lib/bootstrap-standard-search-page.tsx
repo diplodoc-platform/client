@@ -1,5 +1,6 @@
 import type {SearchOptions} from '@/client/entities/local-search/types';
 import {LocalSearchPage} from '@/client/pages/search';
+import {getLocale} from '@/client/shared/locale';
 
 import type {ApplicationDocumentProps} from '../ui/application-document';
 import {
@@ -29,7 +30,7 @@ export function bootstrapStandardSearchPage<Result>(
     context: BootstrapContext<Result>,
 ) {
     const {document, theme, search} = options;
-    const lang = document.lang === 'ru' ? 'ru' : 'en';
+    const {lang} = document;
 
     function Document(props: Readonly<ApplicationDocumentProps>) {
         return (
@@ -38,7 +39,7 @@ export function bootstrapStandardSearchPage<Result>(
                 {...document}
                 resources={
                     <>
-                        <title>{lang === 'ru' ? 'Поиск' : 'Search'}</title>
+                        <title>{getLocale(lang).messages.search.search_placeholder}</title>
                         {document.resources}
                     </>
                 }

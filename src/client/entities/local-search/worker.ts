@@ -1,18 +1,11 @@
-import type {SearchSuggestPageItem} from '@diplodoc/components';
-
-import type {SearchConfig, SearchRequest, SearchResults} from './types';
-
-interface SearchApi {
-    init?(): Promise<void>;
-    suggest(query: string, count: number): Promise<SearchSuggestPageItem[]>;
-    search(query: string, count: number, page: number, tags: string[]): Promise<SearchResults>;
-}
+import type {SearchConfig, SearchRequest} from './types';
+import type {SearchWorkerApi} from './worker-api';
 
 // Both classic scripts register their API on the worker global. Only local
 // search loads a generated index and registry during initialization.
 const worker = globalThis as unknown as {
     config: SearchConfig;
-    api: SearchApi;
+    api: SearchWorkerApi;
     importScripts(url: string): void;
     onmessage: (event: MessageEvent<SearchRequest>) => void;
 };
