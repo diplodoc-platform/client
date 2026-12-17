@@ -55,6 +55,18 @@ describe('static article details', () => {
         }
     });
 
+    it.each([
+        ['en/first article.html', 'en/first%20article.html'],
+        ['en/folder/', 'en/folder/'],
+        ['en/page', 'en/page'],
+        ['en/', 'en/'],
+        ['', ''],
+    ])('qualifies the no-script skip link under the shared base for %s', async (path, href) => {
+        const html = await renderStaticPage({source: {...source, path}, document: documentOptions});
+        const link = parse(html).querySelector('a[href$="#article-content"]');
+        expect(link?.getAttribute('href')).toBe(href + '#article-content');
+    });
+
     it('does not insert extra breadcrumbs into v5 publications with a nested TOC', async () => {
         const html = await renderStaticPage({source: {...source, toc}, document: documentOptions});
         expect(parse(html).querySelector('nav[aria-label="Breadcrumbs"]')).toBeNull();

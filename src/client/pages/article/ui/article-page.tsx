@@ -42,6 +42,8 @@ export interface ArticlePageProps extends ArticlePageData {
     feedback?: ReactNode;
     /** Optional action attached to the prepared title alongside mobile sharing. */
     headingAction?: ReactNode;
+    /** A publication-relative link to this document when the host uses a shared base. */
+    articleHref?: string;
     pathname?: string;
     hash?: string;
     loadGallery?: ArticleGalleryLoader;
@@ -167,15 +169,6 @@ function useArticleToc(
     };
 }
 
-function skipLinkHref(id: string) {
-    // Static HTML uses a publication-wide base, so qualify the no-script fragment.
-    const path =
-        id.endsWith('.html') && !id.startsWith('/')
-            ? id.split('/').map(encodeURIComponent).join('/')
-            : '';
-    return path + '#article-content';
-}
-
 function useStickyAnchor(hash?: string, navigationKey?: string) {
     useEffect(() => {
         if (!hash || document.documentElement.dataset.clientRenderer !== 'new-cli') return;
@@ -230,7 +223,7 @@ export function ArticlePage(props: ArticlePageProps) {
     return (
         <DocumentPage
             contentId="article-content"
-            skipLinkHref={skipLinkHref(article.id)}
+            skipLinkHref={(props.articleHref ?? '') + '#article-content'}
             backToTop
             contentOwnsMain={contentOwnsMain}
             wide={settings.wide}

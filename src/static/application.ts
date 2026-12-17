@@ -108,6 +108,10 @@ export const bootstrap: ApplicationBootstrap = (context) => {
         {
             routing: staticRouting,
             initialWide: true,
+            // The static publisher uses the output path as the article ID, including
+            // extensionless links and directory indexes. Other hosts use opaque IDs.
+            getArticleHref: (path) =>
+                path.startsWith('/') ? '' : path.split('/').map(encodeURIComponent).join('/'),
             ...articleSlots(options),
             contentRuntime: ({theme}) =>
                 createElement(StaticContentRuntime, {theme, pageConstructor}),
