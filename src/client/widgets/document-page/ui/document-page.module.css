@@ -134,6 +134,19 @@
         --document-end-padding: var(--document-aside-width, 224px);
     }
 
+    :global(html[data-client-renderer='new-cli'] .dc-reader-tools[data-reading-mode='false']):has(
+        + .page.withNavigation:not(.wide)
+    ) {
+        --document-tools-max-width: 1280px;
+    }
+
+    :global(html[data-client-renderer='new-cli'] .dc-reader-tools[data-reading-mode='false']):has(
+            + .page.withNavigation:not(.wide, .withAside)
+        )
+        > * {
+        inset-inline-end: calc(var(--document-aside-width, 224px) + 4px);
+    }
+
     .page.withAside:global(.dc-doc-layout):not(:has(:global(.dc-mini-toc_single))) {
         --outline-width: var(--document-aside-width, 224px);
     }

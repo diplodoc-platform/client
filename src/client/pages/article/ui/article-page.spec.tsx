@@ -141,7 +141,9 @@ describe('ArticlePage', () => {
 
     it('skips the TOC and focuses the current article under a publication base', () => {
         const article = {...page.article, id: 'en/first article.html'};
-        const view = render(<ArticlePage {...page} article={article} />);
+        const view = render(
+            <ArticlePage {...page} article={article} articleHref="en/first%20article.html" />,
+        );
         const skip = view.getByRole('link', {name: 'Skip to content'});
         const main = view.getByRole('main');
         expect(main.parentElement?.firstElementChild).toBe(skip);
@@ -149,6 +151,15 @@ describe('ArticlePage', () => {
         skip.focus();
         expect(fireEvent.click(skip)).toBe(false);
         expect(main).toHaveFocus();
+    });
+
+    it('does not interpret an opaque article ID as a file name', () => {
+        const article = {...page.article, id: 'opaque.html'};
+        const view = render(<ArticlePage {...page} article={article} />);
+        expect(view.getByRole('link', {name: 'Skip to content'})).toHaveAttribute(
+            'href',
+            '#article-content',
+        );
     });
 
     it('keeps the directory reachable until the shared navigation is available', () => {

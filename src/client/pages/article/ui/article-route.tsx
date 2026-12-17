@@ -22,6 +22,8 @@ export interface ArticleRouteProps<Request> {
     mermaidLightTheme?: ArticlePageProps['mermaidLightTheme'];
     stageLabel?: ArticlePageProps['stageLabel'];
     beforeArticle?: ArticlePageProps['beforeArticle'];
+    /** Resolve the current document for native fragment links under a shared base. */
+    getArticleHref?: (id: string) => string;
     getTagLink?: ArticlePageProps['getTagLink'];
     headingAction?: ArticlePageProps['headingAction'];
     articleByline?: ArticlePageProps['articleByline'];
@@ -100,6 +102,7 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
             mermaidLightTheme={props.mermaidLightTheme}
             stageLabel={props.stageLabel}
             beforeArticle={props.beforeArticle}
+            articleHref={props.getArticleHref?.(page.article.id)}
             getTagLink={props.getTagLink}
             headingAction={props.headingAction}
             articleByline={props.articleByline}
