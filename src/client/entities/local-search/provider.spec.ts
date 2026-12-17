@@ -105,6 +105,31 @@ describe('Local search worker', () => {
         expect(terminated).toHaveBeenCalledOnce();
     });
 
+    it('starts a new worker after an initialization error reported through its port', async () => {
+        vi.stubGlobal('__DATA__', {search: {resources}});
+        const terminated = vi.fn();
+        let attempts = 0;
+        vi.stubGlobal(
+            'Worker',
+            class {
+                terminate = terminated;
+                postMessage(request: SearchRequest, [port]: MessagePort[]) {
+                    const failed = request.type === 'init' && ++attempts === 1;
+                    port.postMessage(failed ? {error: 'Unavailable API'} : {result: []});
+                    port.close();
+                }
+            },
+        );
+
+        const provider = new LocalSearchProvider(options);
+        const cleanup = provider.init();
+        await expect(provider.suggest('first')).rejects.toThrow('Unavailable API');
+        expect(terminated).toHaveBeenCalledOnce();
+        await expect(provider.suggest('next')).resolves.toEqual([]);
+        expect(attempts).toBe(2);
+        cleanup();
+    });
+
     it('refuses missing resources and cross-origin scripts before starting a worker', async () => {
         const worker = vi.fn();
         vi.stubGlobal('Worker', worker);

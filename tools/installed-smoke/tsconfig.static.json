@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "target": "ES2022",
+    "strict": true,
+    "skipLibCheck": false,
+    "noUncheckedSideEffectImports": true,
+    "noEmit": true,
+    "types": []
+  },
+  "files": ["static.mts", "static.cts"]
+}

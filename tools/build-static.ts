@@ -1,9 +1,9 @@
 import {build as bundle} from 'esbuild';
 import {readFile, writeFile} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {basename, resolve} from 'node:path';
 import {type InlineConfig, build} from 'vite';
 
-import {createStaticManifest} from './static-manifest.ts';
+import {createStaticManifest, diagramStyle} from './static-manifest.ts';
 
 const common = {
     configFile: false,
@@ -37,7 +37,77 @@ await build({
 });
 
 const graph = JSON.parse(await readFile('dist/browser/manifest.json', 'utf8'));
-await writeFile('dist/browser/manifest.json', JSON.stringify(createStaticManifest(graph)));
+const manifest = createStaticManifest(graph);
+
+async function classic(name: string, contents: string) {
+    const result = await bundle({
+        stdin: {contents, resolveDir: resolve('.')},
+        outdir: 'dist/browser',
+        entryNames: `shared-client-${name}-[hash]`,
+        format: 'iife',
+        target: 'es2020',
+        charset: 'utf8',
+        bundle: true,
+        minify: true,
+        metafile: true,
+    });
+    const [[path], ...extra] = Object.entries(result.metafile.outputs);
+    if (extra.length) throw new Error(`Unexpected assets in ${name}`);
+    return basename(path);
+}
+
+// Keep the diagram engine out of ordinary file: pages. Its only public effect
+// is registering the extension's queue, so no module loader is needed.
+const runtime = '@diplodoc/mermaid-extension/runtime';
+const mermaid = await classic('file-mermaid', `import '${runtime}'`);
+const zoom = diagramStyle(graph);
+
+// Reuse the module build's styles (including CSS Modules) and emit no inline CSS.
+const local = await build({
+    ...common,
+    plugins: [
+        {
+            name: 'local-diagrams',
+            renderDynamicImport({targetModuleId}) {
+                return targetModuleId === runtime ? {left: 'loadDiagrams(', right: ')'} : null;
+            },
+        },
+    ],
+    build: {
+        write: false,
+        cssCodeSplit: false,
+        rollupOptions: {
+            input: 'src/static/browser.ts',
+            external: [runtime],
+            output: {format: 'iife'},
+        },
+    },
+});
+if (!('output' in local) || local.output[0].type !== 'chunk') {
+    throw new Error('Missing local browser entry');
+}
+const client = await classic(
+    'file',
+    `
+        import {localDiagrams} from './tools/static-manifest.ts';
+        const loadDiagrams = localDiagrams('${mermaid}', '${zoom}');
+        ${local.output[0].code}
+    `,
+);
+const loader = await classic(
+    'loader',
+    `
+        // Native fragment focus may precede the dynamic import. Bind Cut immediately.
+        import '@diplodoc/cut-extension/runtime';
+        import {loadBrowserClient} from './tools/static-manifest.ts';
+        const entry = './${manifest.entry}';
+        loadBrowserClient('${client}', () => import(entry));
+    `,
+);
+await writeFile(
+    'dist/browser/manifest.json',
+    JSON.stringify(createStaticManifest(graph, {client, mermaid, loader})),
+);
 
 await build({
     ...common,

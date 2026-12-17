@@ -7,10 +7,12 @@ export function usePageRouteRequest(service: PageService, origin: string, enable
 
     if (!enabled || !match) return undefined;
 
+    // Resolving a leading "//" as a relative URL would replace the host.
+    const url = new URL(origin === 'null' ? 'file:///' : origin);
+    url.pathname = pathname;
+    url.search = search;
+
     return {
-        request: service.resolveRequest({
-            url: new URL(pathname + search, origin),
-            params: match.params,
-        }),
+        request: service.resolveRequest({url, params: match.params}),
     };
 }

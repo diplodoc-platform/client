@@ -17,8 +17,8 @@ export class TransferStorage implements TransferredState {
     #serializeCallbacks = new Map<StateKey<unknown>, () => unknown>();
     #serializeFn: SerializeFn;
 
-    static from(stateId: string) {
-        return new TransferStorage(deserializeTransferState(stateId));
+    static from(script: HTMLScriptElement | undefined) {
+        return new TransferStorage(deserializeTransferState(script));
     }
 
     constructor(initialState: TransferState = {}, serializeFn: SerializeFn = serializer) {
@@ -95,8 +95,7 @@ export class TransferStorage implements TransferredState {
 
 export const createStateKey = createTransferredStateKey;
 
-export function deserializeTransferState(stateId: string, host = document): TransferState {
-    const script = host.getElementById(stateId);
+function deserializeTransferState(script: HTMLScriptElement | undefined): TransferState {
     const content = script?.textContent;
 
     if (!content) {
@@ -104,9 +103,15 @@ export function deserializeTransferState(stateId: string, host = document): Tran
     }
 
     try {
-        return JSON.parse(content) as TransferState;
+        const state: unknown = JSON.parse(content);
+        if (!state || typeof state !== 'object' || Array.isArray(state)) return {};
+
+        return state as TransferState;
     } catch (error) {
-        console.error(`Exception while restoring TransferState for state id "${stateId}":`, error);
+        console.error(
+            `Exception while restoring TransferState for state id "${script.id}":`,
+            error,
+        );
         return {};
     }
 }

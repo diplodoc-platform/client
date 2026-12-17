@@ -2,6 +2,8 @@ import type {StaticPage} from './types';
 
 import {describe, expect, it} from 'vitest';
 
+import {readSearchParams} from '../client/entities/local-search/params';
+
 import {renderStaticPage} from './server';
 
 function parse(html: string) {
@@ -53,6 +55,66 @@ describe('Static page interface language', () => {
         expect(document.documentElement.dir).toBe('rtl');
         expect(html).toContain('<nav aria-label="Documentation"');
         expect(html).toContain('<nav aria-label="Article navigation"');
+    });
+});
+
+describe('Static article tags', () => {
+    const search = {link: '_search/ru/index.html', worker: 'worker.js', api: 'api.js'};
+
+    async function renderTags(tags: string[], options: Partial<StaticPage['document']>) {
+        const {document, data} = page('ru');
+        return parse(
+            await renderStaticPage({
+                document: {...document, baseHref: '../', ...options},
+                source: {
+                    path: 'ru/guide.html',
+                    html: data.article.html,
+                    metadata: {title: 'Guide', tags},
+                },
+            }),
+        );
+    }
+
+    it('links each public tag to a search without requiring a text query or a tag list', async () => {
+        const doc = await renderTags(['api', 'docs', '_private'], {search});
+        expect(
+            Array.from(doc.querySelectorAll('.dc-tags a'), (a) => a.getAttribute('href')),
+        ).toEqual(['_search/ru/index.html?tags=api', '_search/ru/index.html?tags=docs']);
+        expect(doc.querySelector('.dc-tags span')?.textContent).toBe('_private');
+    });
+
+    it('round-trips one tag through the search reader and keeps the configured query and fragment', async () => {
+        const tag = 'C++, A&B #1/тест?%';
+        const doc = await renderTags([tag], {
+            search: {
+                ...search,
+                link: search.link + '?scope=a&scope=b&query=foo+bar&tags=old&page=4#results',
+            },
+        });
+        const anchor = doc.querySelector('.dc-tags a');
+        expect(anchor?.textContent).toBe(tag);
+        const url = new URL(anchor?.getAttribute('href') ?? '', 'https://docs.test/project/');
+        expect(url.pathname).toBe('/project/_search/ru/index.html');
+        expect(url.searchParams.getAll('scope')).toEqual(['a', 'b']);
+        expect(url.searchParams.getAll('tags')).toEqual([tag]);
+        expect(readSearchParams(url.search)).toEqual({
+            query: 'foo bar',
+            page: 1,
+            tags: [tag.toLowerCase()],
+        });
+        expect(url.hash).toBe('#results');
+    });
+
+    it.each([
+        {},
+        {pdfPage: true, search},
+        {search: {...search, link: ''}},
+        {search: {...search, link: 'data:text/html,test'}},
+        {search: {...search, link: ' java\nscript:alert(1)'}},
+    ])('keeps tags as text without an active search destination (%j)', async (options) => {
+        const doc = await renderTags(['api'], options);
+        expect(doc.querySelector('.dc-tags a')).toBeNull();
+        expect(doc.querySelector('.dc-tags span')?.textContent).toBe('api');
     });
 });
 

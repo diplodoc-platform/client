@@ -1,6 +1,6 @@
 import {ArticleMetadata} from '@/client/entities/article/ui/article-metadata';
-import type {PageResult, PageService} from '@/client/entities/page';
-import type {QueryClient} from '@/client/shared/libs/query';
+import type {PageService} from '@/client/entities/page';
+import {type QueryClient, useQuery} from '@/client/shared/libs/query';
 import {
     isRouteErrorResponse,
     usePageRouterError,
@@ -30,10 +30,23 @@ export function PageHeadMetadata({
     if (matchError) return <title>{errorTitle}</title>;
     if (!route) return null;
 
-    // The loader has already filled this cache. Preserve its keys and avoid
-    // another data request or a second copy of the page in router state.
-    const {queryKey} = service.queryOptions(route.request);
-    const result = queryClient.getQueryData<PageResult<unknown>>(queryKey);
+    return <LoadedMetadata service={service} request={route.request} queryClient={queryClient} />;
+}
+
+function LoadedMetadata({
+    service,
+    request,
+    queryClient,
+}: {
+    service: PageService;
+    request: unknown;
+    queryClient: QueryClient;
+}) {
+    // Observe the active result without starting another request.
+    const {data: result} = useQuery(
+        {...service.queryOptions(request), enabled: false},
+        queryClient,
+    );
     const metadata = result?.kind === 'page' ? service.selectMetadata(result.data) : undefined;
 
     return metadata ? <ArticleMetadata metadata={metadata} /> : null;

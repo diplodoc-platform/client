@@ -151,9 +151,16 @@ export class LocalSearchProvider implements ISearchProvider {
     private start() {
         if (!this.ready) {
             const init = readConfig(this.options);
-            this.worker = new Worker(localResource(this.options.worker));
-            this.worker.onerror = () => this.dispose();
-            this.ready = this.request<void>(init);
+            const worker = new Worker(localResource(this.options.worker));
+            this.worker = worker;
+            const reset = () => {
+                if (this.worker === worker) this.dispose();
+            };
+            worker.onerror = reset;
+            this.ready = this.request<void>(init).catch((error: unknown) => {
+                reset();
+                throw error;
+            });
         }
 
         return this.ready;

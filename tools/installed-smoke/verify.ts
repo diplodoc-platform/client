@@ -66,6 +66,42 @@ assert.ok(publication.includes('src="/static/' + bundle.entry + '"'));
 assert.ok(publication.includes('href="project.css"'));
 assert.equal(publication.match(/<meta name="description"/gu)?.length, 1);
 
+const portableHtml = await renderer.createStaticRenderer(bundle, './static/').render({
+    source: {
+        path: 'portable.html',
+        title: 'Portable',
+        html: '<p>Local content</p>',
+        metadata: {title: 'Portable'},
+    },
+    document: {lang: 'en', direction: 'ltr', baseHref: './'},
+});
+
+const printHtml = await publisher.render({
+    source: {
+        path: 'print.html',
+        title: 'Print',
+        html: '',
+        metadata: {title: 'Print'},
+        structuredPage: {
+            kind: 'constructor',
+            fullScreen: false,
+            data: {blocks: [{type: 'header-block', title: 'Printed content'}]},
+        },
+    },
+    document: {lang: 'en', direction: 'ltr', baseHref: '/', pdfPage: true},
+});
+
+const leadingHtml = await publisher.render({
+    source: {
+        path: 'leading.html',
+        title: 'Leading',
+        html: '',
+        metadata: {title: 'Leading'},
+        structuredPage: {kind: 'leading', data: {title: 'Printed leading', links: []}},
+    },
+    document: {lang: 'en', direction: 'ltr', baseHref: '/', pdfPage: true},
+});
+
 const manifests = renderer.createStaticManifests(bundle, '/static/');
 const staticHtml = await renderer.renderStaticPage({
     document: {lang: 'en', direction: 'ltr', baseHref: '/', manifest: manifests.article},
@@ -73,7 +109,7 @@ const staticHtml = await renderer.renderStaticPage({
         article: {
             id: 'intro',
             title: 'Intro',
-            html: '<h1>Static archive</h1>',
+            html: '<h1>Static archive</h1><h2 id="diplodoc-app-state">Example</h2>',
             headings: [],
             metadata: {title: 'Static archive'},
         },
@@ -151,12 +187,17 @@ assert.match(html, /<title>Installed package metadata<\/title>/u);
 assert.match(html, /<h1 id="archive">Installed archive<\/h1>/u);
 assert.match(html, /id="diplodoc-app-state"/u);
 assert.doesNotMatch(html, /data-article-ready="true"/u);
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- Write only to the fixture's build directory.
-await writeFile(join(directory, site, 'index.html'), html);
-
 await cp(staticRoot, join(directory, site, 'static'), {recursive: true});
-// eslint-disable-next-line security/detect-non-literal-fs-filename -- Write only to the fixture's build directory.
-await writeFile(join(directory, site, 'static.html'), staticHtml);
+for (const [file, content] of [
+    ['index.html', html],
+    ['static.html', staticHtml],
+    ['print.html', printHtml],
+    ['leading.html', leadingHtml],
+    ['portable.html', portableHtml],
+] as const) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- Only the fixture pages above.
+    await writeFile(join(directory, site, file), content);
+}
 
 const requireBuild = await build({
     ...buildOptions,
@@ -245,6 +286,35 @@ try {
         assert.ok(staticResponse?.ok());
         await page.locator('[data-article-content][data-article-ready="true"]').waitFor();
         assert.equal(await page.locator('article h1').textContent(), 'Static archive');
+        assert.equal(await page.locator('article h2').textContent(), 'Example');
+
+        const print = await browser.newPage({javaScriptEnabled: false});
+        await print.emulateMedia({media: 'print'});
+        await print.goto(new URL('/print.html', origin).href);
+        await print
+            .locator('[data-article-content]')
+            .getByText('Printed content')
+            .first()
+            .waitFor();
+        await print.goto(new URL('/leading.html', origin).href);
+        await print
+            .locator('.dc-doc-layout__center')
+            .getByText('Printed leading')
+            .first()
+            .waitFor();
+        await print.close();
+
+        const portable = await browser.newPage();
+        portable.on('pageerror', (error) => errors.push(error.message));
+        for (const url of [
+            pathToFileURL(join(directory, site, 'portable.html')),
+            new URL('/portable.html', origin),
+        ]) {
+            await portable.goto(url.href);
+            await portable.locator('[data-article-ready="true"]').waitFor();
+            assert.equal(await portable.locator('article p').textContent(), 'Local content');
+        }
+        await portable.close();
         assert.deepEqual(errors, []);
     } finally {
         await browser.close();

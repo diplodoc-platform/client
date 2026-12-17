@@ -13,9 +13,14 @@ export function staticArticleCache(page: ArticlePageData) {
                     return result;
                 }
 
-                // Both the title markup and the body are already inside the article element.
+                // The prepared body already includes the title and modification date.
                 // Keep the live page intact until the server has finished rendering it.
-                const {html: _html, headingHtml: _headingHtml, ...article} = page.article;
+                const {
+                    html: _html,
+                    headingHtml: _headingHtml,
+                    updatedAt: _updatedAt,
+                    ...article
+                } = page.article;
                 return {...result, staticContent: true, data: {...page, article}};
             },
         },

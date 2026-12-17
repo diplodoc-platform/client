@@ -29,6 +29,7 @@ interface FixturePage {
 
 const routing = createPageRouting<RequestIdentity, FixturePage>({
     id: 'content',
+    selectMetadata: ({title}) => ({title}),
     path: '/docs/*',
     resolveRequest: ({url}) => ({
         resource: url.pathname.slice('/docs/'.length),
@@ -170,6 +171,48 @@ afterEach(async () => {
 });
 
 describe('page routing', () => {
+    it.each([
+        'https://docs.test:8443//guide/start?edition=preview%2B1',
+        'file:///docs/guide/start.html?edition=preview%2B1',
+    ])('reuses the wildcard loader result in the SSR head and body for %s', async (expectedUrl) => {
+        const wildcard = createPageRouting<string, FixturePage>({
+            id: 'wildcard',
+            path: '*',
+            resolveRequest: ({url}) => url.href,
+            selectMetadata: ({title}) => ({title}),
+        });
+        const load = vi.fn(
+            async (request: string): Promise<PageResult<FixturePage>> => ({
+                kind: 'page',
+                data: {title: request},
+            }),
+        );
+        function Page() {
+            return <h1>{usePage(wildcard).title}</h1>;
+        }
+
+        const response = await renderToStreamApplication(
+            (context) => bootstrapApplication(Page, {}, context),
+            {
+                runtime: createServerRuntime({
+                    request: new Request(expectedUrl + '#details'),
+                    manifest,
+                }),
+                createErrorResponse(error) {
+                    throw error;
+                },
+                providers: [wildcard.provideDataSource({load})],
+            },
+        );
+        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+
+        expect(response.status).toBe(200);
+        expect(load).toHaveBeenCalledTimes(1);
+        expect(load.mock.calls[0][0]).toBe(expectedUrl);
+        expect(html.title).toBe(expectedUrl);
+        expect(html.body.querySelector('h1')?.textContent).toBe(expectedUrl);
+    });
+
     it('preserves the host dehydrate predicate for private queries', async () => {
         const queryClient = createQueryClient();
         queryClient.setDefaultOptions({
@@ -373,6 +416,67 @@ describe('page routing', () => {
             expect(window.location.pathname).toBe('/docs/target');
         }
         expect(load).toHaveBeenCalledTimes(sourceCalls);
+    });
+
+    it.each(['error', 'redirect'] as const)(
+        'handles a refreshed %s through the route loader',
+        async (kind) => {
+            window.history.replaceState(null, '', '/docs/start#current');
+            const queryClient = createQueryClient();
+            let starts = 0;
+            const load = vi.fn(
+                async (request: RequestIdentity): Promise<PageResult<FixturePage>> => {
+                    if (request.resource === 'start' && ++starts > 1) {
+                        return kind === 'error'
+                            ? {
+                                  kind,
+                                  status: 403,
+                                  message: 'Forbidden',
+                                  details: {text: 'Restricted resource'},
+                              }
+                            : {kind, location: '/docs/fast', preserveFragment: true};
+                    }
+
+                    return {kind: 'page', data: {title: request.resource}};
+                },
+            );
+
+            await renderBrowser({load}, undefined, queryClient);
+            await waitFor(() => expect(document.querySelector('h1')).toHaveTextContent('start'));
+            await act(async () => {
+                await queryClient.invalidateQueries({queryKey: ['diplodoc.page']});
+            });
+
+            if (kind === 'error') {
+                await waitFor(() =>
+                    expect(document.querySelector('[data-status="403"]')).toHaveTextContent(
+                        'Restricted resource',
+                    ),
+                );
+            } else {
+                await waitFor(() => expect(document.querySelector('h1')).toHaveTextContent('fast'));
+                expect(window.location.hash).toBe('#current');
+            }
+            expect(starts).toBe(2);
+        },
+    );
+
+    it('refreshes title and content for the same URL with a single request', async () => {
+        window.history.replaceState(null, '', '/docs/start');
+        const queryClient = createQueryClient();
+        let count = 0;
+        const load = async (): Promise<PageResult<FixturePage>> => ({
+            kind: 'page',
+            data: {title: 'Revision ' + ++count},
+        });
+        await renderBrowser({load}, undefined, queryClient);
+        await waitFor(() => expect(document.title).toBe('Revision 1'));
+        await act(async () => {
+            await queryClient.invalidateQueries({queryKey: ['diplodoc.page']});
+        });
+        await waitFor(() => expect(document.title).toBe('Revision 2'));
+        expect(document.querySelector('h1')).toHaveTextContent('Revision 2');
+        expect(count).toBe(2);
     });
 
     it('preserves the committed fragment during idle revalidation without pending location', async () => {

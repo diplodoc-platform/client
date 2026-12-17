@@ -2,7 +2,7 @@ import {basename} from 'node:path';
 
 import {defineConfig} from 'tsdown';
 
-export default defineConfig({
+const client = defineConfig({
     entry: {
         index: 'src/client/index.ts',
         'article-metadata': 'src/client/entities/article/model/open-graph.ts',
@@ -12,7 +12,6 @@ export default defineConfig({
         'structured-page': 'src/client/pages/article/ui/structured-page-content.tsx',
         gallery: 'src/client/entities/article/lib/gallery-runtime.ts',
         server: 'src/server/index.ts',
-        static: 'src/static/server.ts',
     },
     root: 'src',
     outDir: 'build',
@@ -59,3 +58,23 @@ export default defineConfig({
     },
     publint: true,
 });
+
+// The static runtime ships separately as renderer.cjs. Bundle its declarations from the
+// same entry so publishers need only the types used in its public signatures.
+const staticTypeDependencies = ['@diplodoc/components', '@gravity-ui/uikit'];
+const staticTypes = defineConfig({
+    entry: {static: 'src/static/server.ts'},
+    outDir: 'build',
+    outExtensions: () => ({dts: '.cts'}),
+    dts: {tsconfig: 'tsconfig.lib.json', emitDtsOnly: true},
+    inputOptions: {resolve: {symlinks: false}},
+    // Drop side-effect imports from UI barrels, including their styles.
+    treeshake: {moduleSideEffects: false},
+    deps: {
+        dts: {alwaysBundle: staticTypeDependencies, neverBundle: true},
+        onlyBundle: staticTypeDependencies,
+        onlyImport: ['react'],
+    },
+});
+
+export default defineConfig([client, staticTypes]);

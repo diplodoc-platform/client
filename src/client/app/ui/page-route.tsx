@@ -1,4 +1,4 @@
-import type {ComponentType} from 'react';
+import {type ComponentType, useEffect} from 'react';
 
 import {type PageErrorDetails, PageProvider, type PageService} from '@/client/entities/page';
 import type {QueryClient} from '@/client/shared/libs/query';
@@ -6,6 +6,7 @@ import {
     type LoaderFunctionArgs,
     isRouteErrorResponse,
     redirect,
+    useRevalidator,
     useRouteError,
 } from '@/client/shared/libs/router';
 
@@ -76,6 +77,18 @@ export function createPageLoader(
     };
 }
 
+// A background refetch can replace the active page with an error or redirect.
+// Let the route loader handle the cached result with the same rules as navigation.
+function RevalidatePage() {
+    const {revalidate} = useRevalidator();
+
+    useEffect(() => {
+        revalidate();
+    }, [revalidate]);
+
+    return null;
+}
+
 export function PageRoute({
     App,
     service,
@@ -91,7 +104,7 @@ export function PageRoute({
     }
 
     return (
-        <PageProvider request={route.request} service={service}>
+        <PageProvider request={route.request} service={service} fallback={<RevalidatePage />}>
             <App />
         </PageProvider>
     );

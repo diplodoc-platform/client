@@ -92,6 +92,7 @@ describe('Static article content', () => {
                 ...input.data,
                 article: {
                     ...input.data.article,
+                    updatedAt: '2024-01-02',
                     html: '<a href="article.html#end" data-cli-fragment>Read</a><p id="end">End</p>',
                 },
             },
@@ -125,6 +126,7 @@ describe('Static article content', () => {
             expect(content?.querySelector('a')).toBe(link);
             expect(link).toHaveAttribute('href', '/guide/article.html?mode=reader#end');
             expect(content?.querySelectorAll('h1')).toHaveLength(1);
+            expect(content?.querySelectorAll('time')).toHaveLength(1);
             expect(load).not.toHaveBeenCalled();
             expect(onRecoverableError).not.toHaveBeenCalled();
         } finally {
