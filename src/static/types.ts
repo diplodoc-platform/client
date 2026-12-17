@@ -29,6 +29,11 @@ export interface StaticDocumentOptions extends Readonly<
 
 export interface StaticPage {
     readonly nonce?: string;
+    /**
+     * @deprecated Ordinary articles always hydrate from the rendered document.
+     * Both flag values are accepted for older publishers. Keep the article element
+     * and its ID intact until hydration. Structured pages still transfer their model.
+     */
     readonly staticContent?: boolean;
     readonly data?: ArticlePageData;
     readonly document: StaticDocumentOptions & {readonly manifest: Manifest};

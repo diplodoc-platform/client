@@ -11,9 +11,14 @@ import {bootstrap, staticRouting} from './application';
 import {renderStaticPage} from './server';
 import {browserArticleCache} from './static-content';
 
-function article(staticContent: boolean): StaticPage {
+// Keep the real lazy boundary without loading the optional Constructor stylesheet in Node.
+vi.mock('../client/pages/article/ui/constructor-content', () => ({
+    default: () => 'Constructor content',
+}));
+
+function article(staticContent?: boolean): StaticPage {
     return {
-        staticContent,
+        ...(staticContent !== undefined && {staticContent}),
         document: {
             baseHref: './',
             lang: 'en',
@@ -51,27 +56,34 @@ describe('Static article content', () => {
         vi.unstubAllGlobals();
     });
 
-    it('transfers no second copy and restores both heading and body from the same DOM node', async () => {
-        const input = article(true);
-        const html = await renderStaticPage(input);
-        const {page, result, restore} = readPage(html);
-        vi.stubGlobal('document', page);
+    it.each([undefined, false, true])(
+        'restores a single article from the DOM with staticContent=%s',
+        async (staticContent) => {
+            const input = article(staticContent);
+            const html = await renderStaticPage(input);
+            const {page, result, restore} = readPage(html);
+            vi.stubGlobal('document', page);
 
-        expect(html.match(/Article body/g)).toHaveLength(1);
-        expect(result.data.article).not.toHaveProperty('html');
-        expect(result.data.article).not.toHaveProperty('headingHtml');
-        expect(input.data?.article.html).toBe('<p>Article body</p>');
+            expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+            expect(html.endsWith('</body></html>')).toBe(true);
+            expect(page.querySelector('article h1 strong')?.textContent).toBe('title');
+            expect(page.querySelector('article p')?.textContent).toBe('Article body');
+            expect(html.match(/Article body/g)).toHaveLength(1);
+            expect(result.data.article).not.toHaveProperty('html');
+            expect(result.data.article).not.toHaveProperty('headingHtml');
+            expect(input.data?.article.html).toBe('<p>Article body</p>');
 
-        const restored = restore(result);
-        expect(restored.data.article.html).toBe(
-            '<h1 class="dc-doc-page__title">Prepared <strong>title</strong></h1>\n<p>Article body</p>',
-        );
-        expect(restored.data.article).not.toHaveProperty('headingHtml');
-        expect(restored.data.article.metadata).toEqual(input.data?.article.metadata);
-    });
+            const restored = restore(result);
+            expect(restored.data.article.html).toBe(
+                '<h1 class="dc-doc-page__title">Prepared <strong>title</strong></h1>\n<p>Article body</p>',
+            );
+            expect(restored.data.article).not.toHaveProperty('headingHtml');
+            expect(restored.data.article.metadata).toEqual(input.data?.article.metadata);
+        },
+    );
 
     it('hydrates the server nodes without fetching the article or dropping query parameters', async () => {
-        const input = article(true);
+        const input = article(false);
         if (!input.data) throw new Error('Missing fixture article');
         const href = window.location.href;
         const html = await renderStaticPage({
@@ -123,6 +135,33 @@ describe('Static article content', () => {
         }
     });
 
+    it('keeps script text inside the article and safely transfers metadata and the nonce', async () => {
+        const input = article();
+        if (!input.data) throw new Error('Missing fixture article');
+        const nonce = 'a&"b';
+        const title = 'Привет 🌍 </script><script>unexpected()</script>';
+        const html = await renderStaticPage({
+            ...input,
+            nonce,
+            data: {
+                ...input.data,
+                article: {
+                    ...input.data.article,
+                    html: '<script type="application/json">"</body></html>"</script><p>Текст 🌍</p>',
+                    metadata: {title},
+                },
+            },
+        });
+        const {page, result} = readPage(html);
+        const state = page.querySelector('body > script#diplodoc-app-state');
+
+        expect(state?.getAttribute('nonce')).toBe(nonce);
+        expect(page.querySelectorAll('script')).toHaveLength(2);
+        expect(page.querySelector('article script')?.textContent).toBe('"</body></html>"');
+        expect(page.querySelector('article p')?.textContent).toBe('Текст 🌍');
+        expect(result.data.article.metadata.title).toBe(title);
+    });
+
     it('does not hydrate a mismatched document', async () => {
         const {result, restore} = readPage(await renderStaticPage(article(true)));
         const other = new DOMParser().parseFromString(
@@ -133,10 +172,16 @@ describe('Static article content', () => {
         expect(() => restore(result)).toThrow('does not match');
     });
 
-    it('retains the original data for ordinary pages and unrelated queries', async () => {
-        const input = article(false);
-        const {result, restore} = readPage(await renderStaticPage(input));
-        expect(result.data).toEqual(input.data);
+    it('retains structured data and does not deserialize unrelated queries as articles', async () => {
+        const input = article();
+        if (!input.data) throw new Error('Missing fixture article');
+        const data: StaticPage['data'] = {
+            ...input.data,
+            structuredPage: {kind: 'constructor', data: {blocks: []}, fullScreen: false},
+        };
+        const {result, restore} = readPage(await renderStaticPage({...input, data}));
+        expect(result.data).toEqual(data);
+        expect(result).not.toHaveProperty('staticContent');
         expect(restore(result)).toBe(result);
         expect(restore(null)).toBeNull();
     });
