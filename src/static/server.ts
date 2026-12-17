@@ -1,6 +1,10 @@
 import type {StaticPage, StaticPublication, StaticRenderInput} from './types';
 
+import {renderToString} from 'react-dom/server';
+
+import {APPLICATION_STATE_ID} from '../client/app/model/application-state';
 import {createServerRuntime, renderToStreamApplication} from '../server';
+import {CLOSING_TAGS, serializeStateScript} from '../server/vendors/ssr/serialize-state-stream';
 
 import {bootstrap, staticDocumentKey, staticRouting} from './application';
 import {prepareStaticPage, supportsNavigation} from './layout';
@@ -92,31 +96,51 @@ export async function renderStaticPage(input: StaticPage | StaticPublication): P
     const page = 'source' in input ? prepareStaticPage(input) : input;
     const {manifest, ...document} = page.document;
     const {data} = page;
+    const article = data && !data.structuredPage ? data : undefined;
     const runtime = createServerRuntime({
         transferRouterState: true,
-        queryClient:
-            page.staticContent && data && !data.structuredPage
-                ? staticArticleCache(data)
-                : undefined,
+        queryClient: article && staticArticleCache(article),
         manifest,
         request: new Request('https://static.invalid/article.html'),
     });
     runtime.transferredState.set(staticDocumentKey, document);
 
-    const response = await renderToStreamApplication(bootstrap, {
+    const context = {
         runtime,
         nonce: page.nonce,
         providers: data
             ? [staticRouting.provideDataSource({load: async () => ({kind: 'page', data})})]
             : [],
-        createErrorResponse(error) {
-            throw error;
-        },
-    });
+    };
 
-    if (response.status !== 200) {
-        throw new Error(`Static page rendering failed: HTTP ${response.status}`);
+    // Ordinary articles have all their data after bootstrap. Structured pages may
+    // still suspend while loading a renderer and need the streaming pipeline.
+    const result = article
+        ? await bootstrap(context)
+        : await renderToStreamApplication(bootstrap, {
+              ...context,
+              createErrorResponse(error) {
+                  throw error;
+              },
+          });
+
+    const status = result instanceof Response ? result.status : result.statusCode;
+    if (status !== 200) {
+        throw new Error(`Static page rendering failed: HTTP ${status}`);
     }
 
-    return response.text();
+    if (result instanceof Response) {
+        return result.text();
+    }
+
+    const html = renderToString(result.element);
+    if (!html.endsWith(CLOSING_TAGS)) {
+        throw new Error('Expected a complete static document');
+    }
+
+    const state = serializeStateScript(
+        {id: APPLICATION_STATE_ID, content: runtime.serializeState()},
+        page.nonce,
+    );
+    return '<!DOCTYPE html>' + html.slice(0, -CLOSING_TAGS.length) + state + CLOSING_TAGS;
 }

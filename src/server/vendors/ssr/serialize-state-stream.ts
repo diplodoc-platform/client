@@ -12,6 +12,11 @@ export interface SerializeStateStreamOptions {
     nonce?: string;
 }
 
+export function serializeStateScript(state: StateEntry, nonce?: string) {
+    const nonceAttribute = nonce ? ` nonce="${escapeAttribute(nonce)}"` : '';
+    return `<script type="application/json" id="${escapeAttribute(state.id)}"${nonceAttribute}>${state.content}</script>`;
+}
+
 export class SerializeStateStream extends TransformStream<Uint8Array, Uint8Array> {
     constructor(options: SerializeStateStreamOptions = {}) {
         const {getState, nonce} = options;
@@ -54,10 +59,7 @@ export class SerializeStateStream extends TransformStream<Uint8Array, Uint8Array
                 }
 
                 const state = await getState();
-                const nonceAttribute = nonce ? ` nonce="${escapeAttribute(nonce)}"` : '';
-                const script = `<script type="application/json" id="${escapeAttribute(state.id)}"${nonceAttribute}>${state.content}</script>`;
-
-                controller.enqueue(encoder.encode(script));
+                controller.enqueue(encoder.encode(serializeStateScript(state, nonce)));
                 controller.enqueue(closingBytes);
             },
         });
