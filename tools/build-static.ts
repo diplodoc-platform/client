@@ -5,9 +5,38 @@ import {type InlineConfig, build} from 'vite';
 
 import {createStaticManifest, diagramStyle} from './static-manifest.ts';
 
+// Viewer keeps the SDK layout at 1024px. Static publications have used a
+// sidebar from 769px since v5, including before hydration and without JS.
+const articleStyles = new Set([
+    resolve('src/client/styles.css'),
+    resolve('src/client/widgets/document-page/ui/document-page.module.css'),
+    resolve('src/client/entities/article/ui/article.module.css'),
+]);
+
+const staticQueries = new Map([
+    ['screen and (min-width: 1024px)', 'screen and (min-width: 769px)'],
+    ['screen and (width < 1024px)', 'screen and (width < 769px)'],
+]);
+
 const common = {
     configFile: false,
     publicDir: false,
+    css: {
+        postcss: {
+            plugins: [
+                {
+                    postcssPlugin: 'static-article-layout',
+                    AtRule: {
+                        media(rule) {
+                            if (!articleStyles.has(rule.source?.input.file ?? '')) return;
+                            const params = staticQueries.get(rule.params);
+                            if (params) rule.assign({params});
+                        },
+                    },
+                },
+            ],
+        },
+    },
     resolve: {
         alias: [
             {find: '@', replacement: resolve('src')},

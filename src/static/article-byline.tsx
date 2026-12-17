@@ -1,20 +1,52 @@
-import {Fragment} from 'react';
+import Pencil from '@gravity-ui/icons/Pencil';
 import {Link} from '@gravity-ui/uikit';
 
+import {getLocale} from '../client/shared/locale';
 import type {StaticArticleOptions, StaticPerson} from './types';
 
-function Person({person: {name, avatar, url}}: {person: StaticPerson}) {
+function Person({person: {name, avatar, url}, author}: {person: StaticPerson; author?: boolean}) {
+    const label = author ? name : name.replace(/\s+(\S)\S*/gu, ' $1.');
     const content = (
         <>
-            {avatar && <img src={avatar} alt="" width={20} height={20} loading="lazy" />}
-            {name}
+            {avatar ? (
+                <img src={avatar} alt="" width={24} height={24} loading="lazy" />
+            ) : (
+                <span aria-hidden>{Array.from(name)[0]}</span>
+            )}
+            {label}
         </>
     );
-    return url ? <Link href={url}>{content}</Link> : content;
+
+    return url ? (
+        <Link className="dc-static-person" href={url} title={name}>
+            {content}
+        </Link>
+    ) : (
+        <span className="dc-static-person" title={name}>
+            {content}
+        </span>
+    );
+}
+
+export function EditLink({href, lang}: {href: string; lang: string}) {
+    const {label, messages} = getLocale(lang);
+    const title = label('Edit', 'Редактировать', messages.controls['edit-text']);
+    return (
+        <a
+            className="dc-static-edit"
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={title}
+            aria-label={title}
+        >
+            <Pencil aria-hidden width={16} height={16} />
+        </a>
+    );
 }
 
 export function ArticleByline({
-    byline: {author, contributors, editHref},
+    byline: {author, contributors},
     updatedAt,
     lang,
 }: {
@@ -22,41 +54,34 @@ export function ArticleByline({
     updatedAt?: string;
     lang: string;
 }) {
-    const ru = lang === 'ru';
+    const {messages, localeCode} = getLocale(lang);
+    const title = (labels: {title: string; 'no-author-title': string}) =>
+        author ? labels.title : labels['no-author-title'];
     const date = updatedAt && new Date(updatedAt);
+
     return (
         <div className="dc-doc-page__updated">
             {author && (
                 <div>
-                    {ru ? 'Автор' : 'Author'} <Person person={author} />
+                    {messages.authors.title} <Person person={author} author />
                 </div>
             )}
             {contributors.length > 0 && (
                 <div>
-                    {ru ? 'Участники' : 'Contributors'}{' '}
+                    {title(messages.contributors)}{' '}
                     {contributors.map((person, index) => (
-                        <Fragment key={index}>
-                            {index > 0 && ', '}
-                            <Person person={person} />
-                        </Fragment>
+                        <Person key={index} person={person} />
                     ))}
                 </div>
             )}
             {date && (
                 <time dateTime={date.toISOString()}>
-                    {ru ? 'Статья обновлена' : 'Updated'}{' '}
-                    {date.toLocaleDateString(ru ? 'ru' : 'en', {
+                    {title(messages['updated-at-date'])}{' '}
+                    {date.toLocaleDateString(localeCode, {
                         timeZone: 'Europe/Moscow',
                         dateStyle: 'long',
                     })}
                 </time>
-            )}
-            {editHref && (
-                <div>
-                    <Link href={editHref} target="_blank" rel="noopener noreferrer">
-                        {ru ? 'Редактировать' : 'Edit'}
-                    </Link>
-                </div>
             )}
         </div>
     );

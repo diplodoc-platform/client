@@ -97,7 +97,13 @@ function mobileNavigation(
             ? (article.headings.find(({id}) => id === activeHeadingId) ?? article.headings[0])?.text
             : undefined;
 
-    return {label, pageKey: navigationKey ?? article.id, section, outlineLabel};
+    return {
+        label,
+        pageKey: navigationKey ?? article.id,
+        title: article.title,
+        section,
+        outlineLabel,
+    };
 }
 
 function useHeadingAction(

@@ -3,7 +3,7 @@ import {createElement} from 'react';
 import {StaticLanguageControl} from './language-control';
 import {type ArticlePageData, usePage} from '../client/ui';
 import type {StaticArticleOptions, StaticDocumentOptions} from './types';
-import {ArticleByline} from './article-byline';
+import {ArticleByline, EditLink} from './article-byline';
 
 import {type ApplicationBootstrap, createPageRouting, createTransferredStateKey} from '../client';
 import {searchLink} from '../client/entities/local-search/params';
@@ -79,6 +79,7 @@ export const bootstrap: ApplicationBootstrap = (context) => {
     }
     const {
         tocTitle,
+        editHref,
         search,
         searchPage,
         langs,
@@ -108,6 +109,12 @@ export const bootstrap: ApplicationBootstrap = (context) => {
         {
             routing: staticRouting,
             initialWide: true,
+            readerToolbar: pdfPage
+                ? undefined
+                : {
+                      actions:
+                          editHref && createElement(EditLink, {href: editHref, lang: options.lang}),
+                  },
             // The static publisher uses the output path as the article ID, including
             // extensionless links and directory indexes. Other hosts use opaque IDs.
             getArticleHref: (path) =>

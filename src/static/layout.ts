@@ -10,18 +10,14 @@ function publicPerson(person: StaticArticleSource['author']): StaticPerson | und
     return {name, url: publicHref(person?.url), avatar: publicHref(person?.avatar)};
 }
 
-function articleByline(source: StaticArticleSource, interactive: boolean, beforeArticle: boolean) {
+function articleByline(source: StaticArticleSource, beforeArticle: boolean) {
     if (source.structuredPage) return undefined;
     const author = publicPerson(source.author);
     const contributors = Array.isArray(source.contributors)
         ? source.contributors.map(publicPerson).filter((person) => person !== undefined)
         : [];
-    const editHref =
-        interactive && source.stage !== 'preview' && source.stage !== 'tech-preview'
-            ? publicHref(source.editHref)
-            : undefined;
-    if (!author && !contributors.length && !editHref) return undefined;
-    return {author, contributors, editHref, beforeArticle};
+    if (!author && !contributors.length) return undefined;
+    return {author, contributors, beforeArticle};
 }
 
 /** Hosts can skip preparing navigation and search resources when the page cannot use them. */
@@ -47,7 +43,14 @@ export function prepareStaticPage(page: StaticPublication): StaticPage {
         data,
         document: {
             ...document,
-            byline: articleByline(source, interactive, !data.article.headingHtml),
+            byline: articleByline(source, !data.article.headingHtml),
+            editHref:
+                interactive &&
+                !source.structuredPage &&
+                source.stage !== 'preview' &&
+                source.stage !== 'tech-preview'
+                    ? publicHref(source.editHref)
+                    : undefined,
             tocTitle: showToc && source.tocTitle ? plainText(source.tocTitle).trim() : undefined,
             extraMeta,
             langs: interactive

@@ -70,6 +70,8 @@ export interface StandardPageProps<Request> extends StandardArticleRouteProps<Re
     projectActions?: ReactNode;
     /** Initial reading width when the host does not supply a settings provider. */
     initialWide?: boolean;
+    /** Use the standard side toolbar for reading preferences and optional article actions. */
+    readerToolbar?: {readonly actions?: ReactNode};
     /** Place the host's document actions beside the article or inside the header. */
     readerActionsPosition?: 'header' | 'aside';
     /** Place inline reading settings in a host menu instead of the header. */
@@ -86,21 +88,65 @@ interface ReadingModeProps {
     onChangeFullScreen: (value: boolean) => void;
 }
 
-function ReadingMode({fullScreen, onChangeFullScreen}: ReadingModeProps) {
+function ReadingMode({
+    fullScreen,
+    onChangeFullScreen,
+    settings,
+    actions,
+}: ReadingModeProps & {settings?: ReactNode; actions?: ReactNode}) {
     const components = useComponents();
-    if (!components) return null;
-
-    const {FullScreenControl, ControlsLayout, ControlSizes} = components;
+    const hasTools = Boolean(settings || actions);
+    if (!components && !hasTools) return null;
 
     return (
-        <div className="dc-reader-tools" data-reading-mode={fullScreen}>
+        <div
+            className="dc-reader-tools"
+            data-reading-mode={fullScreen}
+            data-article-tools={hasTools || undefined}
+        >
             <div className="dc-controls">
-                <ControlsLayout controlSize={ControlSizes.M} isVerticalView>
-                    <FullScreenControl value={fullScreen} onChange={onChangeFullScreen} />
-                </ControlsLayout>
+                {components && (
+                    <components.ControlsLayout
+                        controlSize={components.ControlSizes.M}
+                        isVerticalView
+                    >
+                        <components.FullScreenControl
+                            value={fullScreen}
+                            onChange={onChangeFullScreen}
+                        />
+                    </components.ControlsLayout>
+                )}
+                {settings}
+                {actions}
             </div>
         </div>
     );
+}
+
+function readingControls({
+    mode,
+    toolbar,
+    headerSettings,
+    settings,
+    showButton,
+    showHeader,
+}: {
+    mode: ReadingModeProps;
+    toolbar: StandardPageProps<unknown>['readerToolbar'];
+    headerSettings: boolean;
+    settings: ReactNode;
+    showButton: boolean;
+    showHeader: boolean;
+}) {
+    const showTools = showButton && Boolean(toolbar || showHeader);
+    const sideSettings = showTools && toolbar && !headerSettings;
+
+    return {
+        Settings: headerSettings || sideSettings ? HeaderSettingsContext : ArticleSettingsContext,
+        tools: showTools && (
+            <ReadingMode {...mode} settings={sideSettings && settings} actions={toolbar?.actions} />
+        ),
+    };
 }
 
 function readerActions(
@@ -191,6 +237,7 @@ export function StandardPage<Request>({
     headerControls,
     projectActions,
     readerActionsPosition,
+    readerToolbar,
     initialWide,
     renderReaderActions,
     languageControl,
@@ -230,6 +277,15 @@ export function StandardPage<Request>({
         />
     );
 
+    const {tools, Settings} = readingControls({
+        mode,
+        toolbar: readerToolbar,
+        headerSettings: Boolean(controls || inlineSettings || headerSettings),
+        settings: readingSettings,
+        showButton: Boolean(showLayout && showReaderButton),
+        showHeader: showHeader || staticPage,
+    });
+
     const content = (
         <StandardFeaturesProvider features={features} mobileMenu={Boolean(menu)}>
             <App className={navigation && 'App'}>
@@ -251,9 +307,7 @@ export function StandardPage<Request>({
                     searchControl
                 )}
                 {toolbar}
-                {(showHeader || staticPage) && showLayout && showReaderButton && (
-                    <ReadingMode {...mode} />
-                )}
+                {tools}
                 <DocumentMenuContext.Provider value={menu}>
                     <StandardArticleRoute {...route} />
                 </DocumentMenuContext.Provider>
@@ -265,6 +319,5 @@ export function StandardPage<Request>({
 
     if (headerSettings) return content;
 
-    const Settings = controls || inlineSettings ? HeaderSettingsContext : ArticleSettingsContext;
     return <Settings.Provider value={layout}>{content}</Settings.Provider>;
 }
