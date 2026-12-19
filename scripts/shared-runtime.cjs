@@ -26,4 +26,16 @@ function resolvePageConstructor(componentsEntry = require.resolve('@diplodoc/com
     throw new Error('Cannot locate the selected page-constructor manifest');
 }
 
-module.exports = {resolvePageConstructor};
+// Resolve both sides from Client even when a workspace package has its own renderer.
+function resolveReactRuntime(isServer, entry = __filename) {
+    const resolve = createRequire(entry).resolve;
+    return {
+        'react/jsx-runtime': resolve('react/jsx-runtime'),
+        react: resolve('react'),
+        'react-dom$': resolve('react-dom'),
+        'react-dom/client$': resolve('react-dom/client'),
+        'react-dom/server$': resolve(isServer ? 'react-dom/server' : 'react-dom/server.browser'),
+    };
+}
+
+module.exports = {resolvePageConstructor, resolveReactRuntime};
