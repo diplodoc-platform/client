@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {test} = require('node:test');
 
-const {resolvePageConstructor} = require('../scripts/shared-runtime.cjs');
+const {resolvePageConstructor, resolveReactRuntime} = require('../scripts/shared-runtime.cjs');
 
 function packageAt(directory, name, version) {
     fs.mkdirSync(directory, {recursive: true});
@@ -87,6 +87,48 @@ test('the shared constructor retains its ESM layout CSS imports', () => {
         assert.notEqual(resolvePageConstructor(entry), cjs);
         fs.unlinkSync(browser);
         assert.throws(() => resolvePageConstructor(entry), {code: 'ENOENT'});
+    } finally {
+        fs.rmSync(root, {recursive: true, force: true});
+    }
+});
+
+test('client pins the renderer and React together across nested package installations', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'client-renderer-'));
+    try {
+        for (const [directory, version] of [
+            ['', '19.0.0'],
+            ['client', '18.3.1'],
+        ]) {
+            const modules = path.join(root, directory, 'node_modules');
+            packageAt(path.join(modules, 'react'), 'react', version);
+            packageAt(path.join(modules, 'react-dom'), 'react-dom', version);
+            for (const file of [
+                'react/jsx-runtime.js',
+                'react-dom/client.js',
+                'react-dom/server.js',
+                'react-dom/server.browser.js',
+            ]) {
+                fs.writeFileSync(path.join(modules, file), '');
+            }
+        }
+        const aliases = resolveReactRuntime(true, path.join(root, 'client', 'index.js'));
+        assert.match(
+            resolveReactRuntime(false, path.join(root, 'client', 'index.js'))['react-dom/server$'],
+            /server[.]browser[.]js$/,
+        );
+        for (const name of [
+            'react',
+            'react/jsx-runtime',
+            'react-dom$',
+            'react-dom/client$',
+            'react-dom/server$',
+        ]) {
+            assert.ok(
+                aliases[name].startsWith(
+                    fs.realpathSync(path.join(root, 'client', 'node_modules')) + path.sep,
+                ),
+            );
+        }
     } finally {
         fs.rmSync(root, {recursive: true, force: true});
     }
