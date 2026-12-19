@@ -9,6 +9,7 @@ export interface ArticlePageData {
     readonly navigation: {
         readonly items: readonly TocItem[];
         readonly activeItemId?: string;
+        readonly header?: {readonly text: string; readonly href?: string};
         /** Complete, script-independent directory for a partial navigation tree. */
         readonly overviewHref?: string;
         readonly breadcrumbs?: readonly {readonly name: string; readonly url?: string}[];

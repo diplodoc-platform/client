@@ -26,6 +26,29 @@ const items: readonly TocItem[] = [
 ];
 
 describe('Toc', () => {
+    it('leaves labeled sections open, including in controlled mode and server HTML', () => {
+        const toc = [{id: 'intro', text: 'Intro', labeled: true, items: [items[0]]}];
+        const element = <Toc ariaLabel="Contents" items={toc} expandedItemIds={[]} />;
+
+        expect(renderToString(element)).not.toContain('hidden=""');
+        render(element);
+        expect(screen.getByText('Intro')).toBeVisible();
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+        expect(screen.getByRole('link', {name: 'Начало'})).toBeVisible();
+    });
+
+    it('keeps a standalone labeled link when there are no child items', () => {
+        render(
+            <Toc
+                ariaLabel="Contents"
+                items={[{id: 'one', text: 'Help', href: '/help', labeled: true}]}
+            />,
+        );
+        const link = screen.getByRole('link', {name: 'Help'});
+        expect(link).toHaveAttribute('href', '/help');
+        expect(link.closest('li')).toHaveClass('dc-toc__list-item_labeled');
+    });
+
     it('honors expanded groups on the server and lets readers collapse them', () => {
         const toc = [{id: 'guide', text: 'Guide', expanded: true, items}];
         const element = <Toc ariaLabel="Contents" items={toc} />;

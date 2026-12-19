@@ -1,6 +1,6 @@
 import {createContext} from 'react';
 
-/** A host header can accommodate the document tree when there is no section toolbar. */
+/** A host header can accommodate the document tree independently of the section toolbar. */
 export interface DocumentMenu {
     container: HTMLElement;
     close: () => void;

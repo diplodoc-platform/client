@@ -155,7 +155,7 @@ describe('DocumentPage', () => {
         }
     });
 
-    it('moves a single navigation tree to the site menu only when there is no section toolbar', () => {
+    it('keeps the document tree in the site menu and the section toolbar on the page', () => {
         const container = document.createElement('div');
         document.body.append(container);
         const close = vi.fn();
@@ -184,7 +184,9 @@ describe('DocumentPage', () => {
             expect(close).toHaveBeenCalledTimes(2);
 
             view.rerender(renderPage('Chapter'));
-            expect(container).toBeEmptyDOMElement();
+            expect(within(container).getByRole('link')).toHaveTextContent('Intro');
+            expect(screen.getAllByRole('link', {name: 'Intro'})).toHaveLength(1);
+            expect(screen.queryByLabelText('Sections')).not.toBeInTheDocument();
             const toggle = screen.getByText('Chapter').closest('summary');
             if (!toggle) throw new Error('Missing section disclosure');
             expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')).toBe(
@@ -195,6 +197,11 @@ describe('DocumentPage', () => {
             fireEvent.keyDown(toggle, {key: 'Escape'});
             expect(toggle.closest('details')).not.toHaveAttribute('open');
             expect(toggle).toHaveFocus();
+            expect(close).toHaveBeenCalledTimes(2);
+
+            fireEvent.click(toggle);
+            within(container).getByRole('link').focus();
+            expect(toggle.closest('details')).not.toHaveAttribute('open');
         } finally {
             view.unmount();
             container.remove();

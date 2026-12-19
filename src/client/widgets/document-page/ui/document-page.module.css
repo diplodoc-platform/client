@@ -305,6 +305,10 @@
         font-size: var(--g-text-body-2-font-size, 15px);
     }
 
+    .outline:only-of-type summary {
+        padding-inline: 16px;
+    }
+
     .outline summary > span {
         flex: 1;
         overflow: hidden;

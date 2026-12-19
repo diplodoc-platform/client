@@ -145,6 +145,15 @@ function useArticleToc(
         items,
         panel: hasNavigation && (
             <>
+                {navigation.header && (
+                    <div className="dc-toc-header">
+                        {isWebUrl(navigation.header.href) ? (
+                            <Link href={navigation.header.href}>{navigation.header.text}</Link>
+                        ) : (
+                            navigation.header.text
+                        )}
+                    </div>
+                )}
                 <StandardTocHeader />
                 <Toc
                     key={overviewHref}

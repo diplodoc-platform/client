@@ -118,23 +118,40 @@ function PageNavigation({
     navigation,
     mobileNavigation,
     outlineId,
-}: Readonly<Pick<DocumentPageProps, 'navigation' | 'mobileNavigation'> & {outlineId: string}>) {
+    menu,
+}: Readonly<
+    Pick<DocumentPageProps, 'navigation' | 'mobileNavigation'> & {
+        outlineId: string;
+        menu: React.ContextType<typeof DocumentMenuContext>;
+    }
+>) {
     const id = useId();
     if (!mobileNavigation) return navigation;
     const {label, pageKey, section, title, outlineLabel} = mobileNavigation;
+
+    const tree = menu ? (
+        createPortal(navigation, menu.container)
+    ) : (
+        <div id={id} className={styles.panel}>
+            {navigation}
+        </div>
+    );
+    if (menu && !section) return tree;
 
     // The panels remain in the desktop reading order. Grouping the native
     // disclosures also makes them mutually exclusive before hydration.
     return (
         <>
             <div key={pageKey} className={styles.toolbar}>
-                <details name={id} className={styles.disclosure} suppressHydrationWarning>
-                    <summary aria-controls={id} aria-label={label}>
-                        <Bars aria-hidden width={20} height={20} />
-                        <Xmark aria-hidden width={20} height={20} />
-                        {label}
-                    </summary>
-                </details>
+                {!menu && (
+                    <details name={id} className={styles.disclosure} suppressHydrationWarning>
+                        <summary aria-controls={id} aria-label={label}>
+                            <Bars aria-hidden width={20} height={20} />
+                            <Xmark aria-hidden width={20} height={20} />
+                            {label}
+                        </summary>
+                    </details>
+                )}
                 {section && (
                     <details name={id} className={styles.outline} suppressHydrationWarning>
                         <summary aria-label={outlineLabel} aria-controls={outlineId}>
@@ -147,9 +164,7 @@ function PageNavigation({
                 {!section && title && <span className={styles.pageTitle}>{title}</span>}
                 <SharePage />
             </div>
-            <div id={id} className={styles.panel}>
-                {navigation}
-            </div>
+            {tree}
         </>
     );
 }
@@ -159,15 +174,15 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
     const {lang} = useLang();
     const outlineId = useId();
     const menu = useContext(DocumentMenuContext);
-    const compactMenu = props.mobileNavigation && !props.mobileNavigation.section ? menu : null;
+    const compactMenu = props.mobileNavigation ? menu : null;
+    const showToolbar = props.mobileNavigation && (!compactMenu || props.mobileNavigation.section);
     const root = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const element = root.current;
         if (!element || !props.mobileNavigation) return undefined;
 
-        const target = compactMenu?.container ?? element;
-        function close(event: MouseEvent | KeyboardEvent) {
+        const close = (event: MouseEvent | KeyboardEvent) => {
             const escape = event instanceof KeyboardEvent && event.key === 'Escape';
             const link =
                 event instanceof MouseEvent &&
@@ -175,24 +190,39 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
                 event.target.closest('a');
             if (!escape && !link) return;
 
-            if (compactMenu) {
+            if (compactMenu && event.currentTarget === compactMenu.container) {
                 compactMenu.close();
                 return;
             }
 
-            const details = target.querySelector<HTMLDetailsElement>(
+            const details = element.querySelector<HTMLDetailsElement>(
                 `.${styles.toolbar} details[open]`,
             );
             if (!details) return;
             details.open = false;
             if (escape) details.querySelector('summary')?.focus();
-        }
+        };
 
-        target.addEventListener('keydown', close);
-        target.addEventListener('click', close);
+        // The site menu lives outside the article. Its toggle or search can take
+        // focus while the native outline is still open.
+        const dismissOutline = (event: FocusEvent) => {
+            if (event.target instanceof Node && !element.contains(event.target)) {
+                element.querySelector(`.${styles.outline}[open]`)?.removeAttribute('open');
+            }
+        };
+
+        if (compactMenu) document.addEventListener('focusin', dismissOutline);
+        const targets = compactMenu ? [element, compactMenu.container] : [element];
+        for (const target of targets) {
+            target.addEventListener('keydown', close);
+            target.addEventListener('click', close);
+        }
         return () => {
-            target.removeEventListener('keydown', close);
-            target.removeEventListener('click', close);
+            if (compactMenu) document.removeEventListener('focusin', dismissOutline);
+            for (const target of targets) {
+                target.removeEventListener('keydown', close);
+                target.removeEventListener('click', close);
+            }
         };
     }, [props.mobileNavigation, compactMenu]);
 
@@ -204,7 +234,7 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
         styles.page,
         'dc-doc-layout dc-doc-page',
         hasNavigation && styles.withNavigation,
-        props.mobileNavigation && !compactMenu && styles.collapsible,
+        showToolbar && styles.collapsible,
         hasAside && styles.withAside,
         props.wide && styles.wide,
         className,
@@ -228,18 +258,16 @@ export const DocumentPage: FC<DocumentPageProps> = (props) => {
                     {lang === 'ru' ? 'Перейти к содержимому' : 'Skip to content'}
                 </a>
             )}
-            {hasNavigation &&
-                (compactMenu ? (
-                    createPortal(navigation, compactMenu.container)
-                ) : (
-                    <div className={styles.navigation}>
-                        <PageNavigation
-                            navigation={navigation}
-                            mobileNavigation={props.mobileNavigation}
-                            outlineId={outlineId}
-                        />
-                    </div>
-                ))}
+            {hasNavigation && (
+                <div className={styles.navigation}>
+                    <PageNavigation
+                        navigation={navigation}
+                        mobileNavigation={props.mobileNavigation}
+                        outlineId={outlineId}
+                        menu={compactMenu}
+                    />
+                </div>
+            )}
             <Content className={`${styles.content} dc-doc-page__main`} id={contentId} tabIndex={-1}>
                 {beforeArticle}
                 {children}

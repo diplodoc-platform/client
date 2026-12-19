@@ -23,6 +23,15 @@
     padding-inline-start: 20px;
 }
 
+:global(.dc-toc__list-item_labeled) > .list {
+    padding-inline-start: 0;
+}
+
+:global(.dc-toc__list-item_labeled) > .row {
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
 .row {
     display: flex;
     align-items: stretch;
