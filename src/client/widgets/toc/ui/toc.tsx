@@ -13,6 +13,8 @@ export interface TocItem {
     external?: boolean;
     /** Initial disclosure from the document, before the reader changes it. */
     expanded?: boolean;
+    /** A section label keeps its entries visible without a disclosure button. */
+    labeled?: boolean;
     items?: readonly TocItem[];
 }
 
@@ -26,6 +28,18 @@ export interface TocProps {
     onItemClick?: (item: TocItem, event: MouseEvent<HTMLAnchorElement>) => void;
     emptyContent?: ReactNode;
     className?: string;
+}
+
+function groupState(item: TocItem, expandedIds: readonly string[]) {
+    const hasChildren = Boolean(item.items?.length);
+    const labeled = item.labeled === true;
+
+    return {
+        hasChildren,
+        labeled,
+        expanded: labeled || expandedIds.includes(item.id),
+        collapsible: hasChildren && !labeled,
+    };
 }
 
 function initialGroups(items: readonly TocItem[]): string[] {
@@ -164,9 +178,8 @@ export function Toc(props: TocProps) {
         return currentItems.map((item, index) => {
             const path = `${parentPath}-${index}`;
             const childrenId = `${instanceId}${path}`;
-            const hasChildren = Boolean(item.items?.length);
+            const {hasChildren, labeled, expanded, collapsible} = groupState(item, expandedIds);
             const hasHref = item.href !== undefined;
-            const expanded = expandedIds.includes(item.id);
             const active = item.id === activeItemId;
 
             return (
@@ -175,6 +188,7 @@ export function Toc(props: TocProps) {
                     className={[
                         'dc-toc__list-item',
                         !parentPath && 'dc-toc__list-item_main',
+                        labeled && 'dc-toc__list-item_labeled',
                         active && 'dc-toc__list-item_active',
                         hasChildren && expanded && 'dc-toc__list-item_opened',
                     ]
@@ -185,7 +199,7 @@ export function Toc(props: TocProps) {
                         ref={visible && active ? revealActiveItem : undefined}
                         className={styles.row}
                     >
-                        {hasChildren && (
+                        {collapsible && (
                             <button
                                 type="button"
                                 className={hasHref ? styles.arrow : styles.toggle}
@@ -210,7 +224,7 @@ export function Toc(props: TocProps) {
                                 {item.text}
                             </a>
                         ) : (
-                            !hasChildren && <span className={styles.label}>{item.text}</span>
+                            !collapsible && <span className={styles.label}>{item.text}</span>
                         )}
                     </div>
                     {hasChildren && (

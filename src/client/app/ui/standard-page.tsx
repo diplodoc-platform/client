@@ -57,7 +57,7 @@ export interface StandardPageProps<Request> extends StandardArticleRouteProps<Re
     searchPlaceholder?: string;
     /** Enhance the searchHref form in place, keeping native GET available during SSR. */
     renderSearchControl?: (control: ReactNode) => ReactNode;
-    /** Use the compact site menu for a document without a visible section list. */
+    /** Move the document tree into the compact site menu, keeping the article outline inline. */
     combineMobileMenus?: boolean;
     search?: SearchOptions;
     /** Initializes content extensions shipped by this host after hydration. */
