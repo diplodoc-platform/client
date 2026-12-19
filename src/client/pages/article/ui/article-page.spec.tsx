@@ -47,6 +47,9 @@ describe('ArticlePage', () => {
             <ArticlePage {...page} article={{...page.article, headings: []}} />,
         );
         const bar = () => container.querySelector(`.${layout.toolbar}`);
+        const body = () => container.querySelector('.dc-doc-page__body');
+        const withOutline = () => body()?.closest('.dc-doc-page_has-mini-toc');
+        expect(withOutline()).toBeNull();
         expect(bar()?.querySelector(`.${layout.pageTitle}`)).toHaveTextContent('First article');
         const headings = [
             {id: 'intro', text: 'Intro', level: 2, href: '#intro'},
@@ -55,6 +58,16 @@ describe('ArticlePage', () => {
         rerender(<ArticlePage {...page} article={{...page.article, headings}} />);
         expect(bar()?.querySelector(`.${layout.pageTitle}`)).toBeNull();
         expect(bar()?.querySelector(`.${layout.outline}`)).toHaveTextContent('Intro');
+        expect(body()).toHaveAttribute('data-html-id', 'main');
+        expect(body()?.previousElementSibling).toBeNull();
+        expect(withOutline()).toHaveClass('document-mode');
+        expect(container.querySelectorAll('.dc-doc-page__content-mini-toc')).toHaveLength(1);
+        expect(container.querySelector('.dc-doc-page__content-mini-toc')).toHaveClass(
+            'dc-mini-toc',
+        );
+
+        rerender(<ArticlePage {...page} article={{...page.article, headings: [headings[0]]}} />);
+        expect(withOutline()).toBeNull();
     });
 
     it('reveals a hash target behind sticky bars without moving an already visible target', () => {

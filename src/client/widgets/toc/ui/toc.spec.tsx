@@ -37,6 +37,17 @@ describe('Toc', () => {
         expect(screen.getByRole('link', {name: 'Начало'})).toBeVisible();
     });
 
+    it('exposes the active and clickable states on the existing row', () => {
+        render(<Toc ariaLabel="Contents" items={items} activeItemId="start" />);
+        const row = screen.getByRole('link', {name: 'Начало'}).parentElement;
+        expect(row).toHaveClass(
+            'dc-toc-item__text',
+            'dc-toc-item__text_clicable',
+            'dc-toc-item__text_active',
+        );
+        expect(document.querySelectorAll('.dc-toc-item__text_active')).toHaveLength(1);
+    });
+
     it('keeps a standalone labeled link when there are no child items', () => {
         render(
             <Toc

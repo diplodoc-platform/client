@@ -39,11 +39,11 @@
     border-radius: 3px;
 }
 
-:global(.dc-toc__list-item_active) > .row {
+:where(:global(.dc-toc__list-item_active)) > .row {
     background: var(--g-color-base-selection);
 }
 
-.row:has(a, button):hover {
+.row:where(:has(a, button)):hover {
     background: var(--g-color-base-simple-hover);
 }
 

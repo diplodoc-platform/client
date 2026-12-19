@@ -197,7 +197,14 @@ export function Toc(props: TocProps) {
                 >
                     <div
                         ref={visible && active ? revealActiveItem : undefined}
-                        className={styles.row}
+                        className={[
+                            styles.row,
+                            'dc-toc-item__text',
+                            (hasHref || collapsible) && 'dc-toc-item__text_clicable',
+                            active && 'dc-toc-item__text_active',
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
                     >
                         {collapsible && (
                             <button
