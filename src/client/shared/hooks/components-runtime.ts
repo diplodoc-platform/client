@@ -1,0 +1,26 @@
+// Limit the lazy chunk to the controls we render. Importing the complete namespace
+// also registers the old DocPage layout styles on standard pages.
+export {
+    AiIcon,
+    Analytics,
+    AnalyticsProvider,
+    ConsentPopup,
+    ControlSizes,
+    ControlsLayout,
+    CustomFooter,
+    Feedback,
+    FeedbackView,
+    FullScreenControl,
+    LangControl,
+    NeuroExpertModal,
+    PdfControl,
+    ShareButton,
+    Widgets,
+    YandexMetrikaAdapter,
+    SearchSuggest,
+    StageLabel,
+    SettingsControl,
+    Theme,
+    TextSizes,
+    configure,
+} from '@diplodoc/components';

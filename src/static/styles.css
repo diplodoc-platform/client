@@ -1,0 +1,46 @@
+@import '@gravity-ui/uikit/styles/styles.css';
+@import '@diplodoc/transform/dist/css/yfm.css';
+@import '@diplodoc/components/themes/common';
+@import '@diplodoc/openapi-extension/runtime/styles';
+@import './rtl.css';
+
+html,
+body {
+    min-height: 100%;
+    margin: 0;
+}
+
+html[data-client-renderer='new-cli'] .dc-doc-layout .dc-toc {
+    padding-block-start: 30px;
+}
+
+@media screen and (769px <= width < 1280px) {
+    html[data-client-renderer='new-cli'] {
+        --document-aside-width: 200px;
+    }
+}
+
+@media screen and (min-width: 769px) {
+    html[data-client-renderer='new-cli'] .dc-doc-layout {
+        --document-toolbar-height: 52px;
+    }
+}
+
+.dc-static-contents {
+    max-inline-size: 64rem;
+    margin-inline: auto;
+    padding: 1.5rem;
+    font:
+        1rem/1.6 system-ui,
+        sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.dc-static-contents ul {
+    padding-inline-start: 1.25rem;
+}
+
+.dc-static-contents a {
+    color: #0060bf;
+    text-underline-offset: 0.18em;
+}

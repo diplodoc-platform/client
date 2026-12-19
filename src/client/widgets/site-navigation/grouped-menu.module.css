@@ -1,0 +1,28 @@
+.column,
+.section {
+    display: grid;
+    align-content: start;
+    gap: 12px;
+}
+
+.column {
+    gap: 20px;
+}
+
+@media (min-width: 901px) {
+    details:has(> .columns) {
+        position: static;
+    }
+
+    details > .columns {
+        inset-inline: 0;
+        margin-inline: auto;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 24px;
+        max-inline-size: min(720px, 85vw);
+        max-block-size: 70vh;
+        overflow: auto;
+        box-shadow: var(--g-shadow-medium, 0 3px 10px var(--g-color-sfx-shadow));
+    }
+}

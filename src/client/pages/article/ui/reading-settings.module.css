@@ -1,0 +1,58 @@
+.settings {
+    margin-block-end: 1rem;
+    color: var(--g-color-text-primary, inherit);
+}
+
+.settings summary {
+    width: fit-content;
+    cursor: pointer;
+}
+
+.settings fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0.5rem 0;
+    border: 0;
+    padding: 0;
+}
+
+.settings label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-end: 0.75rem;
+    cursor: pointer;
+}
+
+.settings[data-compact='true'] {
+    position: relative;
+    margin: 0;
+}
+
+.settings[data-compact='true'] > summary {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    font-size: 0;
+    line-height: 0;
+    list-style: none;
+    color: var(--g-color-text-secondary);
+}
+
+.settings[data-compact='true'] > summary::-webkit-details-marker {
+    display: none;
+}
+
+.settings[data-compact='true'] > .panel {
+    position: absolute;
+    z-index: 5;
+    inset-inline-end: 0;
+    width: min(292px, 85vw);
+    padding: 12px;
+    box-sizing: border-box;
+    background: var(--g-color-base-background);
+    border-radius: 8px;
+    box-shadow: var(--g-shadow-medium);
+}
