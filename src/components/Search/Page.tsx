@@ -138,9 +138,11 @@ export const Page: FC = () => {
         [search?.tags],
     );
     const hasRequest = Boolean(query.trim() || selectedTags.length);
+      const docsRoot = window.location.pathname.replace(/\/_search(\/.*)?$/, '/');
 
     return (
         <div className={b()}>
+            <a className={b('exit')} href={docsRoot}>&larr; Back to docs</a>
             <SearchPage
                 query={query}
                 items={results}
