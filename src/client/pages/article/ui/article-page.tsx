@@ -200,6 +200,23 @@ function useStickyAnchor(hash?: string, navigationKey?: string) {
     }, [hash, navigationKey]);
 }
 
+function renderOutline(
+    {article, activeHeadingId, onNavigate}: ArticlePageProps,
+    enabled: boolean,
+    label: string,
+) {
+    if (!enabled || !article.headings.length) return null;
+
+    return (
+        <MiniToc
+            items={article.headings}
+            activeItemId={activeHeadingId}
+            ariaLabel={label}
+            onItemClick={(item, event) => onNavigate?.(item.href, event, event.currentTarget)}
+        />
+    );
+}
+
 export function ArticlePage(props: ArticlePageProps) {
     const {
         article,
@@ -210,7 +227,6 @@ export function ArticlePage(props: ArticlePageProps) {
         hash,
         loadGallery,
         navigationKey,
-        activeHeadingId,
         tocLabel = 'Documentation',
         miniTocLabel = 'Article navigation',
         showLayoutSettings = true,
@@ -228,6 +244,8 @@ export function ArticlePage(props: ArticlePageProps) {
     const mobile = mobileNavigation(props, items, tocLabel, miniTocLabel, settings.showMiniToc);
     const headingAction = useHeadingAction(article, mobile, props.headingAction);
     const structuredContent = renderStructuredContent(props);
+    const outline = renderOutline(props, settings.showMiniToc, miniTocLabel);
+    const hasMiniToc = Boolean(outline) && article.headings.length > 1;
     const contentOwnsMain = structuredPage?.kind === 'constructor';
 
     // Page Constructor owns the full-width layout and its main landmark.
@@ -237,6 +255,7 @@ export function ArticlePage(props: ArticlePageProps) {
 
     return (
         <DocumentPage
+            className={hasMiniToc ? 'document-mode dc-doc-page_has-mini-toc' : 'document-mode'}
             contentId="article-content"
             skipLinkHref={(props.articleHref ?? '') + '#article-content'}
             backToTop
@@ -297,19 +316,7 @@ export function ArticlePage(props: ArticlePageProps) {
                     onNavigate={onNavigate}
                 />
             }
-            aside={
-                settings.showMiniToc &&
-                article.headings.length > 0 && (
-                    <MiniToc
-                        items={article.headings}
-                        activeItemId={activeHeadingId}
-                        ariaLabel={miniTocLabel}
-                        onItemClick={(item, event) =>
-                            onNavigate?.(item.href, event, event.currentTarget)
-                        }
-                    />
-                )
-            }
+            aside={outline}
         >
             <Article
                 contentOwnsMain={contentOwnsMain}

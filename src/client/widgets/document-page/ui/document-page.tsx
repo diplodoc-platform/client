@@ -114,6 +114,30 @@ function SharePage() {
     );
 }
 
+// Once the document tree lives in the site menu, the second row is only
+// needed while navigating. Keep the primary navigation available on every scroll.
+function useCompactToolbar(enabled: boolean, pageKey?: string) {
+    const [hidden, setHidden] = useState(false);
+
+    useEffect(() => {
+        setHidden(false);
+        if (!enabled) return undefined;
+
+        let previous = window.scrollY;
+        function update() {
+            const current = Math.max(0, window.scrollY);
+            if (previous === current) return;
+            setHidden(current > 55 && current > previous);
+            previous = current;
+        }
+
+        window.addEventListener('scroll', update, {passive: true});
+        return () => window.removeEventListener('scroll', update);
+    }, [enabled, pageKey]);
+
+    return hidden;
+}
+
 function PageNavigation({
     navigation,
     mobileNavigation,
@@ -126,6 +150,10 @@ function PageNavigation({
     }
 >) {
     const id = useId();
+    const hidden = useCompactToolbar(
+        Boolean(menu && mobileNavigation?.section),
+        mobileNavigation?.pageKey,
+    );
     if (!mobileNavigation) return navigation;
     const {label, pageKey, section, title, outlineLabel} = mobileNavigation;
 
@@ -142,7 +170,12 @@ function PageNavigation({
     // disclosures also makes them mutually exclusive before hydration.
     return (
         <>
-            <div key={pageKey} className={styles.toolbar}>
+            <div
+                key={pageKey}
+                className={styles.toolbar}
+                data-document-toolbar=""
+                data-scroll-hidden={hidden || undefined}
+            >
                 {!menu && (
                     <details name={id} className={styles.disclosure} suppressHydrationWarning>
                         <summary aria-controls={id} aria-label={label}>

@@ -189,6 +189,19 @@
     }
 }
 
+@media screen and (max-width: 768px) {
+    .navigation:has(> .toolbar[data-scroll-hidden]):not(:focus-within, :has(details[open])) {
+        transform: translateY(-100%);
+        pointer-events: none;
+    }
+}
+
+@media screen and (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .collapsible .navigation {
+        transition: transform 300ms;
+    }
+}
+
 @media screen and (width < 1024px) {
     .collapsible {
         --document-toolbar-height: 53px;

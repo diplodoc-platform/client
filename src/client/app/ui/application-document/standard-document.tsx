@@ -1,5 +1,9 @@
 import type {LinkHTMLAttributes, MetaHTMLAttributes, ReactNode} from 'react';
 
+import cx from 'clsx';
+
+import {ArticleSettingsContext, useReadingLayout} from '@/client/shared/reading-layout';
+
 import type {ApplicationDocumentProps} from './application-document';
 
 export interface StandardDocumentOptions {
@@ -35,10 +39,22 @@ function renderTags<T>(tags: readonly T[] | undefined, render: (tag: T, key: str
 
 /** The host supplies the policies and base URL. They must precede all resource URLs. */
 export function StandardDocument(
-    props: ApplicationDocumentProps & StandardDocumentOptions & {bodyClassName?: string},
+    props: ApplicationDocumentProps &
+        StandardDocumentOptions & {
+            bodyClassName?: string;
+            /** Share the initial width and subsequent changes between the article and body styles. */
+            initialWide?: boolean;
+        },
 ) {
     const {Html, Head, Body, children, lang, direction, htmlAttributes, resources} = props;
     const {contentSecurityPolicies, baseHref, extraMeta, extraLinks} = props;
+    const layout = useReadingLayout(props.initialWide ?? false);
+    const shared = props.initialWide !== undefined;
+    const bodyClassName = cx(
+        props.bodyClassName,
+        shared && layout[0].wide && 'dc-root_wide-format',
+    );
+
     const beforeResources = (
         <>
             {renderTags(contentSecurityPolicies, (policy, key) => (
@@ -57,8 +73,14 @@ export function StandardDocument(
     return (
         <Html lang={lang} dir={direction} {...htmlAttributes}>
             <Head beforeResources={beforeResources}>{resources}</Head>
-            <Body className={props.bodyClassName} scrollRestoration={props.scrollRestoration}>
-                {children}
+            <Body className={bodyClassName} scrollRestoration={props.scrollRestoration}>
+                {shared ? (
+                    <ArticleSettingsContext.Provider value={layout}>
+                        {children}
+                    </ArticleSettingsContext.Provider>
+                ) : (
+                    children
+                )}
             </Body>
         </Html>
     );

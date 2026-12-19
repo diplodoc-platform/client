@@ -194,6 +194,7 @@ export function ArticleContent(props: ArticleContentProps) {
         <>
             <div
                 ref={container}
+                data-html-id="main"
                 className={[
                     'yfm dc-doc-page__body',
                     `dc-doc-page__body_text-size_${textSize}`,

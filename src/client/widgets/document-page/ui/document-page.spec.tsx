@@ -155,6 +155,38 @@ describe('DocumentPage', () => {
         }
     });
 
+    it('only hides the secondary toolbar on downward scroll away from the top', () => {
+        const container = document.createElement('div');
+        const scroll = (y: number) => {
+            vi.stubGlobal('scrollY', y);
+            fireEvent.scroll(window);
+        };
+
+        try {
+            const view = render(
+                <DocumentMenuContext.Provider value={{container, close: vi.fn()}}>
+                    <DocumentPage
+                        mobileNavigation={{label: 'Sections', pageKey: 'guide', section: 'Chapter'}}
+                        navigation={<a href="#intro">Intro</a>}
+                    >
+                        Body
+                    </DocumentPage>
+                </DocumentMenuContext.Provider>,
+            );
+            const bar = view.container.querySelector('[data-document-toolbar]');
+
+            scroll(40);
+            expect(bar).not.toHaveAttribute('data-scroll-hidden');
+            scroll(400);
+            scroll(400);
+            expect(bar).toHaveAttribute('data-scroll-hidden');
+            scroll(350);
+            expect(bar).not.toHaveAttribute('data-scroll-hidden');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('keeps the document tree in the site menu and the section toolbar on the page', () => {
         const container = document.createElement('div');
         document.body.append(container);
