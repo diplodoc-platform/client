@@ -9,7 +9,7 @@ import {TsCheckerRspackPlugin} from 'ts-checker-rspack-plugin';
 import {RtlCssPlugin} from './rtl-css';
 
 const EMPTY_MODULE = require.resolve('../src/stub/empty-module');
-const {resolvePageConstructor} = require('../scripts/shared-runtime.cjs');
+const {resolvePageConstructor, resolveReactRuntime} = require('../scripts/shared-runtime.cjs');
 
 const getSwcOptions = (isDev: boolean) => ({
     jsc: {
@@ -69,8 +69,7 @@ function config({isServer, isDev, analyze = false}: ConfigFactoryOptions) {
         }),
         resolve: {
             alias: valuable({
-                'react/jsx-runtime': require.resolve('react/jsx-runtime'),
-                react: require.resolve('react'),
+                ...resolveReactRuntime(isServer),
                 // Keep UIKit hooks and their ThemeProvider in the same module graph.
                 '@gravity-ui/uikit$': require.resolve('@gravity-ui/uikit'),
                 '@gravity-ui/uikit/legacy$': require.resolve('@gravity-ui/uikit/legacy'),
