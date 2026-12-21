@@ -161,15 +161,19 @@
         overscroll-behavior-y: contain;
     }
 
-    .panel:has(> :global(.dc-doc-page__toc-footer:not(:empty))) {
+    /* Keep the title and download controls outside the scrolling tree. */
+    .panel:has(> :global(.dc-toc)) {
         display: flex;
         flex-direction: column;
         block-size: 100%;
     }
 
-    .panel:has(> :global(.dc-doc-page__toc-footer:not(:empty))) > :global(.dc-toc) {
+    .navigation .panel > :global(.dc-toc) {
         flex: 1;
+        min-block-size: 0;
         overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scrollbar-width: thin;
     }
 
     .panel > :global(.dc-doc-page__toc-footer:not(:empty)) {

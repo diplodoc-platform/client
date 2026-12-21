@@ -12,6 +12,7 @@ interface Props {
     availableLangs?: readonly string[];
     onChangeLang: (lang: string, options?: Target) => void;
     compact?: boolean;
+    mobile?: boolean;
 }
 
 // LangControl calls Intl.DisplayNames for every option. A single invalid project
@@ -28,15 +29,24 @@ function isValidLanguage(item: Language) {
     }
 }
 
-export function StandardLanguageControl({compact, ...props}: Readonly<Props>) {
+export function StandardLanguageControl({compact, mobile, ...props}: Readonly<Props>) {
     const components = useComponents();
     const langs = props.langs.filter(isValidLanguage);
 
     if (!components || langs.length < 2) return null;
 
-    const {ControlsLayout, ControlSizes, LangControl} = components;
+    const {ControlsLayout, ControlSizes, LangControl, MobileControls} = components;
     // Components handles BCP 47 tags but still declares a closed enum of UI locales.
     const options = {...props, langs, availableLangs: props.availableLangs ?? []};
+
+    if (mobile) {
+        return (
+            <MobileControls
+                controlSize={ControlSizes.L}
+                userSettings={options as ComponentProps<typeof MobileControls>['userSettings']}
+            />
+        );
+    }
 
     return (
         <ControlsLayout controlSize={compact ? ControlSizes.M : ControlSizes.L}>

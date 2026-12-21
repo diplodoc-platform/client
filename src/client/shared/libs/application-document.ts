@@ -15,3 +15,8 @@ export const ApplicationDocumentProvider = ApplicationDocumentContext.Provider;
 export function useApplicationDocument(): ApplicationDocumentContextValue {
     return useContext(ApplicationDocumentContext);
 }
+
+/** The nonce belongs to the current document, including after client-side navigation. */
+export function useDocumentNonce(): string | undefined {
+    return useApplicationDocument().nonce;
+}

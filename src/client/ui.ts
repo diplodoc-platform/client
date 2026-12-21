@@ -16,6 +16,7 @@ export {
 export {provideApplicationDocument, provideRootProvider} from './app/lib/application';
 export {PageErrorProvider, type PageErrorViewProps} from './app/ui/page-error';
 export type {ReadingTheme, ReadingThemeControl} from './shared/reading-theme';
+export {useDocumentNonce} from './shared/libs/application-document';
 export {useIsSSR} from './shared/hooks';
 export {Article, type ArticleProps, type ArticleState} from './entities/article';
 export {DocumentPage, type DocumentPageProps} from './widgets/document-page';

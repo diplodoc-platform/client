@@ -12,6 +12,7 @@ export {
     FeedbackView,
     FullScreenControl,
     LangControl,
+    MobileControls,
     NeuroExpertModal,
     PdfControl,
     ShareButton,
