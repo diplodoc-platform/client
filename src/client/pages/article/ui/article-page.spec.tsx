@@ -42,7 +42,7 @@ const page: ArticlePageData = {
 };
 
 describe('ArticlePage', () => {
-    it('shows the article title in the mobile bar only when there is no outline', () => {
+    it('shows the article title in the mobile bar until a section becomes active', () => {
         const {container, rerender} = render(
             <ArticlePage {...page} article={{...page.article, headings: []}} />,
         );
@@ -57,6 +57,11 @@ describe('ArticlePage', () => {
         ] as const;
         rerender(<ArticlePage {...page} article={{...page.article, headings}} />);
         expect(bar()?.querySelector(`.${layout.pageTitle}`)).toBeNull();
+        expect(bar()?.querySelector(`.${layout.outline}`)).toHaveTextContent('First article');
+
+        rerender(
+            <ArticlePage {...page} activeHeadingId="intro" article={{...page.article, headings}} />,
+        );
         expect(bar()?.querySelector(`.${layout.outline}`)).toHaveTextContent('Intro');
         expect(body()).toHaveAttribute('data-html-id', 'main');
         expect(body()?.previousElementSibling).toBeNull();

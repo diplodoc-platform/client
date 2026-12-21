@@ -7,7 +7,7 @@ import type {MiniTocItem} from '../ui/mini-toc';
 type Heading = Pick<MiniTocItem, 'id'>;
 
 export function useActiveHeading(headings: readonly Heading[], hash: string) {
-    const [activeId, setActiveId] = useState<string | undefined>(headings[0]?.id);
+    const [activeId, setActiveId] = useState<string>();
 
     useEffect(() => {
         const targets = headings.flatMap(({id}) => {
@@ -31,7 +31,7 @@ export function useActiveHeading(headings: readonly Heading[], hash: string) {
 
             // At the scroll limit the requested heading may be visible below
             // the header. A hash change on a short page alone must not move focus.
-            let active = first;
+            let active: HTMLElement | undefined;
             for (const target of targets) {
                 const {height, top} = target.getBoundingClientRect();
                 if (!height) continue;
@@ -44,10 +44,14 @@ export function useActiveHeading(headings: readonly Heading[], hash: string) {
                     active = target;
                     break;
                 }
-                if (!atEnd && top > padding + margin + 1) break;
+                // Until a section enters the viewport the compact outline shows the page title.
+                if (!atEnd && top > padding + margin + 1) {
+                    if (!active && top < window.innerHeight) active = target;
+                    break;
+                }
                 active = target;
             }
-            setActiveId(active.id);
+            setActiveId(active?.id);
         }
 
         updateHeading();

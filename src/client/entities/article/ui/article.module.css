@@ -50,6 +50,11 @@
     margin-block: 40px 20px;
 }
 
+/* Embedded players often declare a fixed width in the prepared HTML. */
+.article > :global(.yfm) iframe {
+    max-inline-size: 100%;
+}
+
 .article > :global(.yfm) :is(h3, h4, h5, h6) {
     margin-block: 32px 15px;
 }

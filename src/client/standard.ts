@@ -22,6 +22,7 @@ export {
     type StandardSearchPageOptions,
 } from './app/lib/bootstrap-standard-search-page';
 export {StandardLanguageControl, type Language} from './widgets/language-control';
+export {getLocale as getStandardLocale} from './shared/locale';
 export {isStandardNavigation, type StandardNavigation} from './widgets/site-navigation/model';
 export type {
     LocalSearchOptions,

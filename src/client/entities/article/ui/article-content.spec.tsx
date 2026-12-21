@@ -1,3 +1,6 @@
+import {type Root, hydrateRoot} from 'react-dom/client';
+import {renderToString} from 'react-dom/server';
+
 import {act, render, waitFor} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
@@ -107,6 +110,58 @@ describe('ArticleContent prepared DOM lifecycle', () => {
         );
         expect(view.container.querySelector('h1')).toBe(heading);
         expect(details).toHaveAttribute('open');
+    });
+
+    it.each([false, true])('preserves SSR nodes in cuts (byline %s)', async (byline) => {
+        const html = [
+            '<details class="yfm-cut"><summary class="yfm-cut-title">Examples</summary>',
+            '<div class="yfm-cut-content"><table><tr><td>Example</td></tr></table></div>',
+            '</details>',
+            '<details class="yfm-cut"><summary class="yfm-cut-title">Support</summary>',
+            '<div class="yfm-cut-content"><iframe title="Form"></iframe></div></details>',
+        ].join('');
+        const element = (
+            <article>
+                <ArticleContent
+                    articleId="guide"
+                    headingHtml="Guide"
+                    articleByline={byline ? <time>Today</time> : undefined}
+                    html={html}
+                />
+                <footer>Feedback</footer>
+            </article>
+        );
+        const container = document.createElement('div');
+        container.innerHTML = renderToString(element);
+        document.body.append(container);
+
+        const cell = container.querySelector('details table tbody td');
+        const frame = container.querySelector('details iframe');
+        const footer = container.querySelector('[data-article-content] + footer');
+        const onRecoverableError = vi.fn();
+        const warnings = vi.spyOn(console, 'error');
+        let root: Root | undefined;
+
+        try {
+            expect(cell).toHaveTextContent('Example');
+            expect(frame).toHaveAttribute('title', 'Form');
+            expect(footer).toHaveTextContent('Feedback');
+
+            await act(async () => {
+                root = hydrateRoot(container, element, {onRecoverableError});
+                runtime.activate();
+            });
+
+            expect(onRecoverableError).not.toHaveBeenCalled();
+            expect(warnings).not.toHaveBeenCalled();
+            expect(container.querySelector('[data-article-ready="true"] td')).toBe(cell);
+            expect(container.querySelector('iframe')).toBe(frame);
+            expect(container.querySelector('footer')).toBe(footer);
+        } finally {
+            warnings.mockRestore();
+            await act(async () => root?.unmount());
+            container.remove();
+        }
     });
 
     it('keeps the article after a failed tabs import and activates the next page', async () => {

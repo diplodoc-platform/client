@@ -94,7 +94,9 @@ function mobileNavigation(
 
     const section =
         showOutline && article.headings.length > 1
-            ? (article.headings.find(({id}) => id === activeHeadingId) ?? article.headings[0])?.text
+            ? article.headings.find(({id}) => id === activeHeadingId)?.text ||
+              article.title ||
+              article.headings[0]?.text
             : undefined;
 
     return {
@@ -210,7 +212,7 @@ function renderOutline(
     return (
         <MiniToc
             items={article.headings}
-            activeItemId={activeHeadingId}
+            activeItemId={activeHeadingId ?? article.headings[0]?.id}
             ariaLabel={label}
             onItemClick={(item, event) => onNavigate?.(item.href, event, event.currentTarget)}
         />

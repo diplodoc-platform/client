@@ -34,6 +34,21 @@ afterEach(() => {
 });
 
 describe('useActiveHeading', () => {
+    it('does not announce the first section while it is below the viewport', () => {
+        article(1000);
+        vi.stubGlobal('innerHeight', 90);
+        const {result} = renderHook(() => useActiveHeading(headings, ''));
+        expect(result.current).toBeUndefined();
+
+        vi.stubGlobal('scrollY', 40);
+        fireEvent.scroll(window);
+        expect(result.current).toBe('intro');
+
+        vi.stubGlobal('scrollY', 0);
+        fireEvent.scroll(window);
+        expect(result.current).toBeUndefined();
+    });
+
     it('tracks the sticky header offsets and the final section at the end of scroll', () => {
         article(1000);
         const {result} = renderHook(() => useActiveHeading(headings, ''));
