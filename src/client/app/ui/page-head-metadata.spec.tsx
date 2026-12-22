@@ -40,6 +40,12 @@ const source = routing.provideDataSource({
                         title: path,
                         ...(first && {
                             robots: 'noindex, nofollow',
+                            updatedAt: '2024-01-02T03:04:05.000Z',
+                            namedMeta: {
+                                'docs-section': 'A & "B" <em>docs</em>',
+                                Robots: 'index',
+                                viewport: 'width=1',
+                            },
                             canonical: 'https://docs.test/docs/first',
                             alternates: [
                                 {href: 'https://docs.test/docs/first.md', type: 'text/markdown'},
@@ -97,6 +103,20 @@ async function renderServer(path: string, appBootstrap: ApplicationBootstrap = b
     return new DOMParser().parseFromString(await response.text(), 'text/html');
 }
 
+function expectPublicationMeta(head: HTMLHeadElement, present: boolean) {
+    for (const [selector, value] of [
+        ['meta[http-equiv="last-modified"]', '2024-01-02T03:04:05.000Z'],
+        ['meta[property="article:modified_time"]', '2024-01-02T03:04:05.000Z'],
+        ['meta[name="docs-section"]', 'A & "B" <em>docs</em>'],
+    ] as const) {
+        const elements = head.querySelectorAll(selector);
+        expect(elements).toHaveLength(present ? 1 : 0);
+        if (present) expect(elements[0]?.getAttribute('content')).toBe(value);
+    }
+    expect(head.querySelector('em')).toBeNull();
+    expect(head.querySelector('meta[content="index"], meta[content="width=1"]')).toBeNull();
+}
+
 describe('Page head metadata', () => {
     it('isolates head data between interleaved request renders, including error pages', async () => {
         const [first, second, missing] = await Promise.all([
@@ -105,6 +125,9 @@ describe('Page head metadata', () => {
             renderServer('/docs/missing'),
         ]);
 
+        expectPublicationMeta(first.head, true);
+        expectPublicationMeta(second.head, false);
+        expectPublicationMeta(missing.head, false);
         expect(first.title).toBe('/docs/first');
         expect(first.head.querySelector('meta[name=robots]')?.getAttribute('content')).toBe(
             'noindex, nofollow',
@@ -163,6 +186,7 @@ describe('Page head metadata', () => {
 
     it('hydrates one head, replaces stale entries on navigation, and restores them on Back', async () => {
         const first = await renderServer('/docs/first');
+        expectPublicationMeta(first.head, true);
         window.history.replaceState(null, '', '/docs/first');
         document.documentElement.innerHTML = first.documentElement.innerHTML;
         for (const {name, value} of Array.from(first.documentElement.attributes)) {
@@ -184,6 +208,7 @@ describe('Page head metadata', () => {
                 root = hydrateRoot(document, app.element, {onRecoverableError: recoverable});
             });
             expect(recoverable).not.toHaveBeenCalled();
+            expectPublicationMeta(document.head, true);
             expect(document.head.querySelectorAll('title')).toHaveLength(1);
             expect(document.head.querySelectorAll('meta[name=robots]')).toHaveLength(1);
 
@@ -191,12 +216,14 @@ describe('Page head metadata', () => {
             if (!second) throw new Error('Missing Second page link');
             await act(async () => second.click());
             await waitFor(() => expect(document.title).toBe('/docs/second'));
+            expectPublicationMeta(document.head, false);
             expect(
                 document.head.querySelector('meta[name=robots], link[rel=canonical]'),
             ).toBeNull();
 
             window.history.back();
             await waitFor(() => expect(document.title).toBe('/docs/first'));
+            expectPublicationMeta(document.head, true);
             expect(document.head.querySelectorAll('title')).toHaveLength(1);
             expect(document.head.querySelector('meta[name=robots]')).toHaveAttribute(
                 'content',
@@ -214,6 +241,7 @@ describe('Page head metadata', () => {
             if (!missing) throw new Error('Missing error page link');
             await act(async () => missing.click());
             await waitFor(() => expect(document.title).toBe('404 · Page not found'));
+            expectPublicationMeta(document.head, false);
             expect(
                 document.head.querySelector('meta[name=robots], link[rel=canonical]'),
             ).toBeNull();

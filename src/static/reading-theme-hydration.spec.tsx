@@ -9,9 +9,15 @@ import {CoreProviders} from '../client/app/ui/root-provider';
 import {createStandardRootProvider} from '../client/app/ui/root-provider/standard-root-provider';
 import {useThemeValue} from '../client/shared/uikit';
 import {ReadingThemeContext, useReadingBodyTheme} from '../client/shared/reading-theme';
+import {SiteNavigation} from '../client/widgets/site-navigation';
 import {applyStaticReadingTheme, staticReadingTheme} from './reading-theme';
 
 const Provider = createStandardRootProvider(staticReadingTheme);
+const logo = {
+    alt: 'Logo',
+    light: {icon: {desktop: 'light.svg', mobile: 'light-mobile.svg'}},
+    dark: {icon: {desktop: 'dark.svg', mobile: 'dark-mobile.svg'}},
+};
 
 function Page() {
     return (
@@ -31,7 +37,7 @@ function Content() {
                 <script nonce="test" src="early.js" />
             </head>
             <body className={`g-root g-root_theme_${bodyTheme} desktop`}>
-                <img alt="Logo" src={`${theme}.svg`} />
+                <SiteNavigation navigation={{logo}} showLayout />
                 <button onClick={() => settings?.onChange('light')}>Light</button>
             </body>
         </html>
@@ -52,13 +58,17 @@ it('prepaints only the static body and hydrates light markup before updating the
     document.close();
 
     const body = document.body;
-    const logo = body.querySelector('img');
+    const image = body.querySelector('img');
+    const source = body.querySelector('picture > source');
     body.remove();
     applyStaticReadingTheme();
     document.documentElement.append(body);
     await Promise.resolve();
     expect(body.className).toBe('g-root g-root_theme_dark desktop');
-    expect(logo).toHaveAttribute('src', 'light.svg');
+    expect(image).toHaveAttribute('src', 'light.svg');
+    expect(image).toHaveAttribute('alt', 'Logo');
+    expect(source).toHaveAttribute('media', '(max-width: 577px)');
+    expect(source).toHaveAttribute('srcset', 'light-mobile.svg');
     expect(document.scripts).toHaveLength(1);
     expect(document.scripts[0].nonce).toBe('test');
     expect(localStorage.length).toBe(0);
@@ -70,11 +80,15 @@ it('prepaints only the static body and hydrates light markup before updating the
         expect(error).not.toHaveBeenCalled();
         expect(onRecoverableError).not.toHaveBeenCalled();
         expect(document.body).toBe(body);
-        expect(document.querySelector('img')).toBe(logo);
-        expect(logo).toHaveAttribute('src', 'dark.svg');
+        expect(document.querySelector('img')).toBe(image);
+        expect(document.querySelector('picture > source')).toBe(source);
+        expect(image).toHaveAttribute('src', 'dark.svg');
+        expect(source).toHaveAttribute('srcset', 'dark-mobile.svg');
         expect(body).toHaveClass('g-root_theme_dark');
         act(() => body.querySelector('button')?.click());
         expect(body).toHaveClass('g-root_theme_light');
+        expect(image).toHaveAttribute('src', 'light.svg');
+        expect(source).toHaveAttribute('srcset', 'light-mobile.svg');
     } finally {
         await act(async () => root.unmount());
     }

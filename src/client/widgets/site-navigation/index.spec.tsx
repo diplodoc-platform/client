@@ -262,6 +262,51 @@ describe('Site navigation', () => {
         expect(isStandardNavigation({logo: {...logo, icon: 'data:text/html,test'}})).toBe(false);
     });
 
+    it('accepts responsive images only on the site logo and falls back to desktop', () => {
+        const icon = {desktop: 'docs.svg', mobile: 'small.svg', alt: 'Docs'};
+        expect(isStandardNavigation({logo: {icon}})).toBe(true);
+        expect(isStandardNavigation({header: {leftItems: [{...link, icon}]}})).toBe(false);
+        expect(isStandardNavigation({footer: {logo: {icon}}})).toBe(false);
+
+        const logo = {light: {icon: {desktop: 'only.svg', alt: 'Home'}}};
+        expect(isStandardNavigation({logo})).toBe(true);
+        const {getByRole} = render(
+            <UIKitProvider theme="dark">
+                <SiteNavigation navigation={{logo}} showLayout />
+            </UIKitProvider>,
+        );
+        const img = getByRole('img', {name: 'Home'});
+        expect(img).toHaveAttribute('src', 'only.svg');
+        expect(img.closest('picture')).toBeNull();
+    });
+
+    it('keeps spaces and commas in the mobile image URL within a single source candidate', () => {
+        const icon = {desktop: 'wide.svg', mobile: 'small size, sharp.svg'};
+        const {container} = render(
+            <UIKitProvider>
+                <SiteNavigation navigation={{logo: {icon}}} showLayout />
+            </UIKitProvider>,
+        );
+
+        expect(container.querySelector('source')).toHaveAttribute(
+            'srcset',
+            'small%20size%2C%20sharp.svg',
+        );
+    });
+
+    it.each([
+        {mobile: 'only.svg'},
+        {desktop: 'ok.svg', mobile: ''},
+        {desktop: 'file:///local.svg', mobile: 'ok.svg'},
+        {desktop: 'ok.svg', mobile: 'java\tscript:alert(1)'},
+        {desktop: 'ok.svg', mobile: 'data:text/html,test'},
+        {desktop: 'ok.svg', mobile: 'small.svg', src: 'other.svg'},
+        {desktop: 'ok.svg', alt: 1},
+    ])('declines malformed or unsafe responsive logos even in the inactive theme %o', (icon) => {
+        const logo = {light: {icon: 'light.svg'}, dark: {icon}};
+        expect(isStandardNavigation({logo})).toBe(false);
+    });
+
     it('supports an included footer alongside the header or on its own', () => {
         const footer = {
             withDivider: true,

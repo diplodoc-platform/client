@@ -18,6 +18,10 @@ export interface PageMetadata {
     readonly description?: string;
     readonly keywords?: string;
     readonly robots?: string;
+    /** Publication timestamp, supplied by the host for both modification tags. */
+    readonly updatedAt?: string;
+    /** Additional public name/content pairs selected by the host for this page. */
+    readonly namedMeta?: Readonly<Record<string, string>>;
     readonly openGraph?: PageOpenGraph;
     /** Public tags prepared by the host. */
     readonly tags?: readonly string[];

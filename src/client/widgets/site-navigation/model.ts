@@ -1,6 +1,7 @@
 import {isWebUrl} from '@/client/shared/web-url';
 
 type Icon = string | {src: string; alt?: string};
+type LogoIcon = Icon | {desktop: string; mobile?: string; alt?: string};
 
 interface Logo<T> {
     type?: 'link';
@@ -12,7 +13,7 @@ interface Logo<T> {
     alt?: string;
 }
 
-export type SiteLogo<T = Icon> = Logo<T> | (Logo<T> & {light: Logo<T>; dark?: Logo<T>});
+export type SiteLogo<T = LogoIcon> = Logo<T> | (Logo<T> & {light: Logo<T>; dark?: Logo<T>});
 
 type Destination = {url: string; href?: never} | {href: string; url?: never};
 
@@ -178,7 +179,17 @@ function optionalString(value: unknown) {
 
 const logoKeys = ['icon', 'iconSize', 'text', 'alt', 'url', 'urlTitle', 'type'];
 
-function isLogo(value: unknown, checkIcon: (icon: unknown) => boolean = isIcon) {
+function isLogoIcon(value: unknown) {
+    return (
+        isIcon(value) ||
+        (hasOnly(value, 'desktop', 'mobile', 'alt') &&
+            isWebUrl(value.desktop) &&
+            (value.mobile === undefined || isWebUrl(value.mobile)) &&
+            optionalString(value.alt))
+    );
+}
+
+function isLogo(value: unknown, checkIcon: (icon: unknown) => boolean = isLogoIcon) {
     function validFields(data: Record<string, unknown>) {
         return (
             (data.type === undefined || data.type === 'link') &&

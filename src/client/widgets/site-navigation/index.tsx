@@ -41,27 +41,42 @@ import {
 import grouped from './grouped-menu.module.css';
 import styles from './site-navigation.module.css';
 
+function LogoImage({image, home}: {readonly image: SiteLogo; readonly home: string}) {
+    const icon = typeof image.icon === 'string' ? {src: image.icon} : image.icon;
+    if (!icon) return null;
+
+    const fallback = (
+        <img
+            src={'desktop' in icon ? icon.desktop : icon.src}
+            width={image.iconSize}
+            height={image.iconSize}
+            alt={image.alt ?? icon.alt ?? (image.text ? '' : home)}
+        />
+    );
+    if (!('desktop' in icon) || !icon.mobile) return fallback;
+
+    // Keep a single URL in srcset and use the Page Constructor mobile breakpoint.
+    const mobile = icon.mobile.replace(/[\s,]/gu, encodeURIComponent);
+    return (
+        <picture>
+            <source media="(max-width: 577px)" srcSet={mobile} />
+            {fallback}
+        </picture>
+    );
+}
+
 function Logo({logo}: {readonly logo: SiteLogo}) {
     const theme = useThemeValue();
     const dark = theme === 'dark' || theme === 'dark-hc';
     const image =
         'light' in logo ? {...logo, ...(dark && logo.dark ? logo.dark : logo.light)} : logo;
-    const icon = typeof image.icon === 'string' ? {src: image.icon} : image.icon;
     const {lang} = useLang();
     const home = lang === 'ru' ? 'Главная' : 'Home';
-
     const label = image.text ?? (image.icon ? null : (image.alt ?? home));
 
     return (
         <a data-site-logo="" className={styles.logo} href={image.url ?? '/'} title={image.urlTitle}>
-            {icon && (
-                <img
-                    src={icon.src}
-                    width={image.iconSize}
-                    height={image.iconSize}
-                    alt={image.alt ?? icon.alt ?? (image.text ? '' : home)}
-                />
-            )}
+            <LogoImage image={image} home={home} />
             {label && <span>{label}</span>}
         </a>
     );
