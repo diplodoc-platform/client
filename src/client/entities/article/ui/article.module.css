@@ -55,6 +55,41 @@
     max-inline-size: 100%;
 }
 
+/* Constrain only video players with fixed dimensions. Keep forms, widgets
+   and project sizing intact by using zero specificity. */
+:where(.article > :global(.yfm))
+    :where(
+        iframe[width][height]:is(
+                [src^='https://runtime.strm.yandex.ru/player/video/'],
+                [src^='https://runtime.video.cloud.yandex.net/player/'],
+                [src^='https://www.youtube.com/embed/'],
+                [src^='https://www.youtube-nocookie.com/embed/'],
+                [src^='https://player.vimeo.com/video/']
+            ):not(
+                [width*='%'],
+                [height*='%'],
+                [width=''],
+                [height=''],
+                [width='0'],
+                [height='0'],
+                [width='auto' i],
+                [height='auto' i],
+                [width$='px' i],
+                [height$='px' i]
+            )
+    ) {
+    /* Standard embeds also work in browsers without typed attr(). */
+    &:where([width='560'][height='315']) {
+        aspect-ratio: 16 / 9;
+        block-size: auto;
+    }
+
+    @supports (aspect-ratio: attr(width type(<number>)) / attr(height type(<number>))) {
+        aspect-ratio: attr(width type(<number>)) / attr(height type(<number>));
+        block-size: auto;
+    }
+}
+
 .article > :global(.yfm) :is(h3, h4, h5, h6) {
     margin-block: 32px 15px;
 }
