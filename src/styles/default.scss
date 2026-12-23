@@ -27,14 +27,16 @@ body {
     --dc-error-image-500: url('data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=');
     --g-scrollbar-width: 6px;
 
+    // Keep native scrolling on the project list. A custom scrollbar reserves a
+    // permanent gutter next to long project names, even on overlay-scrollbar systems.
     &::-webkit-scrollbar,
-    *::-webkit-scrollbar {
+    :where(:not(.dc-search-scope__menu [role='listbox']))::-webkit-scrollbar {
         height: var(--g-scrollbar-width);
         background: transparent;
     }
 
     &::-webkit-scrollbar-track,
-    *::-webkit-scrollbar-track {
+    :where(:not(.dc-search-scope__menu [role='listbox']))::-webkit-scrollbar-track {
         background: transparent;
     }
 }
