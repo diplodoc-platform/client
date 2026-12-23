@@ -28,8 +28,12 @@ export interface ArticleRouteProps<Request> {
     headingAction?: ArticlePageProps['headingAction'];
     articleByline?: ArticlePageProps['articleByline'];
     feedback?: ArticlePageProps['feedback'];
-    /** Lets the host apply its browser-only interactions to the committed article. */
-    onContentMount?: (container: HTMLElement, page: ArticlePageData, search: string) => void;
+    /** A host may return a cleanup function for navigation, content replacement or unmount. */
+    onContentMount?: (
+        container: HTMLElement,
+        page: ArticlePageData,
+        search: string,
+    ) => void | (() => void);
 }
 
 export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
@@ -40,7 +44,7 @@ export function ArticleRoute<Request>(props: ArticleRouteProps<Request>) {
     const {onContentMount} = props;
     const mountContent = useCallback(
         (container: HTMLElement) => {
-            onContentMount?.(container, page, location.search);
+            return onContentMount?.(container, page, location.search);
         },
         [onContentMount, page, location.search],
     );

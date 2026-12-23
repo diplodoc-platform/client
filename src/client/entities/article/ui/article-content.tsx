@@ -35,7 +35,7 @@ export interface ArticleContentProps {
     hash?: string;
     onLinkClick?: ArticleLinkHandler;
     /** Runs the host interaction on the committed article, including query-only navigation. */
-    onContentMount?: (container: HTMLElement) => void;
+    onContentMount?: (container: HTMLElement) => void | (() => void);
 }
 
 function updatedDate(value: string | undefined, lang: string) {
@@ -164,7 +164,9 @@ export function ArticleContent(props: ArticleContentProps) {
     usePreparedMarkdown(container, html, navigationKey, mermaidLightTheme);
 
     useEffect(() => {
-        if (container.current) onContentMount?.(container.current);
+        if (!container.current) return undefined;
+        const cleanup = onContentMount?.(container.current);
+        return typeof cleanup === 'function' ? cleanup : undefined;
     }, [html, navigationKey, onContentMount]);
 
     const ready =

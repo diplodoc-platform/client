@@ -16,7 +16,7 @@ import {HeaderSettingsContext, useReadingLayout} from '@/client/shared/reading-l
 import {useStandardFeatures} from '@/client/shared/standard-features';
 import {useLang} from '@/client/shared/uikit';
 import {isWebUrl} from '@/client/shared/web-url';
-import {DocumentPage} from '@/client/widgets/document-page';
+import {DocumentPage, SharePage} from '@/client/widgets/document-page';
 import {MiniToc} from '@/client/widgets/mini-toc';
 import {
     StandardFeedback,
@@ -115,14 +115,13 @@ function useHeadingAction(
 ) {
     const menu = useContext(DocumentMenuContext);
     const enabled = Boolean(menu && !mobile?.section && article.headingHtml);
-    const {components: controls} = useStandardFeatures();
 
-    if (!enabled || !controls) return action;
+    if (!enabled) return action;
 
     return (
         <>
             {action}
-            <controls.ShareButton className="dc-doc-page__share-button" title={article.title} />
+            <SharePage heading title={article.title} />
         </>
     );
 }

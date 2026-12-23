@@ -23,6 +23,18 @@ describe('static reader controls', () => {
         expect(prepareStaticFeatures(features)).toStrictEqual(features);
     });
 
+    it.each([
+        ['m', 'S'],
+        ['l', 'M'],
+        ['xl', 'L'],
+    ])('normalizes the Components PDF size %s to %s before transfer', (size, expected) => {
+        const pdf = {href: 'guide.pdf', position: 'header', icon: 'icon.svg'};
+
+        expect(prepareStaticFeatures({pdf: {...pdf, size}}, false)).toStrictEqual({
+            pdf: {...pdf, size: expected},
+        });
+    });
+
     it('discards unknown styling and unrelated configuration before transfer', () => {
         const options = {
             pdf: {href: 'guide.pdf', position: 'aside', size: 'XL', icon: '', private: true},

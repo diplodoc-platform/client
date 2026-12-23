@@ -21,6 +21,7 @@ import {Button, Label} from '@gravity-ui/uikit';
 import type {DocumentMenu} from '@/client/shared/document-menu';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {getLocale} from '@/client/shared/locale';
+import {useNavigationAnalytics} from '@/client/shared/navigation-analytics';
 import {useLang, useThemeValue} from '@/client/shared/uikit';
 
 import {HeaderSettings} from './header-settings';
@@ -65,7 +66,7 @@ function LogoImage({image, home}: {readonly image: SiteLogo; readonly home: stri
     );
 }
 
-function Logo({logo}: {readonly logo: SiteLogo}) {
+function Logo({logo, onClick}: Readonly<{logo: SiteLogo; onClick?: () => void}>) {
     const theme = useThemeValue();
     const dark = theme === 'dark' || theme === 'dark-hc';
     const image =
@@ -75,7 +76,13 @@ function Logo({logo}: {readonly logo: SiteLogo}) {
     const label = image.text ?? (image.icon ? null : (image.alt ?? home));
 
     return (
-        <a data-site-logo="" className={styles.logo} href={image.url ?? '/'} title={image.urlTitle}>
+        <a
+            data-site-logo=""
+            className={styles.logo}
+            href={image.url ?? '/'}
+            title={image.urlTitle}
+            onClick={onClick}
+        >
             <LogoImage image={image} home={home} />
             {label && <span>{label}</span>}
         </a>
@@ -110,10 +117,12 @@ const githubGlyphs = {
 
 // Keep a native link without loading a third-party widget or fetching repository statistics.
 function GithubButton({item}: {readonly item: Extract<MenuAction, {type: 'github-button'}>}) {
+    const track = useNavigationAnalytics();
     const Icon = item.icon ? githubGlyphs[item.icon] : LogoGithub;
     return (
         <Button
             href={item.url}
+            onClick={() => track('button-click', item.url)}
             title={item.urlTitle}
             aria-label={item.label || 'Stars on GitHub'}
             size={item.size === 'large' ? 'm' : 's'}
@@ -137,12 +146,14 @@ function ButtonIcon({item}: {readonly item: Extract<MenuAction, {type: 'button'}
 }
 
 function HeaderLink({item}: {readonly item: MenuAction}) {
+    const track = useNavigationAnalytics();
     if (item.type === 'github-button') return <GithubButton item={item} />;
     if (item.type === 'social') {
         const alt = typeof item.icon === 'string' ? undefined : item.icon.alt;
         return (
             <a
                 href={item.url}
+                onClick={() => track('link-click', item.url)}
                 title={item.urlTitle ?? alt}
                 aria-label={alt || item.urlTitle || item.url}
                 target="_blank"
@@ -153,8 +164,10 @@ function HeaderLink({item}: {readonly item: MenuAction}) {
         );
     }
 
+    const href = item.url ?? item.href;
     const props = {
-        href: item.url ?? item.href,
+        href,
+        onClick: () => track(item.type === 'button' ? 'button-click' : 'link-click', href),
         target: item.target,
         title: item.urlTitle,
         rel: item.target === '_blank' ? 'noopener noreferrer' : undefined,
@@ -293,6 +306,7 @@ export function SiteNavigation({
     showLayout,
 }: Readonly<NavigationProps>) {
     const {logo, header} = navigation;
+    const track = useNavigationAnalytics();
     const {leftItems = []} = header ?? {};
     const {lang} = useLang();
     const menuId = useId();
@@ -399,7 +413,7 @@ export function SiteNavigation({
             data-trailing-search={trailingSearch}
             onKeyDown={escape}
         >
-            {logo && <Logo logo={logo} />}
+            {logo && <Logo logo={logo} onClick={() => track('DOCS_HEADER-LOGO_CLICK')} />}
             {projectActions}
             <div className={styles.menu} id={menuId} ref={menu} data-open={panel === 'menu'}>
                 {registerMenu && <div ref={documents} className={styles.documents} />}
@@ -473,7 +487,10 @@ export function SiteNavigation({
                         aria-label={lang === 'ru' ? 'Меню' : 'Menu'}
                         aria-expanded={panel === 'menu'}
                         aria-controls={menuId}
-                        onClick={() => setPanel(panel === 'menu' ? undefined : 'menu')}
+                        onClick={() => {
+                            if (panel !== 'menu') track('DOCS_HEADER-SANDWICH-MENU_CLICK');
+                            setPanel(panel === 'menu' ? undefined : 'menu');
+                        }}
                     >
                         {panel === 'menu' ? <Xmark aria-hidden /> : <Bars aria-hidden />}
                     </button>

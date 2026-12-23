@@ -1,6 +1,7 @@
 import type {ComponentProps} from 'react';
 
 import {useComponents} from '@/client/shared/hooks/use-components';
+import {useStandardFeatures} from '@/client/shared/standard-features';
 import {isWebUrl} from '@/client/shared/web-url';
 
 type Target = {tld?: string; href?: string};
@@ -31,6 +32,7 @@ function isValidLanguage(item: Language) {
 
 export function StandardLanguageControl({compact, mobile, ...props}: Readonly<Props>) {
     const components = useComponents();
+    const {analytics} = useStandardFeatures();
     const langs = props.langs.filter(isValidLanguage);
 
     if (!components || langs.length < 2) return null;
@@ -39,18 +41,20 @@ export function StandardLanguageControl({compact, mobile, ...props}: Readonly<Pr
     // Components handles BCP 47 tags but still declares a closed enum of UI locales.
     const options = {...props, langs, availableLangs: props.availableLangs ?? []};
 
-    if (mobile) {
-        return (
-            <MobileControls
-                controlSize={ControlSizes.L}
-                userSettings={options as ComponentProps<typeof MobileControls>['userSettings']}
-            />
-        );
-    }
-
-    return (
+    const control = mobile ? (
+        <MobileControls
+            controlSize={ControlSizes.L}
+            userSettings={options as ComponentProps<typeof MobileControls>['userSettings']}
+        />
+    ) : (
         <ControlsLayout controlSize={compact ? ControlSizes.M : ControlSizes.L}>
             <LangControl {...(options as ComponentProps<typeof LangControl>)} />
         </ControlsLayout>
+    );
+
+    return analytics ? (
+        <components.AnalyticsProvider value={analytics}>{control}</components.AnalyticsProvider>
+    ) : (
+        control
     );
 }

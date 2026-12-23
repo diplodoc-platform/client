@@ -28,14 +28,24 @@ const labelThemes = [
     'clear',
 ] as const;
 
+// Components uses m/l/xl for the three sizes exposed by StandardPdfControl as S/M/L.
+function preparePdfSize(size: string | undefined) {
+    if (size === 'S' || size === 'm') return 'S';
+    if (size === 'M' || size === 'l') return 'M';
+    if (size === 'L' || size === 'xl') return 'L';
+    return undefined;
+}
+
 function preparePdf(options: StaticFeatureOptions['pdf']): StandardFeatures['pdf'] {
     if (typeof options?.href !== 'string' || !options.href) return undefined;
 
-    const {href, position, size, icon} = options;
+    const {href, position, icon} = options;
+    const size = preparePdfSize(options.size);
+
     return {
         href,
         position: position === 'header' ? 'header' : 'toc',
-        ...((size === 'S' || size === 'M' || size === 'L') && {size}),
+        ...(size && {size}),
         ...(typeof icon === 'string' && icon && {icon}),
     };
 }

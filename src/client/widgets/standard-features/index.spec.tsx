@@ -36,8 +36,8 @@ vi.mock('@/client/shared/hooks/components-runtime', () => ({
         </button>
     ),
     ControlSizes: {M: 'm', L: 'l', XL: 'xl'},
-    PdfControl: ({pdfLink, icon}: ComponentProps<typeof PdfControl>) => (
-        <a href={pdfLink}>
+    PdfControl: ({pdfLink, icon, size}: ComponentProps<typeof PdfControl>) => (
+        <a href={pdfLink} data-size={size}>
             <img src={icon} alt="Download PDF" />
         </a>
     ),
@@ -130,6 +130,33 @@ describe('standard page controls', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Preview'}));
         expect(await screen.findByText('Limited access')).toBeVisible();
         expect(screen.getAllByRole('link')).toHaveLength(1);
+    });
+
+    it.each([
+        ['toc', 'S', 'm'],
+        ['header', 'M', 'l'],
+        ['toc', 'L', 'xl'],
+        ['header', undefined, 'm'],
+        ['toc', undefined, 'l'],
+    ] as const)('renders the %s PDF with size %s as %s', async (position, size, expected) => {
+        const pdf = {href: 'guide.pdf', icon: '_assets/pdf.svg', position, size};
+        const server = new DOMParser().parseFromString(
+            renderToString(<Controls features={{pdf}} />),
+            'text/html',
+        );
+        const initial = server.querySelector('a[aria-label="PDF"]');
+        expect(initial?.classList.contains('g-button_size_' + expected)).toBe(true);
+        expect(initial?.querySelector('img')?.getAttribute('src')).toBe(pdf.icon);
+        expect(initial?.querySelector('img')?.width).toBe(expected === 'm' ? 16 : 20);
+
+        render(<Controls features={{pdf}} />);
+
+        const icon = await screen.findByAltText('Download PDF');
+        const link = screen.getByRole('link');
+        expect(link.closest(position === 'toc' ? 'nav' : 'header')).not.toBeNull();
+        expect(link).toHaveAttribute('href', pdf.href);
+        expect(link).toHaveAttribute('data-size', expected);
+        expect(icon).toHaveAttribute('src', pdf.icon);
     });
 
     it('rejects non-web PDF links', () => {

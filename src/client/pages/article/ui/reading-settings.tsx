@@ -2,6 +2,7 @@ import {useContext, useId} from 'react';
 import Gear from '@gravity-ui/icons/Gear';
 
 import {getLocale} from '@/client/shared/locale';
+import {useNavigationAnalytics} from '@/client/shared/navigation-analytics';
 import type {ReadingSettingsValue} from '@/client/shared/reading-layout';
 import {type ReadingTheme, ReadingThemeContext} from '@/client/shared/reading-theme';
 import {useLang} from '@/client/shared/uikit';
@@ -52,9 +53,16 @@ export function ReadingSettings({
     const readingTheme = useContext(ReadingThemeContext);
     const {lang} = useLang();
     const text = readingLabels(lang);
+    const track = useNavigationAnalytics();
 
     return (
-        <details className={styles.settings} data-compact={compact}>
+        <details
+            className={styles.settings}
+            data-compact={compact}
+            onToggle={(event) => {
+                if (compact && event.currentTarget.open) track('DOCS_HEADER-SETTINGS_CLICK');
+            }}
+        >
             <summary aria-label={text.settings} title={text.settings}>
                 {compact && <Gear width={16} height={16} aria-hidden />}
                 {text.settings}

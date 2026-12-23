@@ -15,7 +15,6 @@ export {
     MobileControls,
     NeuroExpertModal,
     PdfControl,
-    ShareButton,
     Widgets,
     YandexMetrikaAdapter,
     SearchSuggest,

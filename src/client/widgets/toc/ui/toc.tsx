@@ -3,6 +3,7 @@ import {type MouseEvent, type ReactNode, useEffect, useId, useMemo, useRef, useS
 import {ArrowToggle} from '@gravity-ui/uikit';
 
 import {useIsSSR} from '@/client/shared/hooks';
+import {useNavigationAnalytics} from '@/client/shared/navigation-analytics';
 
 import styles from './toc.module.css';
 
@@ -114,6 +115,7 @@ export function Toc(props: TocProps) {
     // Preserve a complete no-script document, but only mount expanded branches
     // once the reader owns the disclosure controls.
     const isServer = useIsSSR();
+    const track = useNavigationAnalytics();
     const instanceId = useId();
     const activeAncestors = useMemo(
         () => findActiveAncestors(items, activeItemId),
@@ -213,7 +215,10 @@ export function Toc(props: TocProps) {
                                 aria-label={hasHref ? item.text : undefined}
                                 aria-expanded={expanded}
                                 aria-controls={childrenId}
-                                onClick={() => toggleItem(item.id)}
+                                onClick={() => {
+                                    if (!hasHref) track('DOCS_TOC_ITEM_CLICK');
+                                    toggleItem(item.id);
+                                }}
                             >
                                 <span aria-hidden="true" className={styles.icon}>
                                     <ArrowToggle direction={expanded ? 'bottom' : 'right'} />
@@ -226,7 +231,10 @@ export function Toc(props: TocProps) {
                                 href={item.href}
                                 className={`${styles.link} dc-toc-item__link`}
                                 aria-current={active ? 'page' : undefined}
-                                onClick={(event) => onItemClick?.(item, event)}
+                                onClick={(event) => {
+                                    track('DOCS_TOC_ITEM_CLICK', item.href);
+                                    onItemClick?.(item, event);
+                                }}
                             >
                                 {item.text}
                             </a>

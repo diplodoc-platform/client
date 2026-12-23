@@ -1,5 +1,5 @@
 import './article.css';
-import {createElement} from 'react';
+import {Fragment, createElement} from 'react';
 import {StaticLanguageControl} from './language-control';
 import {type ArticlePageData, usePage} from '../client/ui';
 import type {StaticArticleOptions, StaticDocumentOptions} from './types';
@@ -8,6 +8,7 @@ import {ArticleByline, EditLink} from './article-byline';
 import {type ApplicationBootstrap, createPageRouting, createTransferredStateKey} from '../client';
 import {searchLink} from '../client/entities/local-search/params';
 import {isWebUrl} from '../client/shared/web-url';
+import {StandardFeedback} from '../client/widgets/standard-features';
 import {bootstrapStandardPage, bootstrapStandardSearchPage} from '../client/standard';
 import {StaticContentRuntime} from './content-runtime';
 
@@ -66,6 +67,18 @@ function articleSlots({byline, tocTitle, lang}: StaticArticleOptions & StaticDoc
     };
 }
 
+function articleActions(
+    editHref: string | undefined,
+    lang: string,
+    features: StaticDocumentOptions['features'],
+) {
+    const edit = editHref && createElement(EditLink, {href: editHref, lang});
+    const feedback = features?.feedback;
+    if (!feedback || feedback.showAside === false) return edit;
+
+    return createElement(Fragment, null, edit, createElement(StandardFeedback, {aside: true}));
+}
+
 export const bootstrap: ApplicationBootstrap = (context) => {
     const options = context.runtime.transferredState.get(staticDocumentKey);
     if (!options) {
@@ -111,10 +124,7 @@ export const bootstrap: ApplicationBootstrap = (context) => {
             initialWide: true,
             readerToolbar: pdfPage
                 ? undefined
-                : {
-                      actions:
-                          editHref && createElement(EditLink, {href: editHref, lang: options.lang}),
-                  },
+                : {actions: articleActions(editHref, options.lang, features)},
             // The static publisher uses the output path as the article ID, including
             // extensionless links and directory indexes. Other hosts use opaque IDs.
             getArticleHref: (path) =>

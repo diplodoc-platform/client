@@ -17,15 +17,22 @@ vi.mock('@/client/shared/hooks/components-runtime', () => {
 
 vi.mock('@/client/shared/hooks/search-runtime', () => ({
     configure: vi.fn(),
-    SearchPage: ({items, filters, onPageChange, onSubmit}: ComponentProps<typeof SearchPage>) => (
+    SearchPage: ({
+        items,
+        filters,
+        totalItems,
+        itemsPerPage = 10,
+        onPageChange,
+        onSubmit,
+    }: ComponentProps<typeof SearchPage>) => (
         <>
+            {filters}
             {items.map(({url, title}) => (
                 <a key={url} href={url}>
                     {title}
                 </a>
             ))}
-            {filters}
-            <button onClick={() => onPageChange(2)}>Next</button>
+            {totalItems > itemsPerPage && <button onClick={() => onPageChange(2)}>Next</button>}
             <button onClick={() => onSubmit('new query')}>Submit</button>
         </>
     ),
@@ -36,10 +43,10 @@ vi.mock('@/client/shared/hooks/search-runtime', () => ({
     ),
 }));
 
-function result(title: string): SearchResults {
+function result(title: string, total = 1): SearchResults {
     return {
         items: [{type: 'page' as const, title, link: '/docs/result.html'}],
-        total: 1,
+        total,
     } as SearchResults;
 }
 
@@ -81,6 +88,7 @@ describe('Search results', () => {
             await waitFor(() => expect(page.filter).toHaveAttribute('data-count', '3'));
             expect(search).toHaveBeenCalledWith('', 1, 10, []);
             expect(screen.queryByText('Not a match')).toBeNull();
+            expect(screen.queryByRole('heading', {level: 2})).toBeNull();
         } finally {
             page.dispose();
         }
@@ -109,6 +117,48 @@ describe('Search results', () => {
         }
     });
 
+    it('shows the localized total for a tag-only search and clears it on empty results and errors', async () => {
+        const search = vi
+            .spyOn(LocalSearchProvider.prototype, 'search')
+            .mockResolvedValueOnce(result('Guide'))
+            .mockResolvedValueOnce(result('Overview', 11))
+            .mockResolvedValueOnce({items: [], total: 0})
+            .mockRejectedValueOnce(new Error('Search failed'));
+        const options = {worker: 'worker.js', api: 'api.js', link: 'index.html'};
+        const router = createMemoryRouter(
+            [{path: '*', element: <LocalSearchPage search={options} />}],
+            {initialEntries: ['/search?tags=docs']},
+        );
+
+        try {
+            render(
+                <UIKitProvider lang="ru">
+                    <RouterProvider router={router} />
+                </UIKitProvider>,
+            );
+            expect(await screen.findByRole('heading', {level: 2})).toHaveTextContent(
+                'Результаты по запросу (1)',
+            );
+            expect(search).toHaveBeenCalledWith('', 1, 10, ['docs']);
+            expect(screen.queryByText('Next')).toBeNull();
+
+            await act(async () => router.navigate('/search?query=overview'));
+            expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(
+                'Результаты по запросу (11)',
+            );
+            expect(screen.getByText('Next')).toBeVisible();
+
+            await act(async () => router.navigate('/search?query=missing'));
+            expect(screen.queryByRole('heading', {level: 2})).toBeNull();
+
+            await act(async () => router.navigate('/search?query=error'));
+            expect(screen.getByRole('alert')).toHaveTextContent('Поиск недоступен');
+            expect(screen.queryByRole('heading', {level: 2})).toBeNull();
+        } finally {
+            router.dispose();
+        }
+    });
+
     it('synchronizes filters, pagination and history and ignores obsolete responses', async () => {
         let complete!: (results: SearchResults) => void;
         const first = new Promise<SearchResults>((resolve) => {
@@ -119,7 +169,9 @@ describe('Search results', () => {
         const search = vi
             .spyOn(LocalSearchProvider.prototype, 'search')
             .mockReturnValueOnce(first)
-            .mockResolvedValue(result('Latest'));
+            .mockResolvedValueOnce(result('Latest', 1234))
+            .mockResolvedValueOnce(result('Second page', 1234))
+            .mockResolvedValue(result('New match', 3));
 
         const options = {
             worker: '_search/worker.js',
@@ -140,23 +192,32 @@ describe('Search results', () => {
             );
             const filter = await screen.findByText('docs');
             expect(search).toHaveBeenCalledWith('test', 1, 10, []);
+            expect(screen.queryByRole('heading', {level: 2})).toBeNull();
 
             fireEvent.click(filter);
             expect(await screen.findByText('Latest')).toHaveAttribute('href', '/docs/result.html');
             await act(async () => complete(result('Obsolete')));
             expect(screen.queryByText('Obsolete')).toBeNull();
+            expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(
+                'Search results (1,234)',
+            );
 
             await act(async () => {
                 fireEvent.click(screen.getByText('Next'));
             });
             expect(search).toHaveBeenLastCalledWith('test', 2, 10, ['docs']);
             expect(router.state.location.search).toBe('?query=test&tags=docs&page=2');
+            expect(screen.getByText('Second page')).toBeVisible();
+            expect(screen.getByRole('heading', {level: 2})).toHaveTextContent(
+                'Search results (1,234)',
+            );
 
             await act(async () => {
                 fireEvent.click(screen.getByText('Submit'));
             });
             expect(search).toHaveBeenLastCalledWith('new query', 1, 10, ['docs']);
             expect(router.state.location.pathname).toBe('/docs/_search/en/index.html');
+            expect(screen.getByRole('heading', {level: 2})).toHaveTextContent('Search results (3)');
 
             await act(async () => router.navigate(-1));
             expect(search).toHaveBeenLastCalledWith('test', 2, 10, ['docs']);

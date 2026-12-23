@@ -1,4 +1,9 @@
-import type {Analytics, TocLabel, YandexMetrikaAdapterConfig} from '@diplodoc/components';
+import type {
+    Analytics,
+    FeedbackSendData,
+    TocLabel,
+    YandexMetrikaAdapterConfig,
+} from '@diplodoc/components';
 
 import {createContext, useContext} from 'react';
 
@@ -8,6 +13,8 @@ export interface StandardFeatures {
         readonly url: string;
         readonly page: string;
         readonly showComment?: boolean;
+        /** Static reader toolbar. Set false to keep only the article-end form. */
+        readonly showAside?: boolean;
     };
     readonly tocLabel?: TocLabel;
     readonly pdf?: {
@@ -23,10 +30,17 @@ export interface StandardFeatures {
     };
 }
 
+export interface FeedbackRating {
+    page: string;
+    type: FeedbackSendData['type'];
+}
+
 interface StandardFeaturesContextValue {
     features?: StandardFeatures;
     components?: typeof import('./hooks/components-runtime');
     analytics?: Analytics;
+    rating?: FeedbackRating;
+    setRating?: (rating: FeedbackRating) => void;
 }
 
 export const StandardFeaturesContext = createContext<StandardFeaturesContextValue>({});

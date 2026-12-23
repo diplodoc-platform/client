@@ -85,6 +85,21 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
         navigate({search: searchLink('', text, nextPage, nextTags)});
     };
 
+    const filters =
+        availableTags.length || tags.length ? (
+            <TagsFilter
+                tags={availableTags}
+                selectedTags={tags}
+                tagCounts={results?.tagCounts}
+                onChange={(value) => update(query, 1, value)}
+            />
+        ) : null;
+
+    const {messages, localeCode} = getLocale(lang);
+    const total = results?.total ?? 0;
+    // SearchPage only uses totalItems for pagination. Its filters slot precedes the result list.
+    const showTotal = hasRequest && Boolean(results?.items?.length) && total > 0;
+
     return (
         <>
             {results === null && (
@@ -98,7 +113,7 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
                     description,
                 }))}
                 page={page}
-                totalItems={results?.total ?? 0}
+                totalItems={total}
                 itemsPerPage={itemsPerPage}
                 onPageChange={(value) => update(query, value, tags)}
                 onSubmit={(value) => update(value, 1, tags)}
@@ -107,14 +122,17 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
                 selectedTags={tags}
                 onResetFilters={() => update(query, 1, [])}
                 filters={
-                    availableTags.length || tags.length ? (
-                        <TagsFilter
-                            tags={availableTags}
-                            selectedTags={tags}
-                            tagCounts={results?.tagCounts}
-                            onChange={(value) => update(query, 1, value)}
-                        />
-                    ) : null
+                    showTotal ? (
+                        <>
+                            {filters}
+                            <h2 className={styles.resultsTitle}>
+                                {messages.search['search_request-query']} (
+                                {total.toLocaleString(localeCode)})
+                            </h2>
+                        </>
+                    ) : (
+                        filters
+                    )
                 }
             />
         </>

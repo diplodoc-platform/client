@@ -3,6 +3,7 @@ import {useContext} from 'react';
 import {useComponents} from '@/client/shared/hooks/use-components';
 import {HeaderSettingsContext} from '@/client/shared/reading-layout';
 import {ReadingThemeContext} from '@/client/shared/reading-theme';
+import {useStandardFeatures} from '@/client/shared/standard-features';
 import {useThemeValue} from '@/client/shared/uikit';
 
 export function HeaderSettings({showLayout}: {readonly showLayout: boolean}) {
@@ -10,6 +11,7 @@ export function HeaderSettings({showLayout}: {readonly showLayout: boolean}) {
     const theme = useContext(ReadingThemeContext);
     const resolved = useThemeValue();
     const components = useComponents();
+    const {analytics} = useStandardFeatures();
 
     if (!components || !layout) return null;
 
@@ -18,7 +20,7 @@ export function HeaderSettings({showLayout}: {readonly showLayout: boolean}) {
     const canSwitch = theme?.options.includes('light') && theme.options.includes('dark');
     const selectedSize = Object.values(TextSizes).find((value) => value === textSize);
 
-    return (
+    const control = (
         <ControlsLayout controlSize={ControlSizes.L}>
             <SettingsControl
                 textSize={selectedSize}
@@ -39,5 +41,11 @@ export function HeaderSettings({showLayout}: {readonly showLayout: boolean}) {
                 }
             />
         </ControlsLayout>
+    );
+
+    return analytics ? (
+        <components.AnalyticsProvider value={analytics}>{control}</components.AnalyticsProvider>
+    ) : (
+        control
     );
 }

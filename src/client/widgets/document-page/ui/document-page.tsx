@@ -2,7 +2,6 @@ import {type FC, type ReactNode, useContext, useEffect, useId, useRef, useState}
 
 import {createPortal} from 'react-dom';
 import {Button} from '@gravity-ui/uikit';
-import ArrowShapeTurnUpRight from '@gravity-ui/icons/ArrowShapeTurnUpRight';
 import ArrowUp from '@gravity-ui/icons/ArrowUp';
 import Bars from '@gravity-ui/icons/Bars';
 import ChevronDown from '@gravity-ui/icons/ChevronDown';
@@ -10,9 +9,9 @@ import Xmark from '@gravity-ui/icons/Xmark';
 import SquareListUl from '@gravity-ui/icons/SquareListUl';
 
 import {DocumentMenuContext} from '@/client/shared/document-menu';
-import {getLocale} from '@/client/shared/locale';
 import {useLang} from '@/client/shared/uikit';
 
+import {SharePage} from './share-page';
 import styles from './document-page.module.css';
 
 export interface DocumentPageProps {
@@ -74,43 +73,6 @@ function BackToTop() {
                 <ArrowUp aria-hidden />
             </Button.Icon>
         </Button>
-    );
-}
-
-function SharePage() {
-    const {lang} = useLang();
-    const [copied, setCopied] = useState(false);
-    const {share: messages} = getLocale(lang).messages;
-    const label = messages['share-text'];
-    const confirmation = messages['link-copied-text'];
-
-    useEffect(() => {
-        if (!copied) return undefined;
-        const timer = window.setTimeout(() => setCopied(false), 2000);
-        return () => window.clearTimeout(timer);
-    }, [copied]);
-
-    async function share() {
-        const url = window.location.href;
-        try {
-            if (navigator.share) {
-                await navigator.share({title: document.title, url});
-                return;
-            }
-
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
-        } catch (error) {
-            if (error instanceof DOMException && error.name === 'AbortError') return;
-            window.prompt(label, url);
-        }
-    }
-
-    return (
-        <button type="button" className={styles.share} aria-label={label} onClick={share}>
-            <ArrowShapeTurnUpRight width={20} height={20} aria-hidden />
-            <span role="status">{copied && confirmation}</span>
-        </button>
     );
 }
 
@@ -195,7 +157,7 @@ function PageNavigation({
                     </details>
                 )}
                 {!section && title && <span className={styles.pageTitle}>{title}</span>}
-                <SharePage />
+                <SharePage title={title} />
             </div>
             {tree}
         </>

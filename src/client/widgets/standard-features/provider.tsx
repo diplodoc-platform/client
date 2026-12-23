@@ -1,7 +1,11 @@
-import {type PropsWithChildren, useEffect, useMemo} from 'react';
+import {type PropsWithChildren, useEffect, useMemo, useState} from 'react';
 
 import {useComponents} from '@/client/shared/hooks/use-components';
-import {type StandardFeatures, StandardFeaturesContext} from '@/client/shared/standard-features';
+import {
+    type FeedbackRating,
+    type StandardFeatures,
+    StandardFeaturesContext,
+} from '@/client/shared/standard-features';
 
 // Inline host integrations must not insert nodes into a document React is still hydrating.
 function NeuroExpertReady() {
@@ -18,6 +22,7 @@ export function StandardFeaturesProvider({
     children,
 }: PropsWithChildren<{features?: StandardFeatures; mobileMenu?: boolean}>) {
     const components = useComponents(Boolean(features || mobileMenu));
+    const [rating, setRating] = useState<FeedbackRating>();
     const {gtm, metrika} = features?.analytics ?? {};
     const analytics = useMemo(() => {
         if (!components || !metrika?.length) return undefined;
@@ -26,8 +31,8 @@ export function StandardFeaturesProvider({
         return new components.Analytics({adapters});
     }, [components, metrika]);
     const context = useMemo(
-        () => ({features, components, analytics}),
-        [features, components, analytics],
+        () => ({features, components, analytics, rating, setRating}),
+        [features, components, analytics, rating],
     );
 
     useEffect(() => {

@@ -3,6 +3,7 @@ import ArrowRight from '@gravity-ui/icons/ArrowRight';
 
 import type {ArticleLinkHandler} from '@/client/entities/article';
 import {getLocale} from '@/client/shared/locale';
+import {useNavigationAnalytics} from '@/client/shared/navigation-analytics';
 import {useLang} from '@/client/shared/uikit';
 import type {TocItem} from '@/client/widgets/toc';
 
@@ -43,6 +44,7 @@ function adjacentArticles(items: readonly TocItem[], activeItemId: string) {
 
 export function AdjacentArticles({items, activeItemId, onNavigate}: AdjacentArticlesProps) {
     const {lang} = useLang();
+    const track = useNavigationAnalytics();
     const text = getLocale(lang).messages['toc-nav-panel'];
     if (activeItemId === undefined) return null;
 
@@ -59,7 +61,12 @@ export function AdjacentArticles({items, activeItemId, onNavigate}: AdjacentArti
                 data-adjacent-article={direction}
                 rel={external ? 'noopener noreferrer' : direction}
                 target={external ? '_blank' : undefined}
-                onClick={(event) => onNavigate?.(item.href, event, event.currentTarget)}
+                onClick={(event) => {
+                    track(
+                        direction === 'prev' ? 'DOCS_FOOTER-PREV_CLICK' : 'DOCS_FOOTER-NEXT_CLICK',
+                    );
+                    onNavigate?.(item.href, event, event.currentTarget);
+                }}
             >
                 <span className={styles.direction}>{label}</span>{' '}
                 <span className={styles.title}>
