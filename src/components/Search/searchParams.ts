@@ -1,4 +1,5 @@
 export interface SearchParams {
+    group: string;
     query: string;
     page: number;
     tags: string[];
@@ -30,7 +31,12 @@ function normalizeTags(tags: string[] = []): string[] {
     return [...seen];
 }
 
-export function buildSearchParams(query: string, page = 1, tags: string[] = []): string {
+export function buildSearchParams(
+    query: string,
+    page = 1,
+    tags: string[] = [],
+    group = '',
+): string {
     const params: string[] = [];
 
     if (query) {
@@ -39,6 +45,10 @@ export function buildSearchParams(query: string, page = 1, tags: string[] = []):
 
     if (tags.length) {
         params.push(`tags=${tags.map(encodeURIComponent).join(',')}`);
+    }
+
+    if (group) {
+        params.push(`searchGroup=${encodeURIComponent(group)}`);
     }
 
     if (page > 1) {
@@ -53,8 +63,9 @@ export function buildSearchUrl(
     query: string,
     page = 1,
     tags: string[] = [],
+    group = '',
 ): string {
-    const params = buildSearchParams(query, page, tags);
+    const params = buildSearchParams(query, page, tags, group);
     return params ? `${pathname}?${params}` : pathname;
 }
 
@@ -68,6 +79,7 @@ export function parseSearchParams(search: string): SearchParams {
     const tags = normalizeTags((rawTags || '').split(',').filter(Boolean).map(decodeTag));
 
     return {
+        group: params.get('searchGroup') || '',
         query: params.get('query') || '',
         page: Number(params.get('page')) || 1,
         tags,

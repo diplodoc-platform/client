@@ -63,18 +63,18 @@ const HANDLERS = {
         return;
     },
 
-    async suggest({query, count = 10}: SuggestMessage) {
+    async suggest({query, count = 10, group}: SuggestMessage) {
         AssertConfig(self.config);
         AssertApi(self.api);
 
-        return await self.api.suggest(query, count);
+        return await self.api.suggest(query, count, group);
     },
 
-    async search({query, count = 10, page = 1, tags = []}: SearchMessage) {
+    async search({query, count = 10, page = 1, tags = [], group}: SearchMessage) {
         AssertConfig(self.config);
         AssertApi(self.api);
 
-        return await self.api.search(query, count, page, tags);
+        return await self.api.search(query, count, page, tags, group);
     },
 } as const;
 

@@ -1,14 +1,22 @@
 import type {ISearchProvider, SearchSuggestApi} from '@diplodoc/components';
 
 import {useCallback, useMemo, useRef, useState} from 'react';
-import {AiIcon, NeuroExpertModal, SearchSuggest, useInterface} from '@diplodoc/components';
+import {
+    AiIcon,
+    NeuroExpertModal,
+    SearchScopeFilter,
+    SearchSuggest,
+    useInterface,
+} from '@diplodoc/components';
 import {Icon} from '@gravity-ui/uikit';
 import {Magnifier} from '@gravity-ui/icons';
 import block from 'bem-cn-lite';
 
 import {updateRootClassName} from '../../utils';
 import {useNeuroExpert} from '../NeuroExpert';
+import {useSearch} from '../index';
 
+import {DefaultSearchProvider} from './provider';
 import {useProvider} from './useProvider';
 import './Suggest.scss';
 
@@ -19,7 +27,22 @@ function SearchButton() {
 }
 
 export function Suggest() {
-    const provider: ISearchProvider | null = useProvider();
+    const base = useProvider();
+    const groups = useSearch()?.resources?.groups;
+    const [group, setGroup] = useState('');
+    // Reuse the worker when switching the scope. Each scope has its own suggestion cache.
+    const provider = useMemo<ISearchProvider | null>(() => {
+        if (!group || !(base instanceof DefaultSearchProvider)) {
+            return base;
+        }
+
+        return {
+            init: base.init,
+            suggest: (query) => base.suggest(query, group),
+            search: (query, page, count, tags) => base.search(query, page, count, tags, group),
+            link: (query, page, tags) => base.link(query, page, tags, group),
+        };
+    }, [base, group]);
     const suggest = useRef<SearchSuggestApi>(null);
     const isSearchHidden = useInterface('search');
 
@@ -65,6 +88,11 @@ export function Suggest() {
             <SearchSuggest
                 ref={suggest}
                 provider={provider}
+                popupHeader={
+                    groups?.length ? (
+                        <SearchScopeFilter groups={groups} value={group} onChange={setGroup} />
+                    ) : undefined
+                }
                 onFocus={onFocus}
                 onBlur={onBlur}
                 endContent={<SearchButton />}

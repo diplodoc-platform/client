@@ -13,23 +13,25 @@ export class DefaultSearchProvider implements ISearchProvider, SearchProviderExt
     }
 
     init = () => {
-        this.worker = initWorker({
+        this.worker ??= initWorker({
             ...this.config,
             base: this.base,
             mark: 'Suggest__Item__Marker',
         });
     };
 
-    async suggest(query: string) {
+    async suggest(query: string, group?: string) {
         return this.request({
             type: 'suggest',
+            group,
             query,
         }) as Promise<ISearchResult[]>;
     }
 
-    async search(query: string, page = 1, count = 10, tags: string[] = []) {
+    async search(query: string, page = 1, count = 10, tags: string[] = [], group?: string) {
         return this.request({
             type: 'search',
+            group,
             query,
             page,
             count,
@@ -37,8 +39,8 @@ export class DefaultSearchProvider implements ISearchProvider, SearchProviderExt
         }) as Promise<{items: ISearchResult[]; total: number; tagCounts?: Record<string, number>}>;
     }
 
-    link = (query: string, page = 1, tags: string[] = []) =>
-        buildSearchLink(this.base, this.config, query, page, tags);
+    link = (query: string, page = 1, tags: string[] = [], group?: string) =>
+        buildSearchLink(this.base, this.config, query, page, tags, group);
 
     private get base() {
         return window.location.href.split('/').slice(0, -this.config.depth).join('/');
