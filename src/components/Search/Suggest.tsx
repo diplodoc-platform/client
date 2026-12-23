@@ -97,7 +97,7 @@ export function Suggest() {
                 onBlur={onBlur}
                 endContent={<SearchButton />}
                 className={b('input')}
-                classNameContainer={`${b()} ${onAiAction ? b('with-ai') : ''}`}
+                classNameContainer={`${b({scoped: Boolean(groups?.length)})} ${onAiAction ? b('with-ai') : ''}`}
                 classNameClose={b('close')}
                 closeButton={true}
                 startContent={onAiAction ? <AiIcon /> : undefined}
