@@ -117,6 +117,7 @@ export type SearchResultData = Partial<ISearchResult> & {
 
 export interface FormattedSearchResultItem {
     source?: string;
+    tags?: string[];
     title: string;
     url: string;
     description: string;

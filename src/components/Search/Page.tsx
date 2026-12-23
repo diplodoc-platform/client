@@ -1,7 +1,13 @@
 import type {FormattedSearchResultData, SearchProviderExtended, SearchResultData} from './types';
 
 import {type FC, useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {SearchPage, SearchScopeFilter, TagsFilter} from '@diplodoc/components';
+import {
+    SearchPage,
+    SearchResultCard,
+    SearchScopeFilter,
+    SearchTagsSelect,
+    TagsFilter,
+} from '@diplodoc/components';
 import block from 'bem-cn-lite';
 
 import {useSearch} from '../index';
@@ -29,6 +35,7 @@ function formatResults(searchResults: SearchResultData[]): FormattedSearchResult
         url: result?.url || result?.link || '#',
         description: result?.description || result?.content || result?.text || '',
         source: result?.source,
+        tags: result?.tags,
         section: result?.section || result?.hierarchy?.lvl1 || '',
     }));
 }
@@ -154,21 +161,34 @@ export const Page: FC = () => {
     );
     const hasRequest = Boolean(query.trim() || group || selectedTags.length);
 
-    const tagsFilter =
-        availableTags.length || selectedTags.length ? (
-            <TagsFilter
-                tags={availableTags}
-                selectedTags={selectedTags}
-                tagCounts={tagCounts}
-                onChange={handleTagsChange}
-            />
-        ) : null;
+    const tagsFilter = groups?.length ? (
+        <SearchTagsSelect
+            tags={availableTags}
+            selected={selectedTags}
+            counts={tagCounts}
+            onChange={handleTagsChange}
+        />
+    ) : (
+        <TagsFilter
+            tags={availableTags}
+            selectedTags={selectedTags}
+            tagCounts={tagCounts}
+            onChange={handleTagsChange}
+        />
+    );
+    const filters = availableTags.length || selectedTags.length ? tagsFilter : null;
+    const tagLink = (tag: string) => buildSearchUrl(window.location.pathname, '', 1, [tag], group);
 
     return (
-        <div className={b()}>
+        <div className={b({scoped: Boolean(groups?.length)})}>
             <SearchPage
                 query={query}
                 items={results}
+                renderItem={
+                    groups?.length
+                        ? (item) => <SearchResultCard item={item} tagLink={tagLink} />
+                        : undefined
+                }
                 page={page}
                 totalItems={total}
                 onPageChange={handlePageChange}
@@ -179,16 +199,16 @@ export const Page: FC = () => {
                 onResetFilters={() => handleTagsChange([])}
                 filters={
                     groups?.length ? (
-                        <>
+                        <div className="dc-search-scopes">
                             <SearchScopeFilter
                                 groups={groups}
                                 value={group}
                                 onChange={handleGroupChange}
                             />
-                            {tagsFilter}
-                        </>
+                            {filters}
+                        </div>
                     ) : (
-                        tagsFilter
+                        filters
                     )
                 }
             />

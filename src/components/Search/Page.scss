@@ -18,3 +18,24 @@
         width: 100%;
     }
 }
+
+.Search_scoped {
+    padding-block-start: var(--g-spacing-5);
+    max-width: 778px;
+
+    .dc-search-page__search-field,
+    .dc-search-page__search-item {
+        margin-block-end: var(--g-spacing-6);
+    }
+
+    .dc-search-page__subtitle {
+        font-size: var(--g-text-header-1-font-size);
+        line-height: var(--g-text-header-1-line-height);
+        font-weight: 600;
+        margin-block: 0 var(--g-spacing-4);
+    }
+
+    @media (max-width: 768px) {
+        padding-inline: var(--g-spacing-1);
+    }
+}
