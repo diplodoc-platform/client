@@ -37,3 +37,12 @@ test('tag parsing decodes spaces and preserves malformed percent escapes', () =>
     const {tags} = context.exports.parseSearchParams('?tags=a+b+c,c%2Bd,broken%ZZ+tag');
     assert.deepEqual(Array.from(tags), ['a b c', 'c+d', 'broken%zz tag']);
 });
+
+test('keeps the selected guide with query, tags and pagination', () => {
+    const url = context.exports.buildSearchUrl('/_search/en/', 'API', 3, ['guide'], 'a+b');
+    const params = context.exports.parseSearchParams(new URL(url, 'https://example.test/').search);
+    assert.equal(params.group, 'a+b');
+    assert.equal(params.page, 3);
+    assert.deepEqual(Array.from(params.tags), ['guide']);
+    assert.equal(context.exports.parseSearchParams('?query=test').group, '');
+});

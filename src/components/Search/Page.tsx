@@ -1,7 +1,7 @@
 import type {FormattedSearchResultData, SearchProviderExtended, SearchResultData} from './types';
 
 import {type FC, useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {SearchPage, TagsFilter} from '@diplodoc/components';
+import {SearchPage, SearchScopeFilter, TagsFilter} from '@diplodoc/components';
 import block from 'bem-cn-lite';
 
 import {useSearch} from '../index';
@@ -13,8 +13,8 @@ import './Page.scss';
 
 const b = block('Search');
 
-function setUrlParams(query: string, page: number, tags: string[]) {
-    const url = buildSearchUrl(window.location.pathname, query, page, tags);
+function setUrlParams(query: string, page: number, tags: string[], group: string) {
+    const url = buildSearchUrl(window.location.pathname, query, page, tags, group);
 
     window.history.pushState({}, '', url);
 }
@@ -28,6 +28,7 @@ function formatResults(searchResults: SearchResultData[]): FormattedSearchResult
         title: result?.title || result?.hierarchy?.lvl0 || result?.hierarchy?.lvl1 || '',
         url: result?.url || result?.link || '#',
         description: result?.description || result?.content || result?.text || '',
+        source: result?.source,
         section: result?.section || result?.hierarchy?.lvl1 || '',
     }));
 }
@@ -39,6 +40,8 @@ export const Page: FC = () => {
     const router = useRouter();
     const search = useSearch();
 
+    const groups = search?.resources?.groups;
+    const [group, setGroup] = useState('');
     const [query, setQuery] = useState<string>('');
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [page, setPage] = useState<number>(1);
@@ -55,12 +58,18 @@ export const Page: FC = () => {
     }, [provider]);
 
     useEffect(() => {
-        const {query: q, page: p, tags} = parseSearchParams(window.location.search);
+        const readLocation = () => {
+            const params = parseSearchParams(window.location.search);
+            setQuery(params.query);
+            setPage(params.page);
+            setSelectedTags(params.tags);
+            setGroup(groups?.some(({value}) => value === params.group) ? params.group : '');
+        };
 
-        setQuery(q);
-        setPage(p);
-        setSelectedTags(tags);
-    }, [router]);
+        readLocation();
+        window.addEventListener('popstate', readLocation);
+        return () => window.removeEventListener('popstate', readLocation);
+    }, [router, groups]);
 
     useEffect(() => {
         let cancelled = false;
@@ -70,7 +79,7 @@ export const Page: FC = () => {
             setTagCounts(undefined);
 
             providerRef.current
-                .search(query, page, ITEMS_PER_PAGE, selectedTags)
+                .search(query, page, ITEMS_PER_PAGE, selectedTags, group)
                 .then((searchResults) => {
                     if (cancelled) {
                         return;
@@ -105,39 +114,55 @@ export const Page: FC = () => {
         return () => {
             cancelled = true;
         };
-    }, [query, page, provider, selectedTags]);
+    }, [query, page, provider, selectedTags, group]);
 
     const handlePageChange = useCallback(
         (newPage: number) => {
-            setUrlParams(query, newPage, selectedTags);
+            setUrlParams(query, newPage, selectedTags, group);
             setPage(newPage);
         },
-        [query, selectedTags],
+        [query, selectedTags, group],
     );
 
     const handleQueryChange = useCallback(
         (newQuery: string) => {
-            setUrlParams(newQuery, 1, selectedTags);
+            setUrlParams(newQuery, 1, selectedTags, group);
             setQuery(newQuery);
             setPage(1);
         },
-        [selectedTags],
+        [selectedTags, group],
     );
 
     const handleTagsChange = useCallback(
         (tags: string[]) => {
-            setUrlParams(query, 1, tags);
+            setUrlParams(query, 1, tags, group);
             setSelectedTags(tags);
             setPage(1);
         },
-        [query],
+        [query, group],
     );
+
+    const handleGroupChange = (next: string) => {
+        setUrlParams(query, 1, selectedTags, next);
+        setPage(1);
+        setGroup(next);
+    };
 
     const availableTags = useMemo(
         () => [...new Set((search?.tags || []).filter((tag) => !tag.startsWith('_')))],
         [search?.tags],
     );
-    const hasRequest = Boolean(query.trim() || selectedTags.length);
+    const hasRequest = Boolean(query.trim() || group || selectedTags.length);
+
+    const tagsFilter =
+        availableTags.length || selectedTags.length ? (
+            <TagsFilter
+                tags={availableTags}
+                selectedTags={selectedTags}
+                tagCounts={tagCounts}
+                onChange={handleTagsChange}
+            />
+        ) : null;
 
     return (
         <div className={b()}>
@@ -153,14 +178,18 @@ export const Page: FC = () => {
                 selectedTags={selectedTags}
                 onResetFilters={() => handleTagsChange([])}
                 filters={
-                    availableTags.length || selectedTags.length ? (
-                        <TagsFilter
-                            tags={availableTags}
-                            selectedTags={selectedTags}
-                            tagCounts={tagCounts}
-                            onChange={handleTagsChange}
-                        />
-                    ) : null
+                    groups?.length ? (
+                        <>
+                            <SearchScopeFilter
+                                groups={groups}
+                                value={group}
+                                onChange={handleGroupChange}
+                            />
+                            {tagsFilter}
+                        </>
+                    ) : (
+                        tagsFilter
+                    )
                 }
             />
         </div>

@@ -1,4 +1,4 @@
-import type {ISearchResult, SearchSuggestPageItem} from '@diplodoc/components';
+import type {ISearchResult, SearchScope, SearchSuggestPageItem} from '@diplodoc/components';
 
 export interface AlgoliaQuerySettings {
     hitsPerPage?: number;
@@ -9,6 +9,7 @@ export interface AlgoliaQuerySettings {
 }
 
 export interface SearchData {
+    resources?: {groups?: SearchScope[]};
     api: string;
     link: string;
     lang: string;
@@ -49,12 +50,17 @@ export interface SearchResultItem {
 
 export interface WorkerApi {
     init?(): void | Promise<void>;
-    suggest(query: string, count: number): Promise<SearchSuggestPageItem[] | SearchResultItem[]>;
+    suggest(
+        query: string,
+        count: number,
+        group?: string,
+    ): Promise<SearchSuggestPageItem[] | SearchResultItem[]>;
     search(
         query: string,
         count: number,
         page: number,
         tags?: string[],
+        group?: string,
     ): Promise<{items: ISearchResult[]; total: number; tagCounts?: Record<string, number>}>;
 }
 
@@ -64,12 +70,14 @@ export type InitMessage = {
 
 export type SuggestMessage = {
     type: 'suggest';
+    group?: string;
     query: string;
     count?: number;
 };
 
 export type SearchMessage = {
     type: 'search';
+    group?: string;
     query: string;
     page?: number;
     count?: number;
@@ -84,6 +92,7 @@ export interface SearchProviderExtended {
         page?: number,
         count?: number,
         tags?: string[],
+        group?: string,
     ): Promise<{items: ISearchResult[]; total: number; tagCounts?: Record<string, number>}>;
     link(query: string, page?: number, tags?: string[]): string | null;
 }
@@ -107,6 +116,7 @@ export type SearchResultData = Partial<ISearchResult> & {
 };
 
 export interface FormattedSearchResultItem {
+    source?: string;
     title: string;
     url: string;
     description: string;

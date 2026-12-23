@@ -8,8 +8,9 @@ export function buildSearchLink(
     query?: string,
     page = 1,
     tags: string[] = [],
+    group?: string,
 ) {
-    const searchParams = buildSearchParams(query || '', page, tags);
+    const searchParams = buildSearchParams(query || '', page, tags, group);
     const params = searchParams ? `?${searchParams}` : '';
     const link = `${base}/${config.link}${params}`;
 
