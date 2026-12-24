@@ -1,6 +1,7 @@
 import type {ISearchProvider, ISearchResult} from '@diplodoc/components';
 import type {SearchConfig, SearchProviderExtended, WorkerConfig} from '../types';
 
+import {localSearchGroups} from './groups';
 import {buildSearchLink} from './utils/searchLink';
 
 export class DefaultSearchProvider implements ISearchProvider, SearchProviderExtended {
@@ -10,6 +11,10 @@ export class DefaultSearchProvider implements ISearchProvider, SearchProviderExt
 
     constructor(config: SearchConfig) {
         this.config = config;
+    }
+
+    get groups() {
+        return localSearchGroups(this.config);
     }
 
     init = () => {
@@ -99,7 +104,7 @@ function request(worker: Worker, message: object) {
     });
 }
 
-export function createProvider(config: SearchConfig): ISearchProvider | null {
+export function createProvider(config: SearchConfig): DefaultSearchProvider | null {
     if (!config) {
         return null;
     }

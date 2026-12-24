@@ -1,10 +1,10 @@
-import type {FormattedSearchResultData, SearchProviderExtended, SearchResultData} from './types';
+import type {FormattedSearchResultData, SearchResultData} from './types';
 
-import {type FC, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {type FC, useCallback, useEffect, useMemo, useState} from 'react';
 import {
     SearchPage,
+    SearchProjectFilter,
     SearchResultCard,
-    SearchScopeFilter,
     SearchTagsSelect,
     TagsFilter,
 } from '@diplodoc/components';
@@ -13,6 +13,7 @@ import block from 'bem-cn-lite';
 import {useSearch} from '../index';
 import {useRouter} from '../Router';
 
+import {resolveSearchGroup} from './provider/groups';
 import {useProvider} from './useProvider';
 import {buildSearchUrl, parseSearchParams} from './searchParams';
 import './Page.scss';
@@ -47,8 +48,9 @@ export const Page: FC = () => {
     const router = useRouter();
     const search = useSearch();
 
-    const groups = search?.resources?.groups;
-    const [group, setGroup] = useState('');
+    const groups = provider?.groups;
+    const [selection, setSelection] = useState('');
+    const group = resolveSearchGroup(selection, groups);
     const [query, setQuery] = useState<string>('');
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [page, setPage] = useState<number>(1);
@@ -57,11 +59,8 @@ export const Page: FC = () => {
     const [tagCounts, setTagCounts] = useState<Record<string, number>>();
     const [loading, setLoading] = useState<boolean>(false);
 
-    const providerRef = useRef<SearchProviderExtended | null>(null);
-
     useEffect(() => {
-        providerRef.current = provider as SearchProviderExtended;
-        provider?.init?.();
+        provider?.init();
     }, [provider]);
 
     useEffect(() => {
@@ -70,22 +69,22 @@ export const Page: FC = () => {
             setQuery(params.query);
             setPage(params.page);
             setSelectedTags(params.tags);
-            setGroup(groups?.some(({value}) => value === params.group) ? params.group : '');
+            setSelection(params.group);
         };
 
         readLocation();
         window.addEventListener('popstate', readLocation);
         return () => window.removeEventListener('popstate', readLocation);
-    }, [router, groups]);
+    }, [router]);
 
     useEffect(() => {
         let cancelled = false;
 
-        if (providerRef.current) {
+        if (provider) {
             setLoading(true);
             setTagCounts(undefined);
 
-            providerRef.current
+            provider
                 .search(query, page, ITEMS_PER_PAGE, selectedTags, group)
                 .then((searchResults) => {
                     if (cancelled) {
@@ -149,17 +148,23 @@ export const Page: FC = () => {
         [query, group],
     );
 
-    const handleGroupChange = (next: string) => {
-        setUrlParams(query, 1, selectedTags, next);
-        setPage(1);
-        setGroup(next);
-    };
+    const handleGroupChange = useCallback(
+        (next: string) => {
+            setUrlParams(query, 1, selectedTags, next);
+            setPage(1);
+            setSelection(next);
+        },
+        [query, selectedTags],
+    );
 
     const availableTags = useMemo(
         () => [...new Set((search?.tags || []).filter((tag) => !tag.startsWith('_')))],
         [search?.tags],
     );
     const hasRequest = Boolean(query.trim() || group || selectedTags.length);
+
+    // Resetting tags keeps the reader in the selected guide.
+    const resetTags = useCallback(() => handleTagsChange([]), [handleTagsChange]);
 
     const tagsFilter = groups?.length ? (
         <SearchTagsSelect
@@ -196,11 +201,11 @@ export const Page: FC = () => {
                 loading={loading}
                 hasRequest={hasRequest}
                 selectedTags={selectedTags}
-                onResetFilters={() => handleTagsChange([])}
+                onResetFilters={resetTags}
                 filters={
                     groups?.length ? (
                         <div className="dc-search-scopes">
-                            <SearchScopeFilter
+                            <SearchProjectFilter
                                 groups={groups}
                                 value={group}
                                 onChange={handleGroupChange}

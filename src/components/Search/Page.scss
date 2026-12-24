@@ -35,3 +35,11 @@
         padding-inline: var(--g-spacing-1);
     }
 }
+
+.dc-search-scope__menu [role='listbox'] {
+    // Restore native scrolling so long guide names do not lose space to a permanent gutter.
+    &::-webkit-scrollbar,
+    &::-webkit-scrollbar-track {
+        all: revert;
+    }
+}

@@ -176,6 +176,31 @@
     }
 }
 
+@media (min-width: map.get(variables.$screenBreakpoints, 'md')) {
+    // The project selector needs the full desktop header while search is focused.
+    .dc-root_focused-search .pc-desktop-navigation__wrapper:has(.Suggest_scoped) {
+        .pc-desktop-navigation__left,
+        .pc-desktop-navigation__navigation-container,
+        .pc-navigation-item:not(:has(.Suggest_scoped)) {
+            display: none;
+        }
+
+        .pc-desktop-navigation__right,
+        .pc-desktop-navigation__buttons,
+        .pc-navigation-item:has(.Suggest_scoped),
+        .Suggest_scoped {
+            flex: 1 1 100%;
+            min-width: 0;
+            max-width: 100%;
+            width: 100%;
+        }
+
+        .Suggest__close {
+            display: block;
+        }
+    }
+}
+
 @media (max-width: map.get(variables.$screenBreakpoints, 'md') - 1) {
     .dc-root_focused-search {
         .pc-navigation {
