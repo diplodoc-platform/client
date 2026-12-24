@@ -1,5 +1,21 @@
 # Changelog
 
+## [5.16.0](https://github.com/diplodoc-platform/client/compare/v5.15.2...v5.16.0) (2026-12-24)
+
+
+### Features
+
+* **search:** align local search filters and suggestions with the viewer ([5d0ed9d](https://github.com/diplodoc-platform/client/commit/5d0ed9dd9f867c93a7fd31f6c241e93d1c67fd4d))
+* **search:** preserve local guide selection across suggestions and results ([0bfa919](https://github.com/diplodoc-platform/client/commit/0bfa919d3c067fc720ceb327b8dce1a18695e8f0))
+
+
+### Bug Fixes
+
+* **deps:** Update dev:@diplodoc/components@6.4.0 ([89c7e38](https://github.com/diplodoc-platform/client/commit/89c7e3828ec4fe20748a4751ec36330b77554b94))
+* resolve React and React DOM from the same client installation ([287440f](https://github.com/diplodoc-platform/client/commit/287440f8725639fcf282be18cb8a607ee928cb93))
+* **search:** align result typography and project list scrolling with the viewer ([3f7ad39](https://github.com/diplodoc-platform/client/commit/3f7ad399857aa7e0b1535a94cc9d3c616b2cfd7f))
+* **search:** restore valid local guide selections and isolate project filters ([2a9c5ce](https://github.com/diplodoc-platform/client/commit/2a9c5ce6afb67d79ff20d3562a8d8efd150dc0b1))
+
 ## [5.15.2](https://github.com/diplodoc-platform/client/compare/v5.15.1...v5.15.2) (2026-12-08)
 
 
