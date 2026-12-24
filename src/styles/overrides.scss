@@ -133,8 +133,8 @@
 @media (max-width: map.get(variables.$screenBreakpoints, 'md') - 1) {
     .pc-navigation {
         & > .container-fluid {
-            padding-right: 0;
-            padding-left: 0;
+            padding-right: variables.$desktopHPadding;
+            padding-left: variables.$desktopHPadding;
         }
 
         .pc-overflow-scroller {
