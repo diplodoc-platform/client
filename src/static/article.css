@@ -12,6 +12,49 @@ html[data-toc-title] nav.dc-toc::before {
     content: attr(aria-label);
 }
 
+/* A headerless publication puts search directly before the reader tools.
+   Keep article HTML (including its own nav and footer) and both byline positions. */
+@media screen {
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > :is([data-site-navigation], .dc-reader-tools, footer),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > div:has(~ .dc-doc-layout, ~ [data-structured-page]),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > .dc-doc-layout
+        > :not(.dc-doc-page__main),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > .dc-doc-layout
+        > .dc-doc-page__main
+        > :not(.dc-doc-page__content, .dc-doc-page__updated),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .dc-doc-page__main
+        > .dc-doc-page__content
+        > .dc-doc-page__feedback {
+        display: none;
+    }
+
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > .dc-doc-layout {
+        display: block;
+        --document-header-height: 0px;
+        --document-toolbar-height: 0px;
+        --sticky-header-height: 0px;
+        --sticky-toolbar-height: 0px;
+    }
+
+    /* A saved reading mode normally narrows the column to leave space for controls. */
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .dc-doc-layout
+        > .dc-doc-page__main {
+        width: auto;
+    }
+}
+
 /* A date on its own is a time element. Only the full byline needs a wrapping row. */
 html[data-client-renderer='new-cli'] div.dc-doc-page__updated {
     display: flex;

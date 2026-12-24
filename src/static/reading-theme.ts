@@ -1,4 +1,5 @@
 import type {ReadingTheme} from '../client/ui';
+import {applyStaticEmbed} from './embed';
 
 type StaticTheme = Extract<ReadingTheme, 'light' | 'dark'>;
 type StorageArea = 'localStorage' | 'sessionStorage';
@@ -69,6 +70,8 @@ function restoreTheme(mirror = true): StaticTheme {
 /** Run from a blocking external head entry, before the parser creates the body. */
 export function applyStaticReadingTheme() {
     if (typeof document === 'undefined') return;
+
+    applyStaticEmbed(window);
     const root = document.documentElement;
     if (root.dataset.clientRenderer !== 'new-cli' || restoreTheme(false) !== 'dark') return;
 

@@ -31,24 +31,27 @@ export interface TocProps {
     className?: string;
 }
 
-function groupState(item: TocItem, expandedIds: readonly string[]) {
+const rowClass = [styles.row, 'dc-toc-item__text'].filter(Boolean).join(' ');
+const clickableRowClass = `${rowClass} dc-toc-item__text_clicable`;
+const linkClass = `${styles.link} dc-toc-item__link`;
+
+function groupState(item: TocItem, expandedIds: ReadonlySet<string>) {
     const hasChildren = Boolean(item.items?.length);
     const labeled = item.labeled === true;
 
     return {
         hasChildren,
         labeled,
-        expanded: labeled || expandedIds.includes(item.id),
         collapsible: hasChildren && !labeled,
+        expanded: hasChildren && (labeled || expandedIds.has(item.id)),
     };
 }
 
-function initialGroups(items: readonly TocItem[]): string[] {
-    const groups: string[] = [];
+function initialGroups(items: readonly TocItem[], groups: string[] = []): string[] {
     for (const item of items) {
         if (!item.items?.length) continue;
         if (item.expanded) groups.push(item.id);
-        groups.push(...initialGroups(item.items));
+        initialGroups(item.items, groups);
     }
 
     return groups;
@@ -154,8 +157,10 @@ export function Toc(props: TocProps) {
         return null;
     }
 
+    const expandedSet = new Set(expandedIds);
+
     function toggleItem(id: string) {
-        const next = expandedIds.includes(id)
+        const next = expandedSet.has(id)
             ? expandedIds.filter((expandedId) => expandedId !== id)
             : [...expandedIds, id];
 
@@ -177,36 +182,29 @@ export function Toc(props: TocProps) {
         parentPath: string,
         visible = true,
     ): ReactNode {
+        const baseClass = parentPath
+            ? 'dc-toc__list-item'
+            : 'dc-toc__list-item dc-toc__list-item_main';
+
         return currentItems.map((item, index) => {
-            const path = `${parentPath}-${index}`;
-            const childrenId = `${instanceId}${path}`;
-            const {hasChildren, labeled, expanded, collapsible} = groupState(item, expandedIds);
+            const {hasChildren, labeled, collapsible, expanded} = groupState(item, expandedSet);
+            const path = hasChildren ? `${parentPath}-${index}` : '';
+            const childrenId = hasChildren ? `${instanceId}${path}` : undefined;
             const hasHref = item.href !== undefined;
             const active = item.id === activeItemId;
 
+            let itemClass = baseClass;
+            if (labeled) itemClass += ' dc-toc__list-item_labeled';
+            if (active) itemClass += ' dc-toc__list-item_active';
+            if (expanded) itemClass += ' dc-toc__list-item_opened';
+
+            const row = hasHref || collapsible ? clickableRowClass : rowClass;
+
             return (
-                <li
-                    key={item.id}
-                    className={[
-                        'dc-toc__list-item',
-                        !parentPath && 'dc-toc__list-item_main',
-                        labeled && 'dc-toc__list-item_labeled',
-                        active && 'dc-toc__list-item_active',
-                        hasChildren && expanded && 'dc-toc__list-item_opened',
-                    ]
-                        .filter(Boolean)
-                        .join(' ')}
-                >
+                <li key={item.id} className={itemClass}>
                     <div
                         ref={visible && active ? revealActiveItem : undefined}
-                        className={[
-                            styles.row,
-                            'dc-toc-item__text',
-                            (hasHref || collapsible) && 'dc-toc-item__text_clicable',
-                            active && 'dc-toc-item__text_active',
-                        ]
-                            .filter(Boolean)
-                            .join(' ')}
+                        className={active ? `${row} dc-toc-item__text_active` : row}
                     >
                         {collapsible && (
                             <button
@@ -229,7 +227,7 @@ export function Toc(props: TocProps) {
                         {hasHref ? (
                             <a
                                 href={item.href}
-                                className={`${styles.link} dc-toc-item__link`}
+                                className={linkClass}
                                 aria-current={active ? 'page' : undefined}
                                 onClick={(event) => {
                                     track('DOCS_TOC_ITEM_CLICK', item.href);

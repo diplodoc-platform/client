@@ -35,7 +35,7 @@ vi.mock('@/client/shared/hooks/use-components', () => ({
             : undefined,
 }));
 
-async function openPage(header = false) {
+async function openPage(header = false, embedded = false) {
     const html = await renderStaticPage({
         document: {
             baseHref: './',
@@ -59,19 +59,26 @@ async function openPage(header = false) {
     document.write(html);
     document.close();
 
+    expect(document.documentElement).not.toHaveAttribute('data-static-embed');
+    if (embedded) document.documentElement.dataset.staticEmbed = 'true';
+
     const article = document.querySelector('article');
     expect(article).toHaveClass('text-size_m');
     const queryClient = browserArticleCache();
     const runtime = createBrowserRuntime({queryClient});
     const {element} = await bootstrap({
         runtime,
+        embedded,
         providers: [staticRouting.provideDataSource({load: vi.fn()})],
     });
+    const hydrationErrors = vi.spyOn(console, 'error');
     const onRecoverableError = vi.fn();
     const root = await act(async () => hydrateRoot(document, element, {onRecoverableError}));
     await waitFor(() => expect(document.querySelector('[data-reading-mode]')).toBeInTheDocument());
     expect(document.querySelector('article')).toBe(article);
     expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(hydrationErrors).not.toHaveBeenCalled();
+    hydrationErrors.mockRestore();
 
     return async () => {
         await act(async () => root.unmount());
@@ -87,6 +94,17 @@ afterEach(() => {
 });
 
 describe('Static reading preferences', () => {
+    it('hydrates a prepainted embedded article without replacing the document or controls', async () => {
+        const close = await openPage(true, true);
+
+        try {
+            expect(document.documentElement).toHaveAttribute('data-static-embed', 'true');
+            expect(document.querySelector('[data-site-navigation]')).toBeInTheDocument();
+        } finally {
+            await close();
+        }
+    });
+
     it('round-trips v5 strings between standalone article and header controls', async () => {
         sessionStorage.setItem('textSize', 's');
         sessionStorage.setItem('wideFormat', 'false');

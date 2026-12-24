@@ -5,7 +5,7 @@ import {renderToReadableStream} from 'react-dom/server.browser';
 import {DocumentPostambleContext} from '@/client/shared/libs/document-postamble-context';
 
 import {prepareDocumentStream} from './prepare-document-stream';
-import {SerializeStateStream, type SerializeStateStreamOptions} from './serialize-state-stream';
+import type {SerializeStateStreamOptions} from './serialize-state-stream';
 
 export type RenderToStreamOptions = RenderToReadableStreamOptions & SerializeStateStreamOptions;
 
@@ -18,7 +18,9 @@ export async function renderToStream(
     const {getState, signal, ...renderOptions} = options;
     signal?.throwIfAborted();
 
-    const documentStream = getState ? prepareDocumentStream(renderOptions) : undefined;
+    const documentStream = getState
+        ? prepareDocumentStream({...renderOptions, getState})
+        : undefined;
     const content = documentStream
         ? createElement(
               DocumentPostambleContext.Provider,
@@ -49,17 +51,12 @@ export async function renderToStream(
     // byte controller. Abort the renderer while its controller is still open.
     // Node 24 supports transformer.cancel, which is missing from lib.dom.
     const forward: Transformer<Uint8Array, Uint8Array> & {cancel(reason: unknown): void} = {
+        ...documentStream?.transformer,
         cancel(reason) {
             cancellation.abort(reason);
         },
     };
-    const output = stream.pipeThrough(new TransformStream(forward), {preventCancel: true});
-
-    const body = documentStream
-        ? output
-              .pipeThrough(documentStream.movePostamble)
-              .pipeThrough(new SerializeStateStream({getState, nonce: renderOptions.nonce}))
-        : output;
+    const body = stream.pipeThrough(new TransformStream(forward), {preventCancel: true});
 
     return Object.assign(body, {allReady});
 }

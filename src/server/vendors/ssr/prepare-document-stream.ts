@@ -3,14 +3,22 @@ import {randomUUID} from 'node:crypto';
 
 import type {RenderToReadableStreamOptions} from 'react-dom/server';
 
-import {CLOSING_TAGS, escapeAttribute} from './serialize-state-stream';
+import {
+    CLOSING_TAGS,
+    type SerializeStateStreamOptions,
+    createStateTransformer,
+    escapeAttribute,
+} from './serialize-state-stream';
 
 const closingTags = Buffer.from(CLOSING_TAGS);
 
 export function prepareDocumentStream(
-    options: Pick<RenderToReadableStreamOptions, 'nonce' | 'bootstrapScriptContent'>,
+    options: Pick<RenderToReadableStreamOptions, 'nonce' | 'bootstrapScriptContent'> & {
+        getState: NonNullable<SerializeStateStreamOptions['getState']>;
+    },
 ) {
     const {nonce, bootstrapScriptContent} = options;
+    const state = createStateTransformer(options);
     // React 18 emits closing tags before streamed Suspense chunks. The SDK Body
     // marks that exact pair because Router can emit arbitrary-length hydration
     // data after it. The inline bootstrap marker also supports plain documents.
@@ -25,10 +33,23 @@ export function prepareDocumentStream(
     let found = false;
     let movedPostamble = false;
 
-    const movePostamble = new TransformStream<Uint8Array, Uint8Array>({
+    // The marker scan already retains the possible closing tags. Only a fragment
+    // without a marked or adjacent postamble needs the trailing suffix check.
+    function writeAfterMarker(
+        chunk: Uint8Array,
+        controller: TransformStreamDefaultController<Uint8Array>,
+    ) {
+        if (movedPostamble) {
+            controller.enqueue(chunk);
+        } else {
+            state.transform(chunk, controller);
+        }
+    }
+
+    const transformer: Transformer<Uint8Array, Uint8Array> = {
         transform(chunk, controller) {
             if (found) {
-                controller.enqueue(chunk);
+                writeAfterMarker(chunk, controller);
                 return;
             }
 
@@ -57,13 +78,14 @@ export function prepareDocumentStream(
                 closeOffset >= start &&
                 bytes.subarray(closeOffset, markerOffset).equals(closingTags);
             movedPostamble ||= adjacentPostamble;
-            controller.enqueue(
+            writeAfterMarker(
                 bytes.subarray(start, adjacentPostamble ? closeOffset : markerOffset),
+                controller,
             );
             if (hasBootstrapContent) {
-                controller.enqueue(Buffer.from(script));
+                writeAfterMarker(Buffer.from(script), controller);
             }
-            controller.enqueue(bytes.subarray(markerOffset + boundary.length));
+            writeAfterMarker(bytes.subarray(markerOffset + boundary.length), controller);
             found = true;
             tail = Buffer.alloc(0);
         },
@@ -71,15 +93,14 @@ export function prepareDocumentStream(
             if (!found) {
                 throw new Error('React SSR did not emit the document bootstrap marker');
             }
-            if (movedPostamble) {
-                controller.enqueue(closingTags);
-            }
+
+            return state.flush(controller);
         },
-    });
+    };
 
     return {
         bootstrapScriptContent: `${marker}${bootstrapScriptContent ?? ''}`,
-        movePostamble,
+        transformer,
         postambleId,
     };
 }

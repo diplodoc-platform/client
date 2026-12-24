@@ -228,6 +228,51 @@ describe('Toc', () => {
         expect(link?.closest('ul')?.hidden).toBe(true);
     });
 
+    it('hydrates a large TOC with escaped links and prunes closed rows only after hydration', async () => {
+        const links = Array.from({length: 568}, (_, index) => ({
+            id: String(index),
+            text: `Page ${index} <em>🌍</em> & "more"`,
+            href: `/p/${index}?lang=en&title="quoted"`,
+        }));
+        const toc = [
+            {id: 'closed', text: 'Closed', items: links},
+            {id: 'open', text: 'Open', items: [{id: 'active', text: 'Active', href: '/active'}]},
+        ];
+        const element = <Toc ariaLabel="Contents" items={toc} activeItemId="active" />;
+        const container = document.createElement('div');
+        container.innerHTML = renderToString(element);
+        const active = container.querySelector('[aria-current="page"]');
+        const button = container.querySelector('button');
+        const serverLinks = Array.from(container.querySelectorAll('a'));
+
+        expect(serverLinks.map((link) => link.getAttribute('href'))).toEqual([
+            ...links.map((link) => link.href),
+            '/active',
+        ]);
+        const lastClosedLink = serverLinks.at(-2);
+        expect(lastClosedLink).toHaveTextContent('Page 567 <em>🌍</em> & "more"');
+        expect(container.querySelector('em')).toBeNull();
+        expect(button).toHaveAttribute('aria-controls', lastClosedLink?.closest('ul')?.id);
+        expect(active).toHaveAttribute('href', '/active');
+
+        const onRecoverableError = vi.fn();
+        let root: ReturnType<typeof hydrateRoot> | undefined;
+        try {
+            await act(async () => {
+                root = hydrateRoot(container, element, {onRecoverableError});
+            });
+
+            expect(onRecoverableError).not.toHaveBeenCalled();
+            expect(container.querySelectorAll('a')).toHaveLength(1);
+            expect(container.querySelector('a')).toBe(active);
+            expect(container.querySelector('button')).toBe(button);
+            fireEvent.click(within(container).getByRole('button', {name: 'Closed'}));
+            expect(container.querySelectorAll('a')).toHaveLength(links.length + 1);
+        } finally {
+            await act(async () => root?.unmount());
+        }
+    });
+
     it('passes the prepared item and cancellable event to the host', () => {
         const onItemClick = vi.fn((_item, event) => event.preventDefault());
 

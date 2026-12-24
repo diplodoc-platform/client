@@ -5,7 +5,7 @@ import {type ArticlePageData, usePage} from '../client/ui';
 import type {StaticArticleOptions, StaticDocumentOptions} from './types';
 import {ArticleByline, EditLink} from './article-byline';
 
-import {type ApplicationBootstrap, createPageRouting, createTransferredStateKey} from '../client';
+import {type BootstrapContext, createPageRouting, createTransferredStateKey} from '../client';
 import {searchLink} from '../client/entities/local-search/params';
 import {isWebUrl} from '../client/shared/web-url';
 import {StandardFeedback} from '../client/widgets/standard-features';
@@ -79,7 +79,7 @@ function articleActions(
     return createElement(Fragment, null, edit, createElement(StandardFeedback, {aside: true}));
 }
 
-export const bootstrap: ApplicationBootstrap = (context) => {
+export function bootstrap<Result>(context: BootstrapContext<Result> & {embedded?: boolean}) {
     const options = context.runtime.transferredState.get(staticDocumentKey);
     if (!options) {
         throw new Error('Static document configuration was not transferred');
@@ -108,6 +108,7 @@ export const bootstrap: ApplicationBootstrap = (context) => {
         scrollRestoration: 'browser' as const,
         htmlAttributes: {
             'data-client-renderer': 'new-cli',
+            ...(context.embedded && {'data-static-embed': 'true'}),
             ...(pdfPage && {'data-pdf-page': 'true'}),
             ...(tocTitle && {'data-toc-title': 'true'}),
         },
@@ -155,4 +156,4 @@ export const bootstrap: ApplicationBootstrap = (context) => {
         },
         context,
     );
-};
+}

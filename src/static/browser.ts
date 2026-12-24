@@ -12,6 +12,7 @@ import '@diplodoc/tabs-extension/runtime';
 
 import './styles.css';
 import {bootstrap, staticDocumentKey, staticRouting} from './application';
+import {applyStaticEmbed} from './embed';
 import {browserArticleCache} from './static-content';
 import {watchEntry} from './watch';
 
@@ -31,6 +32,8 @@ async function hydrate() {
 
         const {element} = await bootstrap({
             runtime,
+            // Older manifests may omit the blocking head entry.
+            embedded: applyStaticEmbed(window),
             providers: options?.searchPage
                 ? []
                 : [
