@@ -1,10 +1,10 @@
-import type {ISearchProvider, SearchSuggestApi} from '@diplodoc/components';
+import type {SearchSuggestApi} from '@diplodoc/components';
 
-import {useCallback, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
     AiIcon,
     NeuroExpertModal,
-    SearchScopeFilter,
+    SearchProjectFilter,
     SearchSuggest,
     useInterface,
 } from '@diplodoc/components';
@@ -14,9 +14,10 @@ import block from 'bem-cn-lite';
 
 import {updateRootClassName} from '../../utils';
 import {useNeuroExpert} from '../NeuroExpert';
-import {useSearch} from '../index';
+import {useRouter} from '../Router';
 
-import {DefaultSearchProvider} from './provider';
+import {resolveSearchGroup, withSearchGroup} from './provider/groups';
+import {parseSearchParams} from './searchParams';
 import {useProvider} from './useProvider';
 import './Suggest.scss';
 
@@ -28,21 +29,20 @@ function SearchButton() {
 
 export function Suggest() {
     const base = useProvider();
-    const groups = useSearch()?.resources?.groups;
-    const [group, setGroup] = useState('');
-    // Reuse the worker when switching the scope. Each scope has its own suggestion cache.
-    const provider = useMemo<ISearchProvider | null>(() => {
-        if (!group || !(base instanceof DefaultSearchProvider)) {
-            return base;
-        }
+    const {pathname} = useRouter();
+    const groups = base?.groups;
+    const [selection, setSelection] = useState('');
+    const group = resolveSearchGroup(selection, groups);
+    const provider = useMemo(() => withSearchGroup(base, group), [base, group]);
 
-        return {
-            init: base.init,
-            suggest: (query) => base.suggest(query, group),
-            search: (query, page, count, tags) => base.search(query, page, count, tags, group),
-            link: (query, page, tags) => base.link(query, page, tags, group),
-        };
-    }, [base, group]);
+    useEffect(() => {
+        const readLocation = () => setSelection(parseSearchParams(window.location.search).group);
+
+        readLocation();
+        window.addEventListener('popstate', readLocation);
+        return () => window.removeEventListener('popstate', readLocation);
+    }, [pathname]);
+
     const suggest = useRef<SearchSuggestApi>(null);
     const isSearchHidden = useInterface('search');
 
@@ -90,7 +90,11 @@ export function Suggest() {
                 provider={provider}
                 popupHeader={
                     groups?.length ? (
-                        <SearchScopeFilter groups={groups} value={group} onChange={setGroup} />
+                        <SearchProjectFilter
+                            groups={groups}
+                            value={group}
+                            onChange={setSelection}
+                        />
                     ) : undefined
                 }
                 onFocus={onFocus}

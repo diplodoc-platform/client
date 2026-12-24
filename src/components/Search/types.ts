@@ -1,4 +1,4 @@
-import type {ISearchResult, SearchScope, SearchSuggestPageItem} from '@diplodoc/components';
+import type {ISearchResult, SearchProject, SearchSuggestPageItem} from '@diplodoc/components';
 
 export interface AlgoliaQuerySettings {
     hitsPerPage?: number;
@@ -9,7 +9,7 @@ export interface AlgoliaQuerySettings {
 }
 
 export interface SearchData {
-    resources?: {groups?: SearchScope[]};
+    resources?: {groups?: SearchProject[]};
     api: string;
     link: string;
     lang: string;
@@ -86,7 +86,7 @@ export type SearchMessage = {
 
 export interface SearchProviderExtended {
     init(): void;
-    suggest(query: string): Promise<ISearchResult[]>;
+    suggest(query: string, group?: string): Promise<ISearchResult[]>;
     search(
         query: string,
         page?: number,
@@ -94,7 +94,7 @@ export interface SearchProviderExtended {
         tags?: string[],
         group?: string,
     ): Promise<{items: ISearchResult[]; total: number; tagCounts?: Record<string, number>}>;
-    link(query: string, page?: number, tags?: string[]): string | null;
+    link(query: string, page?: number, tags?: string[], group?: string): string | null;
 }
 
 export type Message = InitMessage | SuggestMessage | SearchMessage;

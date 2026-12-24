@@ -5,19 +5,23 @@ const vm = require('node:vm');
 const {test} = require('node:test');
 const ts = require('typescript');
 
-const source = fs.readFileSync(
-    path.join(__dirname, '../src/components/Search/searchParams.ts'),
-    'utf8',
-);
-const {outputText} = ts.transpileModule(source, {
-    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
-});
-const context = {exports: {}, URLSearchParams};
-vm.runInNewContext(outputText, context);
+function loadSearchModule(file) {
+    const source = fs.readFileSync(path.join(__dirname, '../src/components/Search', file), 'utf8');
+    const {outputText} = ts.transpileModule(source, {
+        compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
+    });
+    const context = {exports: {}, URLSearchParams};
+    vm.runInNewContext(outputText, context);
+    return context.exports;
+}
+
+const {buildSearchUrl, parseSearchParams} = loadSearchModule('searchParams.ts');
+const {localSearchGroups, resolveSearchGroup, withSearchGroup} =
+    loadSearchModule('provider/groups.ts');
 
 for (const pathname of ['/product/v1/_search/en/index.html', '/product/v1/_search/en/']) {
     test(`pagination preserves ${pathname} with a documentation-root base href`, () => {
-        const result = context.exports.buildSearchUrl(pathname, 'guide & api', 2, ['guide']);
+        const result = buildSearchUrl(pathname, 'guide & api', 2, ['guide']);
         const resolved = new URL(result, 'https://docs.example.test/product/v1/');
         assert.equal(resolved.pathname, pathname);
         assert.equal(resolved.searchParams.get('query'), 'guide & api');
@@ -28,21 +32,57 @@ for (const pathname of ['/product/v1/_search/en/index.html', '/product/v1/_searc
 
 test('clearing a query keeps the search page path and removes stale parameters', () => {
     assert.equal(
-        context.exports.buildSearchUrl('/product/v1/_search/en/index.html', '', 1, []),
+        buildSearchUrl('/product/v1/_search/en/index.html', '', 1, []),
         '/product/v1/_search/en/index.html',
     );
 });
 
 test('tag parsing decodes spaces and preserves malformed percent escapes', () => {
-    const {tags} = context.exports.parseSearchParams('?tags=a+b+c,c%2Bd,broken%ZZ+tag');
+    const {tags} = parseSearchParams('?tags=a+b+c,c%2Bd,broken%ZZ+tag');
     assert.deepEqual(Array.from(tags), ['a b c', 'c+d', 'broken%zz tag']);
 });
 
 test('keeps the selected guide with query, tags and pagination', () => {
-    const url = context.exports.buildSearchUrl('/_search/en/', 'API', 3, ['guide'], 'a+b');
-    const params = context.exports.parseSearchParams(new URL(url, 'https://example.test/').search);
+    const url = buildSearchUrl('/_search/en/', 'API', 3, ['guide'], 'a+b');
+    const params = parseSearchParams(new URL(url, 'https://example.test/').search);
     assert.equal(params.group, 'a+b');
     assert.equal(params.page, 3);
     assert.deepEqual(Array.from(params.tags), ['guide']);
-    assert.equal(context.exports.parseSearchParams('?query=test').group, '');
+    assert.equal(parseSearchParams('?query=test').group, '');
+});
+
+test('only local search exposes the guide filter', () => {
+    const resources = {groups: [{value: 'api', title: 'API'}]};
+    assert.equal(localSearchGroups({provider: 'local', resources}), resources.groups);
+    assert.equal(localSearchGroups({provider: 'local'}), undefined);
+    assert.equal(localSearchGroups({provider: 'algolia', resources}), undefined);
+    assert.equal(localSearchGroups({provider: 'custom', resources}), undefined);
+});
+
+test('unknown or unavailable guides fall back to all guides', () => {
+    const groups = [{value: 'api', title: 'API'}];
+    const {group} = parseSearchParams('?query=test&searchGroup=api');
+
+    assert.equal(resolveSearchGroup(group, groups), 'api');
+    assert.equal(resolveSearchGroup(group, []), '');
+    assert.equal(resolveSearchGroup(group, undefined), '');
+    assert.equal(resolveSearchGroup('removed', groups), '');
+    assert.equal(resolveSearchGroup('API', groups), '');
+});
+
+test('the scoped provider shares the worker and forwards the guide to every operation', () => {
+    const base = {
+        init: () => {},
+        suggest: (...args) => args,
+        search: (...args) => args,
+        link: (...args) => args,
+    };
+    const scoped = withSearchGroup(base, 'api');
+    assert.equal(withSearchGroup(null, 'api'), null);
+    assert.equal(withSearchGroup(base, ''), base);
+    assert.notEqual(scoped, withSearchGroup(base, 'cli'));
+    assert.equal(scoped.init, base.init);
+    assert.deepEqual(scoped.suggest('token'), ['token', 'api']);
+    assert.deepEqual(scoped.search('token', 2, 10, ['auth']), ['token', 2, 10, ['auth'], 'api']);
+    assert.deepEqual(scoped.link('token', 2, ['auth']), ['token', 2, ['auth'], 'api']);
 });

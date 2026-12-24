@@ -1,5 +1,3 @@
-import type {ISearchProvider} from '@diplodoc/components';
-
 import {useContext, useEffect, useMemo, useState} from 'react';
 
 import {RouterContext, SearchContext} from '../index';
@@ -11,7 +9,7 @@ export function useProvider() {
     const lang = useLang();
     const {depth = 0} = useContext(RouterContext);
     const search = useContext(SearchContext);
-    const [provider, setProvider] = useState<ISearchProvider | null>(null);
+    const [provider, setProvider] = useState<ReturnType<typeof createProvider>>(null);
 
     const config = useMemo(() => {
         if (!search) {
@@ -26,9 +24,7 @@ export function useProvider() {
     }, [lang, depth, search]);
 
     useEffect(() => {
-        if (config) {
-            setProvider(createProvider(config));
-        }
+        setProvider(config ? createProvider(config) : null);
     }, [config]);
 
     return provider;
