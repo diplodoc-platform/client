@@ -1,13 +1,8 @@
 import type {ISearchProvider, SearchSuggestPageItem} from '@diplodoc/components';
 
+import {localResources, localSearchGroups, resolveSearchGroup} from './groups';
 import {searchLink} from './params';
-import type {
-    AlgoliaSearchOptions,
-    SearchOptions,
-    SearchRequest,
-    SearchResources,
-    SearchResults,
-} from './types';
+import type {AlgoliaSearchOptions, SearchOptions, SearchRequest, SearchResults} from './types';
 
 interface HttpItem {
     title: string;
@@ -53,10 +48,6 @@ type AlgoliaInit = Pick<
     mark: string;
 };
 
-interface SearchWindow extends Window {
-    __DATA__?: {search?: {resources?: SearchResources}};
-}
-
 function localResource(path: string) {
     const url = new URL(path, document.baseURI);
     if (url.origin !== location.origin || url.protocol !== location.protocol) {
@@ -87,7 +78,7 @@ function readConfig(search: SearchOptions): SearchRequest | AlgoliaInit {
     const {api, tolerance, confidence} = search;
     // The index is produced after the articles. A small script in the host manifest
     // supplies the final content-addressed paths when the browser loads a page.
-    const resources = (window as SearchWindow).__DATA__?.search?.resources;
+    const resources = localResources();
     if (!resources?.index || !resources.registry) {
         throw new Error('Missing local search resources');
     }
@@ -121,27 +112,34 @@ export class LocalSearchProvider implements ISearchProvider {
         return () => this.dispose();
     }
 
-    link(query: string, page = 1, tags: string[] = []) {
-        return searchLink(this.options.link, query, page, tags);
+    link(query: string, page = 1, tags: string[] = [], group = '') {
+        return searchLink(this.options.link, query, page, tags, this.guide(group));
     }
 
-    async suggest(query: string) {
+    async suggest(query: string, selection = '') {
+        const group = this.guide(selection);
         await this.start();
         const items = await this.request<SearchSuggestPageItem[]>({
             type: 'suggest',
             query,
             count: 10,
+            ...(group && {group}),
         });
         return this.remote ? items.map(externalPage) : items;
     }
 
-    async search(query: string, page = 1, count = 10, tags: string[] = []) {
+    async search(query: string, page = 1, count = 10, tags: string[] = [], selection = '') {
+        const group = this.guide(selection);
         await this.start();
-        const request = {type: 'search' as const, query, count, page, tags};
+        const request = {type: 'search' as const, query, count, page, tags, ...(group && {group})};
         if (!this.remote) return this.request<SearchResults>(request);
 
         const result = await this.request<ProviderResults>(request);
         return {...result, items: result.items.map(externalPage)};
+    }
+
+    private guide(value: string) {
+        return value && resolveSearchGroup(value, localSearchGroups(this.options));
     }
 
     private get remote() {

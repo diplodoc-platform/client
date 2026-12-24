@@ -1,10 +1,17 @@
-import type {ISearchProvider} from '@diplodoc/components';
+import type {ISearchProvider, SearchProject, SearchSuggestProps} from '@diplodoc/components';
 
-import {useCallback, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
+import {
+    localSearchGroups,
+    resolveSearchGroup,
+    withSearchGroup,
+} from '@/client/entities/local-search/groups';
+import {readSearchParams} from '@/client/entities/local-search/params';
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
 import type {SearchOptions as PublicationSearch} from '@/client/entities/local-search/types';
 import {useComponents} from '@/client/shared/hooks/use-components';
+import {useLocation} from '@/client/shared/libs/router';
 import {useStandardFeatures} from '@/client/shared/standard-features';
 import {SearchForm} from '@/client/widgets/search-form';
 
@@ -67,6 +74,44 @@ function useSearchUpgrade() {
     return {remember, restore};
 }
 
+interface GroupedSuggestProps extends SearchSuggestProps {
+    components: NonNullable<ReturnType<typeof useComponents>>;
+    groups: SearchProject[];
+}
+
+function GroupedSuggest({
+    components,
+    groups,
+    provider: base,
+    ...props
+}: Readonly<GroupedSuggestProps>) {
+    const location = useLocation();
+    const [selection, setSelection] = useState(() => readSearchParams(location.search).group);
+    const group = resolveSearchGroup(selection, groups);
+    const provider = useMemo(() => withSearchGroup(base, group), [base, group]);
+
+    // The popup selection is local to this article until the reader opens all results.
+    useEffect(() => setSelection(readSearchParams(location.search).group), [location]);
+    // SearchSuggest switches cache identities. Only the owner releases the shared worker.
+    useEffect(() => base.init(), [base]);
+
+    return (
+        <components.SearchSuggest
+            {...props}
+            provider={provider}
+            classNameContainer={styles.grouped}
+            closeButton
+            popupHeader={
+                <components.SearchProjectFilter
+                    groups={groups}
+                    value={group}
+                    onChange={setSelection}
+                />
+            }
+        />
+    );
+}
+
 export function LocalSearchSuggest({search}: {readonly search: SearchOptions}) {
     const provider = useMemo(
         () => (search.provider === 'custom' ? search.adapter : new LocalSearchProvider(search)),
@@ -83,7 +128,7 @@ export function LocalSearchSuggest({search}: {readonly search: SearchOptions}) {
     const {remember, restore} = useSearchUpgrade();
     const [composing, setComposing] = useState(false);
 
-    if (!components || composing) {
+    if (!components || composing || typeof window === 'undefined') {
         return (
             <div
                 className={styles.search}
@@ -95,15 +140,21 @@ export function LocalSearchSuggest({search}: {readonly search: SearchOptions}) {
         );
     }
 
+    const groups = localSearchGroups(search);
+    const props: SearchSuggestProps = {
+        provider,
+        hasClear: true,
+        startContent: projectId ? <components.AiIcon /> : undefined,
+        focusFirstSearchResult: Boolean(projectId),
+        onAiAction: projectId ? setQuery : undefined,
+    };
     const control = (
         <div ref={restore} className={styles.search}>
-            <components.SearchSuggest
-                provider={provider}
-                hasClear
-                startContent={projectId ? <components.AiIcon /> : undefined}
-                focusFirstSearchResult={Boolean(projectId)}
-                onAiAction={projectId ? setQuery : undefined}
-            />
+            {groups?.length ? (
+                <GroupedSuggest {...props} groups={groups} components={components} />
+            ) : (
+                <components.SearchSuggest {...props} />
+            )}
             {projectId && (
                 <components.NeuroExpertModal
                     open={query !== undefined}

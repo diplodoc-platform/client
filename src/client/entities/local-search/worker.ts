@@ -17,9 +17,19 @@ async function execute(request: SearchRequest) {
             worker.importScripts(request.api);
             return worker.api.init?.();
         case 'suggest':
-            return worker.api.suggest(request.query, request.count);
+            return worker.api.suggest(
+                request.query,
+                request.count,
+                ...(request.group ? [request.group] : []),
+            );
         case 'search':
-            return worker.api.search(request.query, request.count, request.page, request.tags);
+            return worker.api.search(
+                request.query,
+                request.count,
+                request.page,
+                request.tags,
+                ...(request.group ? [request.group] : []),
+            );
         default:
             throw new Error('Unsupported search request');
     }

@@ -1,6 +1,11 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
 
-import {readSearchParams, searchLink} from '@/client/entities/local-search/params';
+import {localSearchGroups, resolveSearchGroup} from '@/client/entities/local-search/groups';
+import {
+    type SearchParams,
+    readSearchParams,
+    searchLink,
+} from '@/client/entities/local-search/params';
 import {LocalSearchProvider} from '@/client/entities/local-search/provider';
 import type {SearchOptions, SearchResults} from '@/client/entities/local-search/types';
 import {useSearchComponents} from '@/client/shared/hooks/use-components';
@@ -46,15 +51,11 @@ interface ResultsProps {
     components: NonNullable<ReturnType<typeof useSearchComponents>>;
 }
 
-function Results({search, components: {SearchPage, TagsFilter}}: Readonly<ResultsProps>) {
-    const {lang} = useLang();
-    const location = useLocation();
-    const navigate = useNavigate();
-    const {query, page, tags} = useMemo(() => readSearchParams(location.search), [location.search]);
+function useSearchResults(search: SearchOptions, {query, page, tags}: SearchParams, group: string) {
     const provider = useMemo(() => new LocalSearchProvider(search), [search]);
     const [results, setResults] = useState<SearchResults | null>();
     const availableTags = [...new Set(search.tags?.filter((tag) => !tag.startsWith('_')))];
-    const hasRequest = Boolean(query.trim() || tags.length);
+    const hasRequest = Boolean(query.trim() || tags.length || group);
     // The local index returns per-tag totals for an empty query.
     const loadCounts = availableTags.length > 0 && (search.provider ?? 'local') === 'local';
 
@@ -64,7 +65,10 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
         let cancelled = false;
         setResults(undefined);
         if (hasRequest || loadCounts) {
-            provider.search(query, page, itemsPerPage, tags).then(
+            const request = group
+                ? provider.search(query, page, itemsPerPage, tags, group)
+                : provider.search(query, page, itemsPerPage, tags);
+            request.then(
                 (data) => {
                     if (cancelled) return;
 
@@ -79,21 +83,91 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
         return () => {
             cancelled = true;
         };
-    }, [provider, hasRequest, loadCounts, query, page, tags]);
+    }, [provider, hasRequest, loadCounts, query, page, tags, group]);
 
-    const update = (text: string, nextPage: number, nextTags: string[]) => {
-        navigate({search: searchLink('', text, nextPage, nextTags)});
+    return {hasRequest, results, availableTags};
+}
+
+interface FilterProps {
+    components: ResultsProps['components'];
+    groups: ReturnType<typeof localSearchGroups>;
+    group: string;
+    tags: string[];
+    availableTags: string[];
+    counts?: SearchResults['tagCounts'];
+    changeTags: (tags: string[]) => void;
+    changeGroup: (group: string) => void;
+}
+
+function searchFilters({
+    components,
+    groups,
+    group,
+    tags,
+    availableTags,
+    counts,
+    changeTags,
+    changeGroup,
+}: FilterProps) {
+    const {TagsFilter} = components;
+    const showTags = Boolean(availableTags.length || tags.length);
+    if (groups?.length)
+        return (
+            <div className="dc-search-scopes">
+                <components.SearchProjectFilter
+                    groups={groups}
+                    value={group}
+                    onChange={changeGroup}
+                />
+                {showTags && (
+                    <components.SearchTagsSelect
+                        tags={availableTags}
+                        selected={tags}
+                        counts={counts}
+                        onChange={changeTags}
+                    />
+                )}
+            </div>
+        );
+    if (!showTags) return null;
+
+    return (
+        <TagsFilter
+            tags={availableTags}
+            selectedTags={tags}
+            tagCounts={counts}
+            onChange={changeTags}
+        />
+    );
+}
+
+function Results({search, components}: Readonly<ResultsProps>) {
+    const {SearchPage} = components;
+    const {lang} = useLang();
+    const location = useLocation();
+    const navigate = useNavigate();
+    const params = useMemo(() => readSearchParams(location.search), [location.search]);
+    const {query, page, tags} = params;
+    const groups = useMemo(() => localSearchGroups(search), [search]);
+    const group = resolveSearchGroup(params.group, groups);
+    const {hasRequest, results, availableTags} = useSearchResults(search, params, group);
+
+    const update = (text: string, nextPage: number, nextTags: string[], nextGroup = group) => {
+        navigate({search: searchLink('', text, nextPage, nextTags, nextGroup)});
     };
 
-    const filters =
-        availableTags.length || tags.length ? (
-            <TagsFilter
-                tags={availableTags}
-                selectedTags={tags}
-                tagCounts={results?.tagCounts}
-                onChange={(value) => update(query, 1, value)}
-            />
-        ) : null;
+    const changeTags = (value: string[]) => update(query, 1, value);
+    const tagLink = (tag: string) => searchLink(location.pathname, '', 1, [tag], group);
+    const filters = searchFilters({
+        components,
+        groups,
+        group,
+        availableTags,
+        tags,
+        counts: results?.tagCounts,
+        changeTags,
+        changeGroup: (value) => update(query, 1, tags, value),
+    });
 
     const {messages, localeCode} = getLocale(lang);
     const total = results?.total ?? 0;
@@ -107,11 +181,20 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
             )}
             <SearchPage
                 query={query}
-                items={(results?.items ?? []).map(({title, link, description}) => ({
-                    title,
-                    url: link,
-                    description,
-                }))}
+                items={(results?.items ?? []).map(
+                    ({title, link, description, source, tags: itemTags}) => ({
+                        title,
+                        url: link,
+                        description,
+                        source,
+                        tags: itemTags,
+                    }),
+                )}
+                renderItem={
+                    groups?.length
+                        ? (item) => <components.SearchResultCard item={item} tagLink={tagLink} />
+                        : undefined
+                }
                 page={page}
                 totalItems={total}
                 itemsPerPage={itemsPerPage}
@@ -120,19 +203,19 @@ function Results({search, components: {SearchPage, TagsFilter}}: Readonly<Result
                 loading={hasRequest && results === undefined}
                 hasRequest={hasRequest}
                 selectedTags={tags}
-                onResetFilters={() => update(query, 1, [])}
+                onResetFilters={() => changeTags([])}
                 filters={
-                    showTotal ? (
+                    filters || showTotal ? (
                         <>
                             {filters}
-                            <h2 className={styles.resultsTitle}>
-                                {messages.search['search_request-query']} (
-                                {total.toLocaleString(localeCode)})
-                            </h2>
+                            {showTotal && (
+                                <h2 className={styles.resultsTitle}>
+                                    {messages.search['search_request-query']} (
+                                    {total.toLocaleString(localeCode)})
+                                </h2>
+                            )}
                         </>
-                    ) : (
-                        filters
-                    )
+                    ) : null
                 }
             />
         </>

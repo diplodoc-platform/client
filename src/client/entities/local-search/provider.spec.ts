@@ -26,15 +26,31 @@ describe('Local search URL', () => {
         expect(link).toContain('tags=first,two%2C%20three');
         expect(readSearchParams(new URL(link, 'https://docs.test/guide/').search)).toEqual({
             query,
+            group: '',
             tags,
             page: 2,
         });
         expect(searchLink(options.link, '')).toBe(options.link);
     });
 
+    it('round-trips an encoded guide independently of filter tags and pagination', () => {
+        const group = 'Руководство & A+B,1';
+        const link = searchLink(options.link, 'docs', 2, ['api'], group);
+        expect(readSearchParams(new URL(link, 'https://docs.test/').search)).toEqual({
+            query: 'docs',
+            page: 2,
+            tags: ['api'],
+            group,
+        });
+        expect(searchLink(options.link, '', 1, [], group)).toBe(
+            options.link + '?searchGroup=' + encodeURIComponent(group),
+        );
+    });
+
     it('excludes private and duplicate tags and drops invalid page numbers', () => {
         expect(readSearchParams('?query=test+query&tags=A,a,_private,%ZZ&page=-2')).toEqual({
             query: 'test query',
+            group: '',
             tags: ['a', '%zz'],
             page: 1,
         });

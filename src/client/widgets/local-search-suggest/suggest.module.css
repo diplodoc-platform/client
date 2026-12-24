@@ -9,3 +9,68 @@
 .search form {
     padding: 0;
 }
+
+.grouped {
+    display: flex;
+    align-items: center;
+}
+
+.grouped > :global(.dc-search-suggest) {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.grouped > :global(.dc-search-suggest__close) {
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    margin: 0;
+    margin-inline-start: var(--g-spacing-2);
+    border: 0;
+    border-radius: var(--g-border-radius-m);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.grouped > :global(.dc-search-suggest__close):hover {
+    background: var(--g-color-base-simple-hover);
+}
+
+/* The popup lives in a portal outside the navigation. */
+:global(.dc-search-suggest__popup_scoped .Suggest__Item__Marker) {
+    padding: 0;
+    background: transparent;
+    font-weight: bold;
+    color: inherit;
+}
+
+/* The component keeps its focused state while focus moves to the guide selector. */
+.search:has(.grouped:global(.dc-search-suggest__wrapper_focused)) {
+    max-inline-size: 100%;
+}
+
+@media (min-width: 901px) {
+    [data-site-navigation]:has(.grouped:global(.dc-search-suggest__wrapper_focused))
+        > :not([data-site-actions]),
+    [data-site-actions]:has(.grouped:global(.dc-search-suggest__wrapper_focused))
+        > :not(:has(.grouped)),
+    [data-site-actions] > :has(.grouped:global(.dc-search-suggest__wrapper_focused)) > button {
+        display: none;
+    }
+
+    [data-site-navigation]
+        [data-site-actions]
+        > :has(.grouped:global(.dc-search-suggest__wrapper_focused)) {
+        margin-inline: 0;
+        flex: 1 1 100%;
+    }
+}
+
+@media (max-width: 900px) {
+    /* SiteNavigation already supplies a close button for its mobile panel. */
+    [data-site-actions] .grouped :global(.dc-search-suggest__close) {
+        display: none;
+    }
+}

@@ -17,6 +17,7 @@ export {
     PdfControl,
     Widgets,
     YandexMetrikaAdapter,
+    SearchProjectFilter,
     SearchSuggest,
     StageLabel,
     SettingsControl,

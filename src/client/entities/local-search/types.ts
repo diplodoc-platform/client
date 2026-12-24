@@ -1,4 +1,4 @@
-import type {SearchSuggestPageItem} from '@diplodoc/components';
+import type {SearchProject, SearchSuggestPageItem} from '@diplodoc/components';
 
 /** Paths are relative to the publication base URL, including nested static sites. */
 interface PublicationSearchOptions {
@@ -38,10 +38,11 @@ export interface SearchResources {
     index: string;
     registry: string;
     language?: string;
+    groups?: SearchProject[];
 }
 
 export interface SearchResults {
-    items: SearchSuggestPageItem[];
+    items: (SearchSuggestPageItem & {tags?: string[]})[];
     total: number;
     tagCounts?: Record<string, number>;
 }
@@ -60,5 +61,5 @@ export type SearchConfig = IndexConfig | HttpConfig;
 
 export type SearchRequest =
     | {type: 'init'; api: string; config: SearchConfig}
-    | {type: 'suggest'; query: string; count: number}
-    | {type: 'search'; query: string; count: number; page: number; tags: string[]};
+    | {type: 'suggest'; query: string; count: number; group?: string}
+    | {type: 'search'; query: string; count: number; page: number; tags: string[]; group?: string};

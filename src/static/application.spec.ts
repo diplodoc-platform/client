@@ -130,6 +130,7 @@ describe('Static article tags', () => {
         expect(url.searchParams.getAll('tags')).toEqual([tag]);
         expect(readSearchParams(url.search)).toEqual({
             query: 'foo bar',
+            group: '',
             page: 1,
             tags: [tag.toLowerCase()],
         });

@@ -20,6 +20,8 @@ interface ResultFields {
     breadcrumbs?: {name: string; url?: string}[];
     icon?: ReactNode;
     hint?: ReactNode;
+    source?: string;
+    tags?: string[];
 }
 
 interface PageSuggestion extends ResultFields {
@@ -37,12 +39,13 @@ type SearchResult = ResultFields &
 
 export interface SearchWorkerApi {
     init?(): void | Promise<void>;
-    suggest(query: string, count: number): Promise<PageSuggestion[]>;
+    suggest(query: string, count: number, group?: string): Promise<PageSuggestion[]>;
     search(
         query: string,
         count: number,
         page: number,
         tags?: string[],
+        group?: string,
     ): Promise<{items: SearchResult[]; total: number; tagCounts?: Record<string, number>}>;
 }
 

@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
+import {localSearchGroups, withSearchGroup} from './groups';
 import {LocalSearchProvider} from './provider';
 import type {ExternalSearchOptions, SearchRequest} from './types';
 
@@ -13,9 +14,81 @@ const options: ExternalSearchOptions = {
     options: {version: 'v1'},
 };
 
-describe('HTTP search worker', () => {
+async function installWorker(
+    suggest: ReturnType<typeof vi.fn>,
+    search: ReturnType<typeof vi.fn>,
+    scripts: ReturnType<typeof vi.fn>,
+    terminate: ReturnType<typeof vi.fn>,
+) {
+    vi.stubGlobal('api', {suggest, search});
+    vi.stubGlobal('config', undefined);
+    vi.stubGlobal('importScripts', scripts);
+    vi.stubGlobal('onmessage', null);
+    await import('./worker');
+    vi.stubGlobal(
+        'Worker',
+        class {
+            terminate = terminate;
+
+            postMessage(data: SearchRequest, ports: MessagePort[]) {
+                window.onmessage?.(new MessageEvent('message', {data, ports}));
+            }
+        },
+    );
+}
+
+describe('Search worker', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
+        vi.resetModules();
+    });
+
+    it('scopes both worker calls to a published guide and keeps one worker across selections', async () => {
+        const groups = [{value: 'guides', title: 'Guides'}];
+        const resources = {index: 'i.js', registry: 'r.js', groups};
+        const suggest = vi.fn().mockResolvedValue([]);
+        const search = vi.fn().mockResolvedValue({items: [], total: 0});
+        const terminate = vi.fn();
+        const scripts = vi.fn();
+
+        vi.stubGlobal('__DATA__', {search: {resources}});
+        await installWorker(suggest, search, scripts, terminate);
+
+        expect(localSearchGroups({})).toBe(groups);
+        for (const provider of ['algolia', 'external', 'custom']) {
+            expect(localSearchGroups({provider})).toBeUndefined();
+        }
+
+        const base = new LocalSearchProvider({
+            worker: options.worker,
+            link: options.link,
+            api: 'search.js',
+        });
+        const cleanup = base.init();
+
+        try {
+            const filtered = withSearchGroup(base, 'guides');
+            expect(filtered.init()).toBeUndefined();
+            await filtered.suggest('doc');
+            await filtered.search('doc', 2, 5, ['api']);
+            expect(filtered.link('doc', 2, ['api'])).toBe(
+                options.link + '?query=doc&tags=api&searchGroup=guides&page=2',
+            );
+            expect(suggest).toHaveBeenCalledWith('doc', 10, 'guides');
+            expect(search).toHaveBeenCalledWith('doc', 5, 2, ['api'], 'guides');
+
+            const all = withSearchGroup(base, '');
+            await all.suggest('doc');
+            await base.search('doc', 1, 10, [], 'unknown');
+            expect(suggest).toHaveBeenLastCalledWith('doc', 10);
+            expect(search).toHaveBeenLastCalledWith('doc', 10, 1, []);
+            expect(scripts).toHaveBeenCalledOnce();
+            expect(terminate).not.toHaveBeenCalled();
+        } finally {
+            cleanup();
+        }
+
+        expect(terminate).toHaveBeenCalledOnce();
     });
 
     it('serves suggestions and paginated results without an index or an API init method', async () => {
@@ -32,22 +105,7 @@ describe('HTTP search worker', () => {
         const search = vi.fn().mockResolvedValue({items: [item], total: 14, tagCounts: {guide: 2}});
         const scripts = vi.fn();
         const terminate = vi.fn();
-        vi.stubGlobal('api', {suggest, search});
-        vi.stubGlobal('config', undefined);
-        vi.stubGlobal('importScripts', scripts);
-        vi.stubGlobal('onmessage', null);
-        await import('./worker');
-
-        vi.stubGlobal(
-            'Worker',
-            class {
-                terminate = terminate;
-
-                postMessage(data: SearchRequest, ports: MessagePort[]) {
-                    window.onmessage?.(new MessageEvent('message', {data, ports}));
-                }
-            },
-        );
+        await installWorker(suggest, search, scripts, terminate);
 
         const provider = new LocalSearchProvider(options);
         const cleanup = provider.init();

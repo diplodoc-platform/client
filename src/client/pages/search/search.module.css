@@ -52,3 +52,21 @@
     padding: 0 3px 1px;
     border-radius: 4px;
 }
+
+.search:has(:global(.dc-search-scopes)) {
+    max-inline-size: 778px;
+    padding-block-start: var(--g-spacing-5);
+}
+
+.search :global(.dc-search-card .Suggest__Item__Marker) {
+    padding: 0;
+    background: transparent;
+    font-weight: bold;
+    color: inherit;
+}
+
+@media (max-width: 768px) {
+    .search:has(:global(.dc-search-scopes)) {
+        padding-inline: var(--g-spacing-1);
+    }
+}
