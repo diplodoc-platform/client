@@ -1,0 +1,128 @@
+/* Match inherited HTML direction, including before UIKit sets dir on the body.
+   Nested documents and explicit LTR fragments keep their own direction. */
+body.g-root:dir(rtl) {
+    --g-flow-direction: -1;
+    --g-flow-is-ltr: 0;
+    --g-flow-is-rtl: 1;
+}
+
+.dc-doc-leading-page__links-left:dir(rtl) {
+    padding-inline: 0 10px;
+}
+
+/* Constructor cards and links also appear inside embedded YFM blocks. */
+.pc-icon-wrapper__icon_icon-position_left:dir(rtl),
+.pc-content-list .pc-content-list__icon:dir(rtl) {
+    margin-inline: 0 12px;
+}
+
+.pc-content-list_size_s .pc-content-list__icon:dir(rtl),
+.pc-content-list .pc-content-list__item_without-title .pc-content-list__icon:dir(rtl) {
+    margin-inline-end: 8px;
+}
+
+.pc-title-item_justify_end:dir(rtl) {
+    text-align: end;
+}
+
+.pc-title-item__link:dir(rtl) {
+    padding-inline: 0 8px;
+}
+
+.pc-ToggleArrow_type_horizontal:dir(rtl),
+.pc-link-block__arrow:dir(rtl) {
+    scale: -1 1;
+}
+
+.pc-title-item__link:hover .pc-title-item__arrow:dir(rtl) {
+    margin-inline: 10px 0;
+}
+
+.pc-title-item__link:hover .pc-title-item__arrow_size_s:dir(rtl) {
+    margin-inline-start: 8px;
+}
+
+.pc-title-item__link:hover .pc-title-item__arrow_size_xs:dir(rtl) {
+    margin-inline-start: 6px;
+}
+
+/* Transform and Page Constructor ship physical offsets in their base styles. */
+.yfm :is(ul, ol):dir(rtl):where(:not(.yfm-tab-list, .yfm-tabs-dropdown-menu)) {
+    padding-inline: 2.2em 0;
+}
+
+.yfm.yfm_constructor_list_style ul:dir(rtl) {
+    padding-inline: 20px 0;
+}
+
+.yfm_constructor_list_style_dash ul li:dir(rtl)::before {
+    margin-inline: -20px 0;
+}
+
+.yfm table th:dir(rtl):where(:not([align], [class*='cell-align-'])) {
+    text-align: start;
+}
+
+.yfm_constructor_table th:dir(rtl) {
+    text-align: start !important;
+}
+
+.yfm blockquote:dir(rtl) {
+    padding-inline: 12px 0;
+    border-inline: none;
+    border-inline-start: 3px solid var(--yfm-color-accent, var(--yfm-color-accent-private));
+}
+
+.yfm :is(h1, h2, h3, h4, h5, h6) :is(.yfm-anchor, .yfm-clipboard-anchor):dir(rtl) {
+    float: inline-start;
+    padding-inline: 0 4px;
+    margin-inline: -24px 0;
+}
+
+.yfm table :is(h1, h2, h3, h4, h5, h6) :is(.yfm-anchor, .yfm-clipboard-anchor):dir(rtl) {
+    padding-inline: 0;
+    margin-inline: -1em 0;
+}
+
+.yfm .yfm-note:dir(rtl) {
+    padding-inline: 64px 20px;
+}
+
+.yfm .yfm-note > :first-child:dir(rtl)::before {
+    margin-inline: -44px 0;
+    padding-inline: 0 20px;
+    float: inline-start;
+}
+
+.yfm .yfm-cut > :is(.yfm-cut-title, .yfm-cut-content):dir(rtl) {
+    padding-inline: 30px 0;
+}
+
+.yfm-cut-title:dir(rtl)::before,
+.yfm-tabs-vertical .yfm-vertical-tab > label:dir(rtl)::before {
+    inset-inline: 0 auto;
+}
+
+.yfm-cut-title:dir(rtl)::before {
+    scale: -1 1;
+}
+
+.yfm-tab-list > .yfm-tab:dir(rtl):not(:last-child) {
+    margin-inline: 0 20px;
+}
+
+.yfm-tabs-vertical > .yfm-tab-panel:dir(rtl) {
+    margin-inline: 30px 0;
+}
+
+.yfm-tabs-vertical .yfm-vertical-tab > label:dir(rtl) {
+    padding-inline: 25px 0;
+}
+
+.yfm-tabs-dropdown .yfm-tabs-dropdown-select:dir(rtl) {
+    padding-inline: 10px 30px;
+}
+
+.yfm-tabs-dropdown .yfm-tabs-dropdown-select:dir(rtl)::after {
+    inset-inline: auto 10px;
+}

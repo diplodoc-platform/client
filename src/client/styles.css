@@ -1,0 +1,80 @@
+@import './pages/article/ui/constructor-content.css';
+
+.diplodoc-app {
+    min-height: 100%;
+}
+
+.diplodoc-app__content {
+    min-height: 100%;
+}
+
+.diplodoc-app__toc-label {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+[data-structured-page='constructor'] {
+    box-sizing: border-box;
+}
+
+/* The PDF preview reuses article rendering. Print its sections in document
+   order without the interactive reader chrome or a blank trailing sheet. */
+@media print {
+    html[data-pdf-page='true'] .diplodoc-app__content,
+    html[data-pdf-page='true'] .dc-doc-layout,
+    html[data-pdf-page='true'] .dc-doc-page__main {
+        display: block;
+        min-height: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        overflow: visible;
+    }
+
+    html[data-pdf-page='true'] .dc-doc-page > :not(.dc-doc-page__main),
+    html[data-pdf-page='true'] .dc-doc-page__main > :not(.dc-doc-page__content),
+    html[data-pdf-page='true'] [data-article-content] > .dc-doc-page__title {
+        display: none;
+    }
+
+    html[data-pdf-page='true'] .pdf-page-wrapper + .pdf-page-wrapper,
+    html[data-pdf-page='true'] .pdf-ending-pages {
+        break-before: page;
+    }
+}
+
+/* Reading mode belongs to the document, without requesting browser fullscreen. */
+.dc-reader-tools {
+    display: none;
+}
+
+@media screen and (min-width: 1024px) {
+    .dc-reader-tools:has(+ .dc-doc-layout) {
+        display: block;
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 1;
+        block-size: 0;
+        inline-size: 100%;
+        max-inline-size: var(--document-tools-max-width, var(--document-max-width, 1440px));
+        margin-inline: auto;
+    }
+
+    .dc-reader-tools > * {
+        position: absolute;
+        inset-block-start: 6px;
+        inset-inline-end: 28px;
+    }
+
+    .dc-reader-tools:has(+ .dc-doc-layout .dc-mini-toc:not(.dc-mini-toc_single)) > * {
+        inset-inline-end: calc(var(--document-aside-width, 224px) - 21px);
+    }
+
+    .diplodoc-app__content:has(> [data-reading-mode='true']) > [data-site-navigation] {
+        display: none;
+    }
+}

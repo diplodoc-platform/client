@@ -1,0 +1,242 @@
+.article {
+    position: relative;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    /* Inherited defaults for Transform. Host and project styles on .yfm take precedence. */
+    --article-code-size: calc(
+        var(--g-text-code-2-font-size, 14px) + var(--article-size-offset, 0px)
+    );
+    --yfm-color-inline-code: var(--g-color-text-misc);
+    --yfm-color-inline-code-background: var(--g-color-base-misc-light);
+    --yfm-color-code-background: var(--g-color-base-misc-light);
+    --yfm-color-hljs-background: var(--g-color-base-background);
+    --yfm-color-hljs-subst: var(--g-color-text-complementary);
+    --yfm-color-hljs-comment: var(--g-color-text-secondary);
+    --yfm-color-hljs-deletion: var(--g-color-line-danger);
+    --yfm-color-hljs-section: var(--g-color-line-danger);
+    --yfm-color-note-info: var(--g-color-text-info);
+    --yfm-color-note-info-background: var(--g-color-base-info-light);
+    --yfm-color-note-tip: var(--g-color-text-positive);
+    --yfm-color-note-tip-background: var(--g-color-base-positive-light);
+    --yfm-color-note-warning: var(--g-color-text-warning);
+    --yfm-color-note-warning-background: var(--g-color-base-warning-light);
+    --yfm-color-note-important: var(--g-color-text-danger);
+    --yfm-color-note-important-background: var(--g-color-base-danger-light);
+    --yfm-color-table: var(--g-color-text-primary);
+    --yfm-color-table-background: var(--g-color-base-background);
+    --yfm-color-table-border: var(--g-color-line-generic);
+    --yfm-color-table-head-background: var(--g-color-base-generic);
+    --yfm-color-table-stripe-row-background: var(--g-color-base-generic);
+}
+
+.article > :global(.dc-doc-page__stage) {
+    position: absolute;
+    inset-block-end: 100%;
+    font-size: 11px;
+    line-height: 12px;
+}
+
+.article > :global(.yfm) {
+    --yfm-color-text: var(--g-color-text-primary);
+}
+
+.article > :global(.yfm) :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 500;
+    scroll-margin-block-start: 64px;
+}
+
+.article > :global(.yfm) :is(h1, h2) {
+    margin-block: 40px 20px;
+}
+
+/* Embedded players often declare a fixed width in the prepared HTML. */
+.article > :global(.yfm) iframe {
+    max-inline-size: 100%;
+}
+
+/* Constrain only video players with fixed dimensions. Keep forms, widgets
+   and project sizing intact by using zero specificity. */
+:where(.article > :global(.yfm))
+    :where(
+        iframe[width][height]:is(
+                [src^='https://runtime.strm.yandex.ru/player/video/'],
+                [src^='https://runtime.video.cloud.yandex.net/player/'],
+                [src^='https://www.youtube.com/embed/'],
+                [src^='https://www.youtube-nocookie.com/embed/'],
+                [src^='https://player.vimeo.com/video/']
+            ):not(
+                [width*='%'],
+                [height*='%'],
+                [width=''],
+                [height=''],
+                [width='0'],
+                [height='0'],
+                [width='auto' i],
+                [height='auto' i],
+                [width$='px' i],
+                [height$='px' i]
+            )
+    ) {
+    /* Standard embeds also work in browsers without typed attr(). */
+    &:where([width='560'][height='315']) {
+        aspect-ratio: 16 / 9;
+        block-size: auto;
+    }
+
+    @supports (aspect-ratio: attr(width type(<number>)) / attr(height type(<number>))) {
+        aspect-ratio: attr(width type(<number>)) / attr(height type(<number>));
+        block-size: auto;
+    }
+}
+
+.article > :global(.yfm) :is(h3, h4, h5, h6) {
+    margin-block: 32px 15px;
+}
+
+/* Preserve the extra 5px after major headings when adjacent margins collapse. */
+.article > :global(.yfm) :is(h1, h2) + :is(h1, h2) {
+    margin-block-start: 45px;
+}
+
+.article > :global(.yfm) :is(h1, h2) + :is(h3, h4, h5, h6) {
+    margin-block-start: 37px;
+}
+
+.article > :global(.yfm) :is(h1, h2, h3, h4, h5, h6):first-child,
+.article > :global(.yfm) :is(h1 + h2, h2 + h3, h3 + h4, h4 + h5, h5 + h6) {
+    margin-block-start: 0;
+}
+
+/* Static and server-rendered pages both place their title first. */
+.article > :global(.yfm) > h1:where(:first-child) {
+    margin: 0 0 36px;
+}
+
+.article > :global(.yfm) > :global(.dc-doc-page__title):first-child {
+    font-family: var(--g-text-body-font-family, 'Helvetica Neue', Arial, Helvetica, sans-serif);
+}
+
+.article > :global(.yfm) > h1:first-child + * {
+    margin-block-start: 0;
+}
+
+@media screen and (width < 1024px) {
+    .article > :global(.yfm) > h1:where(:first-child) {
+        margin-block-end: 24px;
+    }
+}
+
+.article > :global(.yfm) :global(.yfm-note-content) > p:last-child {
+    margin-block-end: 0;
+}
+
+.article > :global(.yfm) code:not(:where(pre *)) {
+    font-size: var(--dc-code-short-font-size, var(--article-code-size));
+    line-height: var(--dc-code-short-line-height, 16px);
+    padding: var(--dc-code-short-padding, 1px 4px);
+}
+
+.article > :global(.yfm) pre > code {
+    font-size: var(--dc-code-font-size, var(--article-code-size));
+    line-height: var(--dc-code-line-height, 20px);
+    color: var(--yfm-color-code, var(--g-color-text-complementary));
+}
+
+/* Components 6.1.0 provides the media marker but scopes the cursor to its own page layout. */
+.gallery :is(img, svg)[class~='dc-gallery__item']:not(a *) {
+    cursor: zoom-in;
+}
+
+.state {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-block-size: 160px;
+    padding: 24px;
+    color: var(--g-color-text-secondary, #666);
+    text-align: center;
+}
+
+.error {
+    color: var(--g-color-text-danger, #ab1b1b);
+}
+
+/* Capture inherited project typography before adjusting the nested YFM container. */
+.article:global(.text-size_s),
+.article:global(.text-size_m),
+.article:global(.text-size_l) {
+    --article-base-font: var(--yfm-font-size, var(--g-text-body-2-font-size, 15px));
+    --article-base-line: var(--yfm-font-line-height, var(--g-text-body-2-line-height, 20px));
+    --article-base-h1: var(--yfm-font-size-h1, 32px);
+    --article-base-h2: var(--yfm-font-size-h2, 24px);
+    --article-base-h3: var(--yfm-font-size-h3, 20px);
+    --article-base-h4: var(--yfm-font-size-h4, 17px);
+    --article-base-h5: var(--yfm-font-size-h5, 15px);
+    --article-base-h6: var(--yfm-font-size-h6, 13px);
+    font-size: var(--article-base-font);
+    line-height: var(--article-base-line);
+}
+
+.article:global(.text-size_s) {
+    --article-size-offset: -2px;
+    --dc-code-line-height: 18px;
+    --dc-code-short-line-height: 14px;
+    --dc-code-short-padding: 1px 2px;
+}
+
+.article:global(.text-size_l) {
+    --article-size-offset: 2px;
+    --dc-code-line-height: 24px;
+    --dc-code-short-line-height: 20px;
+    --dc-code-short-padding: 1px 6px;
+}
+
+.article:global(.text-size_s) > :global(.yfm),
+.article:global(.text-size_l) > :global(.yfm) {
+    --yfm-font-size: calc(var(--article-base-font) + var(--article-size-offset));
+    --yfm-font-line-height: calc(var(--article-base-line) + var(--article-size-offset));
+    --yfm-font-size-h1: calc(var(--article-base-h1) + var(--article-size-offset));
+    --yfm-font-size-h2: calc(var(--article-base-h2) + var(--article-size-offset));
+    --yfm-font-size-h3: calc(var(--article-base-h3) + var(--article-size-offset));
+    --yfm-font-size-h4: calc(var(--article-base-h4) + var(--article-size-offset));
+    --yfm-font-size-h5: calc(var(--article-base-h5) + var(--article-size-offset));
+    --yfm-font-size-h6: calc(var(--article-base-h6) + var(--article-size-offset));
+    font-size: var(--yfm-font-size);
+    line-height: var(--yfm-font-line-height);
+}
+
+.tagTitle {
+    margin: 0 0 16px;
+    color: var(--g-color-text-primary);
+    font-size: var(--g-text-body-2-font-size, 15px);
+    line-height: var(--g-text-body-2-line-height, 20px);
+    font-weight: 500;
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tags .tag {
+    display: block;
+    padding: 4px 10px;
+    border-radius: var(--g-border-radius-m);
+    color: var(--g-color-text-primary);
+    background: var(--g-color-base-generic);
+    font-size: var(--g-text-body-1-font-size, 13px);
+    line-height: var(--g-text-body-2-line-height, 20px);
+    text-decoration: none;
+}
+
+.tags a.tag:hover {
+    background: var(--g-color-base-generic-hover);
+}

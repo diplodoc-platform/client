@@ -1,0 +1,7 @@
+# The ESM package uses eslint.config.mjs, prettier.config.js and package scripts.
+# CommonJS templates require a legacy infra runtime that is not installed here.
+exclude:
+  - .eslintrc.js
+  - .prettierrc.js
+  - .lintstagedrc.js
+  - .stylelintrc.js

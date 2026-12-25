@@ -1,0 +1,69 @@
+.navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 4%;
+    align-items: start;
+    margin-block-start: auto;
+    padding-block-start: 20px;
+    font-size: var(--g-text-body-2-font-size, 15px);
+    line-height: var(--g-text-body-2-line-height, 20px);
+}
+
+.previous,
+.next {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+    color: var(--g-color-text-primary);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    border-radius: var(--g-focus-border-radius, 4px);
+}
+
+.previous {
+    justify-self: start;
+    align-items: flex-start;
+}
+
+.next {
+    grid-column: 2;
+    justify-self: end;
+    align-items: flex-end;
+    text-align: end;
+}
+
+.direction {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    color: var(--g-color-text-hint);
+}
+
+.previous .direction {
+    padding-inline-start: 40px;
+}
+
+.next .direction {
+    padding-inline-end: 40px;
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    max-inline-size: 100%;
+    font-weight: 500;
+}
+
+.title svg {
+    flex-shrink: 0;
+}
+
+.title:dir(rtl) svg {
+    transform: rotate(180deg);
+}
+
+.navigation a:focus-visible {
+    outline: 2px solid var(--g-color-line-focus, currentColor);
+    outline-offset: 2px;
+}

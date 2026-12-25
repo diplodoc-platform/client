@@ -1,91 +1,208 @@
 {
   "name": "@diplodoc/client",
-  "version": "5.16.0",
-  "description": "",
-  "main": "./build/server/app.js",
-  "repository": {
-    "type": "git",
-    "url": "git@github.com:diplodoc-platform/client.git"
+  "version": "6.0.0",
+  "description": "Reusable React application for Diplodoc documentation viewers",
+  "type": "module",
+  "files": [
+    "build",
+    "!build/static.*js*",
+    "!build/static/**/*.{js,cjs,map,css}",
+    "dist/browser",
+    "dist/server/renderer.cjs"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./build/index.cjs",
+  "module": "./build/index.js",
+  "types": "./build/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./build/index.d.ts",
+        "default": "./build/index.js"
+      },
+      "require": {
+        "types": "./build/index.d.cts",
+        "default": "./build/index.cjs"
+      },
+      "default": "./build/index.js"
+    },
+    "./server": {
+      "import": {
+        "types": "./build/server.d.ts",
+        "default": "./build/server.js"
+      },
+      "require": {
+        "types": "./build/server.d.cts",
+        "default": "./build/server.cjs"
+      },
+      "default": "./build/server.js"
+    },
+    "./package.json": "./package.json",
+    "./article-metadata": {
+      "import": {
+        "types": "./build/article-metadata.d.ts",
+        "default": "./build/article-metadata.js"
+      },
+      "require": {
+        "types": "./build/article-metadata.d.cts",
+        "default": "./build/article-metadata.cjs"
+      },
+      "default": "./build/article-metadata.js"
+    },
+    "./ui": {
+      "import": {
+        "types": "./build/ui.d.ts",
+        "default": "./build/ui.js"
+      },
+      "require": {
+        "types": "./build/ui.d.cts",
+        "default": "./build/ui.cjs"
+      },
+      "default": "./build/ui.js"
+    },
+    "./standard": {
+      "import": {
+        "types": "./build/standard.d.ts",
+        "default": "./build/standard.js"
+      },
+      "require": {
+        "types": "./build/standard.d.cts",
+        "default": "./build/standard.cjs"
+      },
+      "default": "./build/standard.js"
+    },
+    "./search-worker": {
+      "import": {
+        "types": "./build/search-worker.d.ts",
+        "default": "./build/search-worker.js"
+      },
+      "require": {
+        "types": "./build/search-worker.d.cts",
+        "default": "./build/search-worker.cjs"
+      },
+      "default": "./build/search-worker.js"
+    },
+    "./gallery": {
+      "import": {
+        "types": "./build/gallery.d.ts",
+        "default": "./build/gallery.js"
+      },
+      "require": {
+        "types": "./build/gallery.d.cts",
+        "default": "./build/gallery.cjs"
+      },
+      "default": "./build/gallery.js"
+    },
+    "./structured-page": {
+      "import": {
+        "types": "./build/structured-page.d.ts",
+        "default": "./build/structured-page.js"
+      },
+      "require": {
+        "types": "./build/structured-page.d.cts",
+        "default": "./build/structured-page.cjs"
+      },
+      "default": "./build/structured-page.js"
+    },
+    "./static": {
+      "types": "./build/static.d.cts",
+      "default": "./dist/server/renderer.cjs"
+    },
+    "./manifest": "./dist/browser/manifest.json"
   },
-  "scripts": {
-    "build": "npm run _build && tsc --emitDeclarationOnly --outDir build",
-    "build:dev": "NODE_ENV=development npm run _build",
-    "build:watch": "NODE_ENV=development npm run _build -- --watch",
-    "_build": "rspack --config ./rspack/config.ts",
-    "prepublishOnly": "rm -rf build && npm ci --no-workspaces && npm run build",
-    "test": "node --test test/navigation-types.test.cjs test/shared-runtime.test.cjs test/search-url.test.cjs",
-    "typecheck": "tsc -p . --noEmit",
-    "lint": "lint",
-    "lint:fix": "lint fix",
-    "pre-commit": "lint-staged",
-    "prepare": "husky || true",
-    "lock": "npm install --no-workspaces --package-lock-only --ignore-scripts"
-  },
-  "author": "",
-  "license": "ISC",
   "engines": {
     "node": ">=24",
     "npm": ">=11.5.1"
   },
-  "exports": {
-    ".": {
-      "types": "./build/index.d.ts",
-      "style": "./build/client/app.css",
-      "style-rtl": "./build/app.rtl.css",
-      "default": "./build/client/app.js"
-    },
-    "./ssr": {
-      "types": "./build/index.server.d.ts",
-      "default": "./build/server/app.js"
-    },
-    "./manifest": {
-      "types": "./manifest.d.ts",
-      "default": "./build/client/manifest.json"
-    },
-    "./styles": "./build/client/app.css"
+  "scripts": {
+    "build": "node tools/build-static.ts && tsdown",
+    "prepack": "npm run build",
+    "dev": "tsdown --watch --no-clean",
+    "test:unit": "vitest run",
+    "test:package": "node tools/test-package.ts",
+    "typecheck": "tsc -b",
+    "lint": "eslint --max-warnings=0 .",
+    "lint:fix": "npm run lint -- --fix",
+    "test": "vitest run",
+    "prepare": "husky",
+    "pre-commit": "lint-staged",
+    "lock": "npm install --package-lock-only --strict-peer-deps --ignore-scripts"
+  },
+  "dependencies": {
+    "@diplodoc/latex-extension": "^3.0.0",
+    "@diplodoc/mermaid-extension": "^3.0.1",
+    "@diplodoc/tabs-extension": "^4.0.0",
+    "@gravity-ui/icons": "^2.22.0",
+    "@tanstack/react-query": "~5.105.1",
+    "clsx": "^2.1.1",
+    "react-error-boundary": "^6.1.5",
+    "react-router": "~7.18.7"
+  },
+  "peerDependencies": {
+    "@diplodoc/components": "^6.4.0",
+    "@gravity-ui/page-constructor": "^9.1.0",
+    "@gravity-ui/uikit": "^8.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
     "@diplodoc/components": "^6.4.0",
-    "@diplodoc/infra": "2.6.0",
-    "@diplodoc/latex-extension": "^3.0.0",
-    "@diplodoc/mdx-extension": "^1.6.2",
-    "@diplodoc/mermaid-extension": "^3.0.0",
-    "@diplodoc/openapi-extension": "^7.2.0",
+    "@diplodoc/cut-extension": "^2.0.1",
+    "@diplodoc/openapi-extension": "^7.3.1",
     "@diplodoc/page-constructor-extension": "^1.0.0",
-    "@diplodoc/tabs-extension": "^4.0.0",
-    "@diplodoc/transform": "^5.0.0",
-    "@gravity-ui/icons": "^2.11.0",
-    "@gravity-ui/page-constructor": "^9.0.0",
-    "@gravity-ui/uikit": "^8.0.0",
-    "@rsdoctor/rspack-plugin": "^1.1.8",
-    "@rspack/cli": "^1.4.8",
-    "@rspack/core": "^1.4.8",
-    "@swc/helpers": "^0.5.17",
+    "@diplodoc/transform": "^5.0.2",
+    "@gravity-ui/dynamic-forms": "^6.1.0",
+    "@gravity-ui/eslint-config": "^4.3.2",
+    "@gravity-ui/page-constructor": "^9.1.0",
+    "@gravity-ui/prettier-config": "^1.1.0",
+    "@gravity-ui/uikit": "^8.2.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.12.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
-    "@types/rtlcss": "^3.5.4",
-    "bem-cn-lite": "^4.1.0",
-    "markdown-it": "^15.0.3",
-    "postcss-loader": "^8.1.1",
-    "postcss-preset-env": "^9.6.0",
+    "esbuild": "^0.27.7",
+    "eslint": "^9.39.4",
+    "final-form": "^4.20.10",
+    "husky": "^9.1.7",
+    "jsdom": "^28.1.0",
+    "lint-staged": "^16.2.7",
+    "parse5": "^7.3.0",
+    "prettier": "^3.8.4",
+    "publint": "^0.3.24",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "react-final-form": "^6.5.9",
     "react-is": "^18.3.1",
-    "react-svg-loader": "^3.0.0",
-    "rspack-manifest-plugin": "^5.0.3",
-    "rtlcss": "^4.1.1",
-    "sass": "^1.77.0",
-    "sass-loader": "^16.0.2",
-    "ts-checker-rspack-plugin": "^1.1.4",
+    "react-waypoint": "^10.3.0",
+    "tsdown": "^0.23.0",
     "typescript": "6.0.3",
-    "url": "^0.11.4"
+    "vite": "^6.4.6",
+    "vitest": "^5.0.5"
   },
-  "overrides": {
-    "i18next": {
-      "typescript": "$typescript"
+  "peerDependenciesMeta": {
+    "@diplodoc/components": {
+      "optional": true
     },
-    "react-i18next": {
-      "typescript": "$typescript"
+    "@gravity-ui/page-constructor": {
+      "optional": true
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git@github.com:diplodoc-platform/client.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "client6"
+  },
+  "license": "ISC",
+  "lint-staged": {
+    "*.{js,mjs,ts,tsx}": "eslint --max-warnings=0",
+    "*.{json,md,css}": "prettier --check"
   }
 }

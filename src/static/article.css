@@ -1,0 +1,178 @@
+html[data-toc-title] .dc-doc-layout nav.dc-toc {
+    padding-block-start: 12px;
+}
+
+html[data-toc-title] nav.dc-toc::before {
+    display: block;
+    margin-block-end: 22px;
+    font-size: 17px;
+    line-height: 20px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    content: attr(aria-label);
+}
+
+/* A headerless publication puts search directly before the reader tools.
+   Keep article HTML (including its own nav and footer) and both byline positions. */
+@media screen {
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > :is([data-site-navigation], .dc-reader-tools, footer),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > div:has(~ .dc-doc-layout, ~ [data-structured-page]),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > .dc-doc-layout
+        > :not(.dc-doc-page__main),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > .dc-doc-layout
+        > .dc-doc-page__main
+        > :not(.dc-doc-page__content, .dc-doc-page__updated),
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .dc-doc-page__main
+        > .dc-doc-page__content
+        > .dc-doc-page__feedback {
+        display: none;
+    }
+
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .diplodoc-app__content
+        > .dc-doc-layout {
+        display: block;
+        --document-header-height: 0px;
+        --document-toolbar-height: 0px;
+        --sticky-header-height: 0px;
+        --sticky-toolbar-height: 0px;
+    }
+
+    /* A saved reading mode normally narrows the column to leave space for controls. */
+    html[data-client-renderer='new-cli'][data-static-embed='true']
+        .dc-doc-layout
+        > .dc-doc-page__main {
+        width: auto;
+    }
+}
+
+/* A date on its own is a time element. Only the full byline needs a wrapping row. */
+html[data-client-renderer='new-cli'] div.dc-doc-page__updated {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 20px;
+    line-height: 24px;
+    margin-block-end: 32px;
+}
+
+html[data-client-renderer='new-cli'] div.dc-doc-page__updated > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.dc-doc-page__updated .dc-static-person {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    gap: 4px;
+    padding-inline-end: 5px;
+    color: inherit;
+}
+
+.dc-static-person > :is(img, span) {
+    flex: none;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    text-align: center;
+    font-size: 12px;
+    outline: 1px solid var(--g-color-line-generic-solid);
+    font-weight: 600;
+}
+
+.dc-reader-tools .dc-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.dc-reader-tools details[data-compact] > summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dc-static-edit {
+    display: grid;
+    place-items: center;
+    inline-size: 28px;
+    block-size: 28px;
+    color: var(--g-color-text-secondary);
+    border-radius: 6px;
+}
+
+.dc-static-edit:hover {
+    background: var(--g-color-base-simple-hover);
+}
+
+@media screen and (min-width: 769px) {
+    .dc-reader-tools:has(+ .dc-doc-layout):not(:has(+ .dc-doc-layout .dc-mini-toc)) > .dc-controls {
+        inset-inline-end: 4px;
+    }
+
+    .dc-reader-tools .dc-static-edit {
+        position: relative;
+        margin-block-start: 5px;
+    }
+
+    .dc-static-edit::before {
+        position: absolute;
+        inset-block-start: -5px;
+        inline-size: 16px;
+        border-block-start: 1px solid var(--g-color-line-generic);
+        content: '';
+    }
+
+    html[data-client-renderer='new-cli'] .dc-doc-page__main > .dc-doc-page__breadcrumbs {
+        margin-block: -12px 12px;
+    }
+
+    .dc-doc-page__breadcrumbs [aria-current] {
+        font-weight: 400;
+    }
+}
+
+@media screen and (width < 769px) {
+    html[data-toc-title] .dc-doc-layout nav.dc-toc {
+        padding-block-start: 15px;
+    }
+
+    html[data-toc-title] nav.dc-toc::before {
+        margin-block-end: 12px;
+        padding-inline-start: 28px;
+    }
+
+    .dc-reader-tools .dc-controls {
+        flex-direction: row-reverse;
+    }
+
+    /* Reading mode only affects the desktop columns. */
+    .dc-reader-tools .dc-controls > :not(details, .dc-static-edit) {
+        display: none;
+    }
+
+    .dc-reader-tools .dc-static-edit,
+    .dc-reader-tools details[data-compact] > summary {
+        inline-size: 40px;
+        block-size: 40px;
+    }
+
+    html[data-client-renderer='new-cli'] .dc-doc-page__title:has(+ div.dc-doc-page__updated) {
+        margin-block-end: 0;
+    }
+}
