@@ -33,11 +33,11 @@ export const useNavigation = (
     data: DocBasePageData<WithNavigation>,
     controls: HeaderControlsProps,
     CustomControls: ComponentType<{}>,
-    CustomSuggest: () => ReactNode,
+    CustomSuggest?: () => ReactNode,
     viewerInterface?: ViewerInterface,
 ): {
     custom: {
-        search: typeof CustomSuggest;
+        search?: typeof CustomSuggest;
         controls: typeof CustomControls;
         MobileDropdown: typeof MobileDropdown;
         label: typeof NavigationLabel;
@@ -63,19 +63,17 @@ export const useNavigation = (
     const search = useSearch();
     const router = useRouter();
 
-    if (search && !withSearch) {
-        rightItems.unshift({type: 'search'} as unknown as NavigationItemModel);
-    }
+    const navigationData = useMemo(() => {
+        const searchItem = {type: 'search'} as unknown as NavigationItemModel;
+        const addSearch = CustomSuggest && search && !withSearch;
 
-    const navigationData = useMemo(
-        () => ({
+        return {
             withBorder: true,
-            leftItems: leftItems,
-            rightItems: rightItems,
-            customMobileHeaderItems: [{type: 'search'} as unknown as NavigationItemModel],
-        }),
-        [leftItems, rightItems],
-    );
+            leftItems,
+            rightItems: addSearch ? [searchItem, ...rightItems] : rightItems,
+            customMobileHeaderItems: CustomSuggest ? [searchItem] : undefined,
+        };
+    }, [leftItems, rightItems, CustomSuggest, search, withSearch]);
     const navigationTocData = useMemo(
         () => ({
             toc,
@@ -117,7 +115,7 @@ export const useNavigation = (
     const config = useMemo(
         () => ({
             custom: {
-                search: CustomSuggest,
+                ...(CustomSuggest && {search: CustomSuggest}),
                 controls: CustomControls,
                 MobileDropdown: MobileDropdown,
                 label: NavigationLabel,
