@@ -3,6 +3,8 @@ import {
     BasicCard,
     type BasicCardProps,
     DefaultEventNames,
+    ImageCard,
+    type ImageCardProps,
     useAnalytics,
 } from '@gravity-ui/page-constructor';
 
@@ -10,7 +12,11 @@ function hasLink(html?: string) {
     return typeof html === 'string' && /<a[\s>]/iu.test(html);
 }
 
-function ArticleCard(props: BasicCardProps) {
+type ArticleCardProps =
+    | {kind: 'basic'; data: BasicCardProps}
+    | {kind: 'image'; data: ImageCardProps};
+
+function ArticleCard({kind, data: props}: ArticleCardProps) {
     const {url, title, text, buttons, links, additionalInfo, urlTitle, target} = props;
     const label = useId();
     const track = useAnalytics(DefaultEventNames.CardBase, url);
@@ -22,7 +28,14 @@ function ArticleCard(props: BasicCardProps) {
         props.list?.some((item) => hasLink(item.title) || hasLink(item.text)) ||
         (typeof title === 'string' ? hasLink(title) : title?.url || hasLink(title?.text));
 
-    if (!url || !nested) return <BasicCard {...props} />;
+    const card =
+        kind === 'basic' ? (
+            <BasicCard {...props} url={nested ? '' : props.url} />
+        ) : (
+            <ImageCard {...props} url={nested ? '' : props.url} />
+        );
+
+    if (!url || !nested) return card;
 
     // Browsers split nested anchors while parsing SSR. Keep the card destination
     // and its own actions as separate, independently focusable links.
@@ -36,11 +49,14 @@ function ArticleCard(props: BasicCardProps) {
                 aria-labelledby={label}
                 onClick={() => track(props.analyticsEvents)}
             />
-            <div id={label}>
-                <BasicCard {...props} url="" />
-            </div>
+            <div id={label}>{card}</div>
         </div>
     );
 }
 
-export const constructorCards = {subBlocks: {'basic-card': ArticleCard}};
+export const constructorCards = {
+    subBlocks: {
+        'basic-card': (data: BasicCardProps) => <ArticleCard kind="basic" data={data} />,
+        'image-card': (data: ImageCardProps) => <ArticleCard kind="image" data={data} />,
+    },
+};

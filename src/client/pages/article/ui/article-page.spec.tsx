@@ -42,6 +42,17 @@ const page: ArticlePageData = {
 };
 
 describe('ArticlePage', () => {
+    it('leaves the main landmark to a standalone embedded renderer', () => {
+        const html = '<main>Standalone content</main>';
+        const {container} = render(
+            <ArticlePage {...page} article={{...page.article, html, contentOwnsMain: true}} />,
+        );
+
+        expect(container.querySelectorAll('main')).toHaveLength(1);
+        expect(container.querySelector('main')?.textContent).toBe('Standalone content');
+        expect(container.querySelector('article main')).toBeNull();
+    });
+
     it('shows the article title in the mobile bar until a section becomes active', () => {
         const {container, rerender} = render(
             <ArticlePage {...page} article={{...page.article, headings: []}} />,

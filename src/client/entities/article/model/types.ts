@@ -24,6 +24,8 @@ export interface PreparedArticle {
     readonly markdownHref?: string;
     /** HTML transformed and sanitized by the data-source owner. */
     readonly html: string;
+    /** A standalone embedded renderer provides the page's main landmark. */
+    readonly contentOwnsMain?: boolean;
     readonly headings: readonly ArticleHeading[];
     readonly galleryEnabled?: boolean;
     readonly stage?: string;

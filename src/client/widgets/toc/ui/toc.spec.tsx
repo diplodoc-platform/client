@@ -226,6 +226,9 @@ describe('Toc', () => {
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const link = doc.querySelector('a[href="/ru/setup/advanced#details"]');
         expect(link?.closest('ul')?.hidden).toBe(true);
+        expect(doc.querySelector('ul[hidden] button')).not.toBeNull();
+        expect(doc.querySelector('ul[hidden] svg')).toBeNull();
+        expect(doc.querySelector('button svg')).not.toBeNull();
     });
 
     it('hydrates a large TOC with escaped links and prunes closed rows only after hydration', async () => {

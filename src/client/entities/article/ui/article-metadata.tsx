@@ -21,15 +21,7 @@ export function ArticleMetadata({metadata}: {metadata: Metadata}) {
 
                     return <meta key={name} name={name} content={content} />;
                 })}
-            {metadata.openGraph?.title && (
-                <meta property="og:title" content={metadata.openGraph.title} />
-            )}
-            {metadata.openGraph?.description && (
-                <meta property="og:description" content={metadata.openGraph.description} />
-            )}
-            {metadata.openGraph?.image && (
-                <meta property="og:image" content={metadata.openGraph.image} />
-            )}
+            {metadata.openGraph && <OpenGraphTags graph={metadata.openGraph} />}
             {metadata.tags?.map((tag) => (
                 <meta key={tag} property="article:tag" content={tag} />
             ))}
@@ -41,6 +33,19 @@ export function ArticleMetadata({metadata}: {metadata: Metadata}) {
                     {...alternate}
                 />
             ))}
+        </>
+    );
+}
+
+function OpenGraphTags({graph}: {graph: NonNullable<Metadata['openGraph']>}) {
+    return (
+        <>
+            {graph.type && <meta property="og:type" content={graph.type} />}
+            {graph.url && <meta property="og:url" content={graph.url} />}
+            {graph.locale && <meta property="og:locale" content={graph.locale} />}
+            {graph.title && <meta property="og:title" content={graph.title} />}
+            {graph.description && <meta property="og:description" content={graph.description} />}
+            {graph.image && <meta property="og:image" content={graph.image} />}
         </>
     );
 }

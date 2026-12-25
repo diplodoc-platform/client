@@ -11,6 +11,9 @@ describe('ArticleMetadata', () => {
                     title: 'First article',
                     canonical: 'https://docs.test/first',
                     openGraph: {
+                        type: 'article',
+                        url: 'https://docs.test/first',
+                        locale: 'ru_RU',
                         title: 'Share first article',
                         description: 'First description',
                         image: 'https://docs.test/cover.png?size=1200&format=jpg',
@@ -37,6 +40,16 @@ describe('ArticleMetadata', () => {
         expect(
             document.head.querySelector('meta[property="og:image"]')?.getAttribute('content'),
         ).toBe('https://docs.test/cover.png?size=1200&format=jpg');
+
+        for (const [field, value] of Object.entries({
+            type: 'article',
+            url: 'https://docs.test/first',
+            locale: 'ru_RU',
+        })) {
+            const tags = document.head.querySelectorAll(`meta[property="og:${field}"]`);
+            expect(tags).toHaveLength(1);
+            expect(tags[0].getAttribute('content')).toBe(value);
+        }
 
         view.rerender(<ArticleMetadata metadata={{title: 'Next article', alternates: []}} />);
 

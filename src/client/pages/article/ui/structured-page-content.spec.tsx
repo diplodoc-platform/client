@@ -197,6 +197,7 @@ describe('structured article content', () => {
                         }}
                         structuredPage={page}
                         structuredPageContent={Content}
+                        beforeArticle={<div data-notice="">Publication notice</div>}
                         onNavigate={onNavigate}
                     />
                 );
@@ -219,6 +220,7 @@ describe('structured article content', () => {
                 expect(next).toBeNull();
                 expect(container.querySelector('article, nav, aside, details')).toBeNull();
                 expect(content?.parentElement).toBe(container);
+                expect(content?.previousElementSibling).toHaveTextContent('Publication notice');
             } else {
                 expect(next).toHaveTextContent('Next');
                 const wrapper = container.querySelector('#article-content');
@@ -252,6 +254,7 @@ describe('structured article content', () => {
                 expect(content?.firstElementChild).toBe(serverBody);
                 expect(container.querySelectorAll('main')).toHaveLength(1);
                 expect(container.querySelector('main')).toBe(main);
+                expect(container.querySelectorAll('[data-notice]')).toHaveLength(1);
                 expect(container.querySelector('a[href="/docs/next"]')).toBe(next);
                 expect(content).toHaveAttribute('data-article-ready', 'true');
                 expect(onRecoverableError).not.toHaveBeenCalled();

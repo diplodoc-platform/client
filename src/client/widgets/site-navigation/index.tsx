@@ -415,12 +415,18 @@ export function SiteNavigation({
         >
             {logo && <Logo logo={logo} onClick={() => track('DOCS_HEADER-LOGO_CLICK')} />}
             {projectActions}
-            <div className={styles.menu} id={menuId} ref={menu} data-open={panel === 'menu'}>
+            <div
+                data-site-menu=""
+                className={styles.menu}
+                id={menuId}
+                ref={menu}
+                data-open={panel === 'menu'}
+            >
                 {registerMenu && <div ref={documents} className={styles.documents} />}
                 <div className={styles.left}>{items(leftItems)}</div>
                 <div className={styles.right}>{items(beforeControls)}</div>
                 {(controls || languageControl) && (
-                    <div className={styles.settings}>
+                    <div data-site-menu-settings="" className={styles.settings}>
                         {controls && <HeaderSettings showLayout={showLayout} />}
                         {languageControl}
                     </div>

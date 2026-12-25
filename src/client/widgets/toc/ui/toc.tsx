@@ -7,6 +7,17 @@ import {useNavigationAnalytics} from '@/client/shared/navigation-analytics';
 
 import styles from './toc.module.css';
 
+// Closed branches still supply links without JS, but their decorative icons are never visible.
+function renderToggleIcon(visible: boolean, expanded: boolean) {
+    if (!visible) return null;
+
+    return (
+        <span aria-hidden="true" className={styles.icon}>
+            <ArrowToggle direction={expanded ? 'bottom' : 'right'} />
+        </span>
+    );
+}
+
 export interface TocItem {
     id: string;
     text: string;
@@ -218,9 +229,7 @@ export function Toc(props: TocProps) {
                                     toggleItem(item.id);
                                 }}
                             >
-                                <span aria-hidden="true" className={styles.icon}>
-                                    <ArrowToggle direction={expanded ? 'bottom' : 'right'} />
-                                </span>
+                                {renderToggleIcon(visible, expanded)}
                                 {!hasHref && <span>{item.text}</span>}
                             </button>
                         )}

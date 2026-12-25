@@ -36,6 +36,15 @@
     isolation: isolate;
 }
 
+/* Gravity's scrollable filter tabs use negative margins of 24 or 48px.
+   A constructor in the reader has only 20px on each side on mobile. */
+@media (max-width: 769px) {
+    .dc-doc-page__main [data-structured-page='constructor'] .pc-filter-block__tabs {
+        margin-inline: -20px;
+        padding-inline: 20px 12px;
+    }
+}
+
 /* Inline blocks already have the article gutters. Use Gravity's nested grid
    spacing and keep the last block's bottom padding above the next paragraph. */
 .dc-doc-page__main .yfm-page-constructor .pc-layout__content > .pc-Grid > .container-fluid {
@@ -100,7 +109,7 @@
     transform: translateY(-8px);
 }
 
-.dc-constructor-card .pc-basic-card :is(a, button) {
+.dc-constructor-card :is(.pc-basic-card, .pc-image-card) :is(a, button) {
     position: relative;
     z-index: 2;
 }

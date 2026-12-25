@@ -218,6 +218,10 @@ function renderOutline(
     );
 }
 
+function contentProvidesMain({structuredPage, article}: ArticlePageProps) {
+    return structuredPage ? structuredPage.kind === 'constructor' : article.contentOwnsMain;
+}
+
 export function ArticlePage(props: ArticlePageProps) {
     const {
         article,
@@ -247,11 +251,16 @@ export function ArticlePage(props: ArticlePageProps) {
     const structuredContent = renderStructuredContent(props);
     const outline = renderOutline(props, settings.showMiniToc, miniTocLabel);
     const hasMiniToc = Boolean(outline) && article.headings.length > 1;
-    const contentOwnsMain = structuredPage?.kind === 'constructor';
+    const contentOwnsMain = contentProvidesMain(props);
 
-    // Page Constructor owns the full-width layout and its main landmark.
-    if (contentOwnsMain && structuredPage.fullScreen) {
-        return structuredContent;
+    // Keep host notices above the constructor without adding document navigation or a second main.
+    if (structuredPage?.kind === 'constructor' && structuredPage.fullScreen) {
+        return (
+            <>
+                {props.beforeArticle}
+                {structuredContent}
+            </>
+        );
     }
 
     return (

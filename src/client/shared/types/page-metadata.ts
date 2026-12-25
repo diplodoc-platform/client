@@ -6,6 +6,9 @@ export interface PageAlternate {
 }
 
 export interface PageOpenGraph {
+    readonly type?: 'article' | 'website';
+    readonly url?: string;
+    readonly locale?: string;
     readonly title?: string;
     readonly description?: string;
     readonly image?: string;
