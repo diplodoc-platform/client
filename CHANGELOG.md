@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.17.0](https://github.com/diplodoc-platform/client/compare/v5.16.0...v5.17.0) (2026-12-25)
+
+
+### Features
+
+* **search:** support optional navigation on the search results page ([8853026](https://github.com/diplodoc-platform/client/commit/8853026dcae3b77ade1fae7cafe4b97b886f791c))
+
 ## [5.16.0](https://github.com/diplodoc-platform/client/compare/v5.15.2...v5.16.0) (2026-12-24)
 
 
