@@ -11,12 +11,12 @@ export type Props = {
 
     theme: Theme;
     onChangeTheme: OnChangeCallback;
-    textSize: TextSizes;
-    onChangeTextSize: OnChangeCallback;
-    wideFormat: boolean;
-    onChangeWideFormat: OnChangeCallback;
-    showMiniToc: boolean;
-    onChangeShowMiniToc: OnChangeCallback;
+    textSize?: TextSizes;
+    onChangeTextSize?: OnChangeCallback;
+    wideFormat?: boolean;
+    onChangeWideFormat?: OnChangeCallback;
+    showMiniToc?: boolean;
+    onChangeShowMiniToc?: OnChangeCallback;
     lang: Lang | `${Lang}`;
     langs: (Lang | `${Lang}`)[];
     onChangeLang?: (lang: `${Lang}` | Lang, options?: LangOptions) => void;
@@ -46,7 +46,9 @@ export const HeaderControls = memo<Props>(
         availableLangs = [],
     }) => {
         return (
+            // Close the settings popup when its trigger moves into the mobile menu.
             <ControlsLayout
+                key={mobileView ? 'mobile' : 'desktop'}
                 controlClassName={'Control'}
                 controlSize={ControlSizes.L}
                 isWideView={mobileView}

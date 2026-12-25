@@ -1,3 +1,16 @@
+body:has(.Search) {
+    // Search has no document subheader between the header and the mobile menu.
+    .dc-sidebar {
+        top: var(--dc-header-height);
+        height: calc(100% - var(--dc-header-height));
+    }
+
+    // Page Constructor renders a link even when only menu items are configured.
+    .pc-desktop-navigation__left:has(.pc-logo__text:only-child:empty) {
+        display: none;
+    }
+}
+
 .Search {
     display: flex;
     flex-direction: column;

@@ -15,9 +15,67 @@ function loadSearchModule(file) {
     return context.exports;
 }
 
+const {prepareSearchPage} = loadSearchModule('navigation.ts');
 const {buildSearchUrl, parseSearchParams} = loadSearchModule('searchParams.ts');
 const {localSearchGroups, resolveSearchGroup, withSearchGroup} =
     loadSearchModule('provider/groups.ts');
+
+test('search navigation requires an explicit opt-in and visible content', () => {
+    const logo = {text: 'Docs'};
+    for (const showPageNavigation of [undefined, false, 'true']) {
+        const {navigation} = prepareSearchPage({showPageNavigation, navigation: {logo}});
+        assert.equal(navigation, undefined);
+    }
+
+    for (const navigation of [
+        undefined,
+        {},
+        {logo: {}},
+        {logo: {url: './'}},
+        {header: {leftItems: [{type: 'search'}]}},
+    ]) {
+        assert.equal(
+            prepareSearchPage({showPageNavigation: true, navigation}).navigation,
+            undefined,
+        );
+    }
+});
+
+test('a standalone search logo links to the docs root and preserves configured links', () => {
+    const light = {icon: 'light.svg'};
+    const dark = {icon: 'dark.svg'};
+    const withLogo = (logo) => prepareSearchPage({showPageNavigation: true, navigation: {logo}});
+    const {logo} = withLogo({light, dark}).navigation;
+
+    assert.equal(logo.light, light);
+    assert.equal(logo.dark, dark);
+    assert.equal(
+        new URL(logo.url, 'https://docs.example.test/product/v1/').pathname,
+        '/product/v1/',
+    );
+    assert.equal(withLogo({text: 'Docs', url: 'guide/'}).navigation.logo.url, 'guide/');
+});
+
+test('search keeps menu items without forwarding page navigation to the worker', () => {
+    const link = {type: 'link', url: 'index.html'};
+    const controls = {type: 'controls'};
+    const leftItems = Object.freeze([{type: 'search'}, link]);
+    const rightItems = Object.freeze([controls, {type: 'search'}]);
+    const resources = {groups: [{value: 'api', title: 'API'}]};
+    const tags = ['guide'];
+    const {navigation, search} = prepareSearchPage({
+        provider: 'local',
+        resources,
+        tags,
+        showPageNavigation: true,
+        navigation: {header: {leftItems, rightItems}, footer: {}},
+    });
+
+    assert.deepEqual(navigation.header.leftItems, [link]);
+    assert.deepEqual(navigation.header.rightItems, [controls]);
+    assert.equal(navigation.footer, undefined);
+    assert.deepEqual({...search}, {provider: 'local', resources, tags});
+});
 
 for (const pathname of ['/product/v1/_search/en/index.html', '/product/v1/_search/en/']) {
     test(`pagination preserves ${pathname} with a documentation-root base href`, () => {

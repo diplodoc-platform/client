@@ -1,7 +1,7 @@
 import type {ReactElement} from 'react';
 import type {SearchConfig, SearchData, WorkerApi, WorkerConfig} from './types';
 
-import {createContext, useContext, useEffect} from 'react';
+import {createContext, useContext, useEffect, useMemo} from 'react';
 import {Provider} from '@gravity-ui/uikit';
 import {Lang, SUPPORTED_LANGS, configure} from '@diplodoc/components';
 
@@ -12,6 +12,8 @@ import {useSettings} from '../App/useSettings';
 import {useMobile} from '../App/useMobile';
 
 import {Page} from './Page';
+import {SearchLayout} from './SearchLayout';
+import {prepareSearchPage} from './navigation';
 
 export type {SearchConfig, WorkerConfig, WorkerApi};
 
@@ -29,7 +31,10 @@ export interface SearchProps {
 export function Search(props: SearchProps): ReactElement {
     const {data, url} = props;
 
-    const searchData = data.search;
+    const {search: searchData, navigation} = useMemo(
+        () => prepareSearchPage(data.search),
+        [data.search],
+    );
     const lang = (searchData?.lang as Lang) || Lang.En;
     const settings = useSettings();
     const mobileView = useMobile();
@@ -41,10 +46,7 @@ export function Search(props: SearchProps): ReactElement {
         localeCode: fixedLang,
     });
 
-    const routerConfig = {
-        pathname: url.pathname,
-        depth: 3,
-    };
+    const routerConfig = useMemo(() => ({pathname: url.pathname, depth: 3}), [url.pathname]);
 
     const {theme, wideFormat} = settings;
 
@@ -58,7 +60,20 @@ export function Search(props: SearchProps): ReactElement {
             <LangProvider value={fixedLang}>
                 <RouterProvider value={routerConfig}>
                     <SearchProvider value={searchData}>
-                        <Page />
+                        {navigation ? (
+                            <SearchLayout
+                                navigation={navigation}
+                                controls={{
+                                    mobileView,
+                                    lang: fixedLang,
+                                    langs: [fixedLang],
+                                    theme,
+                                    onChangeTheme: settings.onChangeTheme,
+                                }}
+                            />
+                        ) : (
+                            <Page />
+                        )}
                     </SearchProvider>
                 </RouterProvider>
             </LangProvider>

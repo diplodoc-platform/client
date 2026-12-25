@@ -1,4 +1,5 @@
 import type {ISearchResult, SearchProject, SearchSuggestPageItem} from '@diplodoc/components';
+import type {NavigationData} from '../ConstructorPage/navigationTypes';
 
 export interface AlgoliaQuerySettings {
     hitsPerPage?: number;
@@ -23,7 +24,13 @@ export interface SearchConfig extends SearchData {
     indexName?: string;
     searchKey?: string;
     querySettings?: AlgoliaQuerySettings;
-    search?: SearchData;
+    search?: SearchData & {
+        showPageNavigation?: boolean;
+        navigation?: {
+            logo?: Partial<NavigationData['logo']>;
+            header?: Partial<NavigationData['header']>;
+        };
+    };
 }
 
 export interface WorkerConfig {
