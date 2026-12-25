@@ -81,6 +81,8 @@ export interface StaticArticleSource {
     readonly title?: string;
     /** The publisher sanitizes both HTML fields before rendering. */
     readonly headingHtml?: string;
+    /** Plain text displayed above the article outline. */
+    readonly summary?: string;
     readonly html: string;
     readonly headings?: readonly StaticHeading[];
     readonly structuredPage?: StructuredPage;

@@ -15,6 +15,22 @@ const items: readonly MiniTocItem[] = [
 ];
 
 describe('MiniToc', () => {
+    it('shows a plain text summary even without a list of sections', () => {
+        const summary = '<b>Plain text</b>';
+        const {rerender} = render(<MiniToc ariaLabel="Article" items={[]} summary={summary} />);
+        expect(screen.getByText(summary)).toBeVisible();
+        expect(screen.getByRole('heading')).toHaveTextContent('In brief:');
+        expect(screen.queryByRole('list')).toBeNull();
+
+        rerender(<MiniToc ariaLabel="Article" items={items.slice(0, 1)} summary={summary} />);
+        expect(screen.getByText(summary)).toBeVisible();
+        expect(screen.queryByRole('list')).toBeNull();
+
+        rerender(<MiniToc ariaLabel="Article" items={items} summary={summary} />);
+        expect(screen.getByText(summary)).toBeVisible();
+        expect(screen.getAllByRole('link')).toHaveLength(items.length);
+    });
+
     it('renders prepared heading links in document order and marks the active location', () => {
         render(<MiniToc ariaLabel="На этой странице" items={items} activeItemId="install" />);
 

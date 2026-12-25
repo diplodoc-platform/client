@@ -41,26 +41,25 @@ export function SharePage({title, heading}: {title?: string; heading?: boolean})
             }
         }
 
-        const text = articleTitle ? articleTitle + '\n' + url : url;
         try {
-            await copyTextToClipboard(text);
+            await copyTextToClipboard(url);
             setResult('copied');
         } catch {
             if (heading) setResult('failed');
-            else window.prompt(label, text);
+            else window.prompt(label, url);
         }
     }
 
+    const Icon = result === 'copied' ? Check : ArrowShapeTurnUpRight;
     if (!heading) {
         return (
             <button type="button" className={styles.share} aria-label={label} onClick={share}>
-                <ArrowShapeTurnUpRight width={20} height={20} aria-hidden />
+                <Icon width={20} height={20} aria-hidden />
                 <span role="status">{result === 'copied' && messages['link-copied-text']}</span>
             </button>
         );
     }
 
-    const Icon = result === 'copied' ? Check : ArrowShapeTurnUpRight;
     return (
         <>
             <Button

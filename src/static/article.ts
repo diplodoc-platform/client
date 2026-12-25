@@ -191,6 +191,7 @@ export function prepareStaticArticle(
             ...(heading && !structuredPage && {headingHtml: qualifyFragmentLinks(heading, path)}),
             html: structuredPage ? '' : qualifyFragmentLinks(source.html, path),
             headings: articleHeadings(source),
+            ...(!structuredPage && source.summary?.trim() && {summary: source.summary.trim()}),
             galleryEnabled: source.galleryEnabled ?? true,
             ...(stage !== undefined && {stage}),
             ...(updatedAt && {updatedAt}),

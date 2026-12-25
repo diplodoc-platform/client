@@ -16,6 +16,13 @@ const source: StaticArticleSource = {
     html: '<p>Content</p>',
     metadata: {title: 'Guide | Documentation'},
 };
+it('passes the public summary to the outline as plain text', () => {
+    expect(
+        prepareStaticArticle({...source, summary: '  About the project  '}).article.summary,
+    ).toBe('About the project');
+    expect(prepareStaticArticle({...source, summary: ' '}).article.summary).toBeUndefined();
+});
+
 const documentOptions = {
     lang: 'en',
     direction: 'ltr',

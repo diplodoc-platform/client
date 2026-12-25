@@ -83,6 +83,10 @@ function renderStructuredContent({
     );
 }
 
+function hasArticleOutline(article: ArticlePageProps['article'], minHeadings: number) {
+    return article.headings.length >= minHeadings || Boolean(article.summary?.trim());
+}
+
 function mobileNavigation(
     {navigationKey, article, activeHeadingId}: ArticlePageProps,
     items: readonly TocItem[],
@@ -93,10 +97,11 @@ function mobileNavigation(
     if (!items.length) return undefined;
 
     const section =
-        showOutline && article.headings.length > 1
+        showOutline && hasArticleOutline(article, 2)
             ? article.headings.find(({id}) => id === activeHeadingId)?.text ||
               article.title ||
-              article.headings[0]?.text
+              article.headings[0]?.text ||
+              outlineLabel
             : undefined;
 
     return {
@@ -206,11 +211,12 @@ function renderOutline(
     enabled: boolean,
     label: string,
 ) {
-    if (!enabled || !article.headings.length) return null;
+    if (!enabled || !hasArticleOutline(article, 1)) return null;
 
     return (
         <MiniToc
             items={article.headings}
+            summary={article.summary}
             activeItemId={activeHeadingId ?? article.headings[0]?.id}
             ariaLabel={label}
             onItemClick={(item, event) => onNavigate?.(item.href, event, event.currentTarget)}
@@ -250,7 +256,7 @@ export function ArticlePage(props: ArticlePageProps) {
     const headingAction = useHeadingAction(article, mobile, props.headingAction);
     const structuredContent = renderStructuredContent(props);
     const outline = renderOutline(props, settings.showMiniToc, miniTocLabel);
-    const hasMiniToc = Boolean(outline) && article.headings.length > 1;
+    const hasMiniToc = Boolean(outline) && hasArticleOutline(article, 2);
     const contentOwnsMain = contentProvidesMain(props);
 
     // Keep host notices above the constructor without adding document navigation or a second main.
@@ -302,7 +308,7 @@ export function ArticlePage(props: ArticlePageProps) {
                         <ReadingSettings
                             value={settings}
                             onChange={setSettings}
-                            hasHeadings={article.headings.length > 0}
+                            hasHeadings={hasArticleOutline(article, 1)}
                             showLayoutSettings={showLayoutSettings}
                         />
                     )}

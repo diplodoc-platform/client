@@ -15,6 +15,7 @@ export interface MiniTocItem {
 export interface MiniTocProps {
     items: readonly MiniTocItem[];
     ariaLabel: string;
+    summary?: string;
     activeItemId?: string;
     onItemClick?: (item: MiniTocItem, event: MouseEvent<HTMLAnchorElement>) => void;
     emptyContent?: ReactNode;
@@ -25,6 +26,9 @@ export function MiniToc(props: MiniTocProps) {
     const {items, ariaLabel, activeItemId, onItemClick, emptyContent, className} = props;
 
     const {lang} = useLang();
+    const summary = props.summary?.trim();
+    const messages = getLocale(lang).messages['mini-toc'];
+    const hasSections = items.length > 1;
     const list = useRef<HTMLUListElement>(null);
 
     useEffect(() => {
@@ -39,7 +43,7 @@ export function MiniToc(props: MiniTocProps) {
         }
     }, [activeItemId, items]);
 
-    if (items.length === 0 && emptyContent === undefined) {
+    if (items.length === 0 && !summary && emptyContent === undefined) {
         return null;
     }
 
@@ -51,17 +55,31 @@ export function MiniToc(props: MiniTocProps) {
             className={[
                 styles.miniToc,
                 'dc-mini-toc dc-doc-page__content-mini-toc',
-                items.length === 1 && 'dc-mini-toc_single',
+                items.length === 1 && !summary && 'dc-mini-toc_single',
+                summary && !hasSections && 'dc-mini-toc_summary-only',
                 className,
             ]
                 .filter(Boolean)
                 .join(' ')}
         >
-            {items.length ? (
+            {summary && (
                 <>
-                    <h2 className={`${styles.title} dc-mini-toc__title`}>
-                        {getLocale(lang).messages['mini-toc'].title}:
+                    <h2
+                        className={[
+                            styles.title,
+                            'dc-mini-toc__title dc-mini-toc__title_summary',
+                        ].join(' ')}
+                    >
+                        {'annotation' in messages ? messages.annotation : 'In brief'}:
                     </h2>
+                    <div className="dc-summary">
+                        <p className="dc-summary__text">{summary}</p>
+                    </div>
+                </>
+            )}
+            {(hasSections || (items.length === 1 && !summary)) && (
+                <>
+                    <h2 className={`${styles.title} dc-mini-toc__title`}>{messages.title}:</h2>
                     <ul
                         ref={list}
                         className={`${styles.list} dc-mini-toc__sections dc-mini-toc__bottom`}
@@ -91,9 +109,8 @@ export function MiniToc(props: MiniTocProps) {
                         ))}
                     </ul>
                 </>
-            ) : (
-                emptyContent
             )}
+            {!summary && !items.length && emptyContent}
         </nav>
     );
 }

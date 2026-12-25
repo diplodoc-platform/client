@@ -67,14 +67,16 @@ describe.each([
         expect(writeText).not.toHaveBeenCalled();
     });
 
-    it('copies immediately when Web Share is unavailable', async () => {
+    it('copies only the live URL and confirms the action when Web Share is unavailable', async () => {
         const {button, writeText} = renderArticle(heading);
+        const initialIcon = button.querySelector('svg')?.innerHTML;
 
         await act(async () => {
             fireEvent.click(button);
-            expect(writeText).toHaveBeenCalledExactlyOnceWith(title + '\n' + location.href);
+            expect(writeText).toHaveBeenCalledExactlyOnceWith(location.href);
         });
         expect(screen.getByText('Link copied')).toBeInTheDocument();
+        expect(button.querySelector('svg')?.innerHTML).not.toEqual(initialIcon);
     });
 
     it('copies the original payload when Web Share fails after navigation', async () => {
@@ -86,7 +88,7 @@ describe.each([
             fireEvent.click(button);
             history.replaceState(null, '', '/next');
         });
-        expect(writeText).toHaveBeenCalledExactlyOnceWith(title + '\n' + url);
+        expect(writeText).toHaveBeenCalledExactlyOnceWith(url);
     });
 
     it('leaves the clipboard untouched when the user cancels', async () => {
@@ -111,10 +113,7 @@ describe.each([
         if (heading) {
             expect(screen.getByText("Couldn't copy the link")).toBeInTheDocument();
         } else {
-            expect(window.prompt).toHaveBeenCalledExactlyOnceWith(
-                'Share',
-                title + '\n' + location.href,
-            );
+            expect(window.prompt).toHaveBeenCalledExactlyOnceWith('Share', location.href);
         }
     });
 });

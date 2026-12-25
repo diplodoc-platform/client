@@ -22,6 +22,25 @@
     font-weight: 500;
 }
 
+.title:global(.dc-mini-toc__title_summary) {
+    margin-block-end: 4px;
+}
+
+.miniToc :global(.dc-summary) {
+    margin-block-end: 20px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    font: var(--g-text-body-1-font);
+}
+
+.miniToc:global(.dc-mini-toc_summary-only) :global(.dc-summary) {
+    margin-block-end: 0;
+}
+
+.miniToc :global(.dc-summary__text) {
+    margin: 0;
+}
+
 .list {
     margin: 0;
     padding: 0;
